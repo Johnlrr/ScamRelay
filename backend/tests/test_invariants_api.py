@@ -112,21 +112,25 @@ def test_outbound_allowlist_runtime(tmp_path, monkeypatch):
     """
     attempts = []
     real = {"create_connection": socket.create_connection, "getaddrinfo": socket.getaddrinfo,
-            "connect": socket.socket.connect}
+            "connect": socket.socket.connect, "connect_ex": socket.socket.connect_ex}
 
-    def guard(name, host_of):
+    def host(args: tuple, kwargs: dict, pos: int, kw: str):
+        x = args[pos] if len(args) > pos else kwargs.get(kw)
+        return x[0] if isinstance(x, tuple) else x
+
+    def guard(name, pos, kw):
         def wrapped(*a, **k):
-            host = host_of(a)
-            if host in LOOPBACK_HOSTS:
+            h = host(a, k, pos, kw)
+            if h in LOOPBACK_HOSTS:
                 return real[name](*a, **k)
-            attempts.append((name, host))
+            attempts.append((name, h))
             raise OSError("INV-01: kết nối mạng bị cấm trong test")
         return wrapped
 
-    addr = lambda x: x[0] if isinstance(x, tuple) else x                       # noqa: E731
-    monkeypatch.setattr(socket, "create_connection", guard("create_connection", lambda a: addr(a[0])))
-    monkeypatch.setattr(socket, "getaddrinfo", guard("getaddrinfo", lambda a: a[0]))
-    monkeypatch.setattr(socket.socket, "connect", guard("connect", lambda a: addr(a[1])))
+    monkeypatch.setattr(socket, "create_connection", guard("create_connection", 0, "address"))
+    monkeypatch.setattr(socket, "getaddrinfo", guard("getaddrinfo", 0, "host"))
+    monkeypatch.setattr(socket.socket, "connect", guard("connect", 1, "address"))       # a[0] là self
+    monkeypatch.setattr(socket.socket, "connect_ex", guard("connect_ex", 1, "address"))
     with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429")) as c:
         h = login(c)
         rid = live_rule(c, h)
