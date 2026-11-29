@@ -19,7 +19,7 @@ So sánh offline trên 9 luật HKD dev (cùng quy trình xóa, embedding thật
 Chúng vừa khớp mẫu sạch (vd. "phí dịch vụ kế toán hộ kinh doanh"), vừa là anchor giúp câu demo vượt 0,90.
 Xóa chúng thì hết khớp nhầm nhưng có thể mất luôn câu demo.
 
-## Sau khi chốt cách sửa mới: thêm cụm loại trừ (5 lượt, `103500Z`–`103820Z`)
+## Sau khi chốt cách sửa mới: thêm cụm loại trừ (6 lượt: `103500Z`–`103820Z` ngày 28/11, `123038Z` ngày 29/11)
 
 Chuyên viên được mô phỏng bằng `bench/_expert.py`, chỉ nhìn ví dụ khớp nhầm, câu mẫu và biến thể; không nhìn câu demo.
 
@@ -30,8 +30,11 @@ Chuyên viên được mô phỏng bằng `bench/_expert.py`, chỉ nhìn ví d�
 | `103639Z` | 1/265 (phí dịch vụ kế toán hộ kinh doanh) | loại trừ "dich vu ke toan" | 0/265, biến thể 5/6 | có |
 | `103729Z` | 1/265 (đóng học phí lớp kế toán thuế) | loại trừ "hoc phi lop ke" | 0/265, biến thể 6/6 | có |
 | `103820Z` | 3/265 (kế toán, gia hạn hợp đồng thuê, mã vạch sản phẩm) | 3 cụm loại trừ | 0/265, biến thể 6/6 | có |
+| `20261129T123038Z` | 1/265 (phí dịch vụ kế toán hộ kinh doanh) | loại trừ "dich vu ke toan" | 0/265, biến thể 5/6 | có |
 
-**Chú Hùng bị hỏi sau khi sửa: 5/5 lượt** (so với 3/5 khi xóa câu mẫu). Mọi bước khác PASS ở cả 5 lượt.
+Lượt 29/11 chạy trên server đang phục vụ bản build frontend (`STATIC_DIR`), sau khi merge giao diện của quynh.
+
+**Chú Hùng bị hỏi sau khi sửa: 6/6 lượt** (so với 3/5 khi xóa câu mẫu). Mọi bước khác PASS ở cả 6 lượt.
 Offline trên 9 luật HKD dev (`demo_edit_eval_20261128T1034Z.md`): thêm loại trừ cho câu demo khớp 9/9, xóa câu mẫu 8/9.
 Lượt chọn mục đích lành ra `HOLD_15M` thay vì `ALLOW_WITH_WARNING` là đúng thiết kế: chú Hùng chuyển ≥ 3 lần
 trong 10 phút nên lớp đối tác `WARN` (INV-13).

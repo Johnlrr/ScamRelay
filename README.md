@@ -5,7 +5,7 @@ Một báo cáo từ người bị lừa hôm nay trở thành câu hỏi chặn
 Ba luồng trong sandbox **VietWallet** (thương hiệu trung tính, dữ liệu tổng hợp, không có tiền thật):
 
 1. **Khoanh vùng** (`/help`): nạn nhân hoặc người thân dán đoạn chat. Hệ thống đưa ra 3 việc cần làm và tạm giữ bảo vệ ví ở đúng mức: bị thao túng hay đã lộ OTP.
-2. **Tiếp sức** (`/ops`): chuyên viên FraudOps cho AI biên dịch thủ đoạn thành bản nháp luật, kiểm thử hồi quy trên tập giao dịch sạch, sửa câu mẫu gây khớp nhầm, rồi duyệt.
+2. **Tiếp sức** (`/ops`): chuyên viên FraudOps cho AI biên dịch thủ đoạn thành bản nháp luật, kiểm thử hồi quy trên tập giao dịch sạch, thêm cụm loại trừ hoặc sửa câu mẫu gây khớp nhầm, rồi duyệt.
 3. **Chặn đúng** (`/wallet`): người tiếp theo chuyển tiền với nội dung khớp thủ đoạn thì được hỏi mục đích. Câu trả lời đi qua StagePolicy, và kết quả không bao giờ yếu hơn lớp chống gian lận của đối tác.
 
 ## Cách chạy
@@ -23,6 +23,7 @@ set -a; . ./.env; set +a      # app đọc biến môi trường, không tự n�
 
 - Tài liệu API: `http://localhost:8000/docs`; kiểm tra sức khỏe: `GET /healthz`.
 - Dev dùng SQLite (`DATABASE_URL=sqlite:///./dev.db`), deploy dùng Neon Postgres; chỉ khác `DATABASE_URL`.
+- Nhiều key (từ nhiều project): `GEMINI_API_KEYS=key1,key2` thay cho `GEMINI_API_KEY`; LLM và embedding xoay vòng, key nào bị 429 thì chuyển key sau.
 - Không có `GEMINI_API_KEY` thì vẫn chạy được ở chế độ dự phòng: phân tích bằng từ khóa, biên dịch bằng output thật đã lưu, so khớp bằng embedding tính sẵn và trigram (`degraded: true`).
 - Đăng nhập tài khoản giám khảo: `POST /v1/auth/login` với một cặp trong `JUDGE_ACCOUNTS`. Mỗi tài khoản có workspace riêng và nút Reset (`POST /v1/demo/reset`).
 
@@ -34,12 +35,27 @@ cd backend && .venv/bin/pytest -q      # LLM và embedding luôn được mock, 
 
 CI (GitHub Actions) chạy cùng bộ test kèm Postgres khi push lên `main`.
 
-### Frontend
+### Frontend (Node ≥ 20.19)
+
+**Cách 1: một server, giống bản deploy.** Build giao diện rồi để backend phục vụ luôn:
 
 ```bash
-cd frontend && npm ci && npm run dev
-npm run gen:types          # sinh lại type từ /openapi.json mỗi khi schema backend đổi
+cd frontend && npm ci && npm run build      # typecheck + build ra frontend/dist
+cd ../backend
+set -a; . ./.env; set +a
+STATIC_DIR=../frontend/dist .venv/bin/uvicorn app.main:app --port 8000
 ```
+
+Mở `http://localhost:8000/`: trang chủ có lối vào ba luồng `/help`, `/ops`, `/wallet`. Đăng nhập bằng một tài khoản trong `JUDGE_ACCOUNTS`.
+
+**Cách 2: dev, tự tải lại khi sửa code.** Chạy backend ở cổng 8000 như phần Backend, rồi:
+
+```bash
+cd frontend && npm ci && npm run dev        # http://localhost:5173, Vite chuyển /v1, /docs, /healthz sang cổng 8000
+npm run gen:types                           # sinh lại type từ /openapi.json (cần backend ở cổng 8000) mỗi khi schema đổi
+```
+
+Chạy trên Windows (PowerShell): xem `docs/frontend-review/README.md`.
 
 ### Deploy
 
