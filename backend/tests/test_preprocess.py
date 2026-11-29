@@ -46,7 +46,7 @@ def test_phone_after_chuyen_is_not_money():
 # --- SĐT / CCCD
 @pytest.mark.parametrize("phone", ["0912345678", "0912.345.678", "+84 912 345 678", "+84912345678"])
 def test_phone_variants(phone):
-    assert mask_pii(f"lh {phone}").text == f"lh [SĐT]"
+    assert mask_pii(f"lh {phone}").text == "lh [SĐT]"
 
 
 def test_cccd():
