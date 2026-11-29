@@ -86,6 +86,7 @@ def all_strings(obj) -> list[str]:
 # ------------------------------------------------------------------ INV-01
 
 
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 NETWORK_MODULES = {"httpx", "requests", "urllib", "urllib3", "aiohttp", "http", "socket", "websockets", "smtplib"}
 
 
@@ -96,25 +97,36 @@ def test_outbound_allowlist_static():
         for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             mods = ([a.name for a in node.names] if isinstance(node, ast.Import)
                     else [node.module or ""] if isinstance(node, ast.ImportFrom) else [])
-            offenders += [f"{f.relative_to(APP_DIR)}: {m}" for m in mods if m.split(".")[0] in NETWORK_MODULES]
+            offenders += [f"{f.relative_to(APP_DIR).as_posix()}: {m}" for m in mods if m.split(".")[0] in NETWORK_MODULES]
     assert not offenders, offenders
-    genai_users = sorted(str(f.relative_to(APP_DIR)) for f in APP_DIR.rglob("*.py")
+    genai_users = sorted(f.relative_to(APP_DIR).as_posix() for f in APP_DIR.rglob("*.py")
                          if re.search(r"^\s*(from google import genai|import google\.genai|from google\.genai)",
                                       f.read_text(encoding="utf-8"), re.M))
     assert genai_users == ["ai/llm_client.py", "core/semantic.py"], genai_users
 
 
 def test_outbound_allowlist_runtime(tmp_path, monkeypatch):
-    """Cả vòng demo (báo → luật → chặn) chạy xong mà không mở socket nào (LLM mock, embedding từ seed)."""
+    """Cả vòng demo (báo → luật → chặn) chạy xong mà không mở kết nối ra ngoài nào (LLM mock, embedding từ seed).
+
+    Loopback được phép: event loop trên Windows tự tạo socketpair bằng kết nối tới 127.0.0.1.
+    """
     attempts = []
+    real = {"create_connection": socket.create_connection, "getaddrinfo": socket.getaddrinfo,
+            "connect": socket.socket.connect}
 
-    def deny(*a, **k):
-        attempts.append(a[:2])
-        raise OSError("INV-01: kết nối mạng bị cấm trong test")
+    def guard(name, host_of):
+        def wrapped(*a, **k):
+            host = host_of(a)
+            if host in LOOPBACK_HOSTS:
+                return real[name](*a, **k)
+            attempts.append((name, host))
+            raise OSError("INV-01: kết nối mạng bị cấm trong test")
+        return wrapped
 
-    monkeypatch.setattr(socket, "create_connection", deny)
-    monkeypatch.setattr(socket, "getaddrinfo", deny)
-    monkeypatch.setattr(socket.socket, "connect", deny)
+    addr = lambda x: x[0] if isinstance(x, tuple) else x                       # noqa: E731
+    monkeypatch.setattr(socket, "create_connection", guard("create_connection", lambda a: addr(a[0])))
+    monkeypatch.setattr(socket, "getaddrinfo", guard("getaddrinfo", lambda a: a[0]))
+    monkeypatch.setattr(socket.socket, "connect", guard("connect", lambda a: addr(a[1])))
     with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429")) as c:
         h = login(c)
         rid = live_rule(c, h)
