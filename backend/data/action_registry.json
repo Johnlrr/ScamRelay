@@ -1,0 +1,36 @@
+{
+  "actions": [
+    {
+      "id": "CALL_WALLET_HOTLINE_LOCK",
+      "title_vi": "Gọi tổng đài ví để tạm khóa tài khoản",
+      "contact": null,
+      "source_url": null,
+      "verified_at": null,
+      "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
+    },
+    {
+      "id": "CALL_BANK_HOTLINE",
+      "title_vi": "Gọi ngân hàng liên kết để khóa thẻ và tài khoản",
+      "contact": null,
+      "source_url": null,
+      "verified_at": null,
+      "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
+    },
+    {
+      "id": "VERIFY_TAX_OFFICIAL",
+      "title_vi": "Tự kiểm tra với cơ quan thuế qua kênh chính thức",
+      "contact": null,
+      "source_url": null,
+      "verified_at": null,
+      "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
+    },
+    {
+      "id": "REPORT_SCAM_PORTAL",
+      "title_vi": "Báo cáo lừa đảo lên cổng cảnh báo chính thức",
+      "contact": null,
+      "source_url": null,
+      "verified_at": null,
+      "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
+    }
+  ]
+}

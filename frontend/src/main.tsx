@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { messageOf } from './api';
+import { HelpPage } from './help';
+import { OpsPage } from './ops';
+import { WalletPage } from './wallet';
+import { ErrorNotice, Notice, useWorkspace, WorkspaceProvider } from './workspace';
+import './style.css';
+
+const flows = [
+  { path: '/help?view=messages', name: 'Khoanh vùng', actor: 'Cô Lan và Tuấn', icon: 'message', text: 'Gửi đoạn chat và nhận hướng dẫn bảo vệ ví.' },
+  { path: '/ops', name: 'Tiếp sức', actor: 'Chuyên viên Mai', icon: 'review', text: 'Kiểm thử, sửa cụm loại trừ và duyệt luật.' },
+  { path: '/wallet', name: 'Chặn đúng', actor: 'Chú Hùng', icon: 'wallet', text: 'Xem câu hỏi xuất hiện trước khi chuyển tiền.' },
+];
+
+function Home() {
+  return <div className="home-layout">
+    <section className="phone-frame home-wallet" aria-labelledby="wallet-home-title">
+      <div className="wallet-home-heading">
+        <div><p className="eyebrow">Ví mô phỏng</p><h1 id="wallet-home-title">VietWallet</h1></div>
+        <Link className="message-entry" to="/help?view=messages"><span className="message-mark" aria-hidden="true" />Tin nhắn</Link>
+      </div>
+      <div className="phone-body stack">
+        <section className="wallet-feature stack" aria-labelledby="wallet-feature-title">
+          <div className="assistant-identity">
+            <span className="assistant-avatar" aria-hidden="true"><span className="message-mark" /></span>
+            <div><h2 id="wallet-feature-title">Kiểm tra tin nhắn đáng ngờ</h2><p>Dán đoạn chat để nhận hướng dẫn trước khi chuyển tiền.</p></div>
+          </div>
+          <Link className="button primary" to="/help?view=assistant">Mở Trợ lí</Link>
+        </section>
+        <Link className="flow-link wallet-shortcut" to="/wallet">
+          <span className="flow-icon flow-icon--wallet" aria-hidden="true" />Chuyển tiền
+        </Link>
+      </div>
+    </section>
+    <section className="home-demo stack" aria-label="Hướng dẫn demo">
+      <ul className="flow-links clean-list" aria-label="Ba luồng demo">
+        {flows.map((flow) => <li key={flow.path}>
+          <Link className="flow-link" to={flow.path}>
+            <span className={'flow-icon flow-icon--' + flow.icon} aria-hidden="true">
+              {flow.icon === 'message' && <span className="message-mark" />}
+            </span>
+            <div className="flow-content"><h2>{flow.name}</h2><span className="flow-actor">{flow.actor}</span><p>{flow.text}</p></div>
+          </Link>
+        </li>)}
+      </ul>
+      <section className="judge-guide panel stack" aria-labelledby="judge-title">
+        <h2 id="judge-title">Thử demo trong 5 bước</h2>
+        <ol>
+          <li>Đăng nhập bằng tài khoản giám khảo tại <Link to="/wallet">Ví sandbox</Link>.</li>
+          <li>Mở <Link to="/help?view=messages">Tin nhắn</Link>, chọn Trợ lí, gửi báo cáo của cô Lan và bật đồng ý chia sẻ.</li>
+          <li>Thử chuyển tiền từ ví chú Hùng để ghi nhận kết quả ban đầu.</li>
+          <li>Tại <Link to="/ops">FraudOps</Link>, biên dịch, sửa cụm loại trừ, chạy lại kiểm thử và duyệt.</li>
+          <li>Về Ví sandbox, chạy lại giao dịch và trả lời câu hỏi mục đích.</li>
+        </ol>
+        <a href="/docs">Tài liệu API</a>
+      </section>
+    </section>
+  </div>;
+}
+
+function App() {
+  const { session, signOut, reset, revision, sessionExpired } = useWorkspace();
+  const [confirm, setConfirm] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const main = useRef<HTMLElement>(null);
+  const location = useLocation();
+  const { pathname } = location;
+  const home = pathname === '/';
+  const walletView = home || ['/help', '/wallet'].includes(pathname);
+
+  useEffect(() => {
+    setConfirm(false);
+    setError('');
+    setNotice('');
+    window.scrollTo(0, 0);
+    main.current?.scrollTo(0, 0);
+  }, [location.pathname, location.search]);
+
+  async function resetDemo() {
+    if (resetting) return;
+    setResetting(true);
+    setError('');
+    setNotice('');
+    try {
+      await reset();
+      setNotice('Đã đặt lại workspace demo.');
+    } catch (cause) {
+      setError(messageOf(cause));
+    } finally {
+      setResetting(false);
+      setConfirm(false);
+    }
+  }
+
+  const workspaceActions = session && <div className="header-actions">
+    <button type="button" className="text-button" onClick={() => { setConfirm(!confirm); setError(''); setNotice(''); }} disabled={resetting}>Đặt lại demo</button>
+    <button type="button" className="text-button" onClick={() => { signOut(); setConfirm(false); setNotice(''); setError(''); }} disabled={resetting}>Đăng xuất</button>
+  </div>;
+
+  return <>
+    <a className="skip-link" href="#main">Bỏ qua điều hướng</a>
+    <header className={walletView ? 'site-header desktop-chrome' : 'site-header'}>
+      <div className="site-header__inner">
+        <Link className="wordmark" to="/"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>ScamRelay</Link>
+        <Link className="message-entry" to="/help?view=messages" aria-current={location.pathname === '/help' ? 'page' : undefined}>
+          <span className="message-mark" aria-hidden="true" />Tin nhắn
+        </Link>
+        <nav aria-label="Điều hướng chính">
+          <NavLink to="/ops">FraudOps</NavLink>
+          <NavLink to="/wallet">Ví sandbox</NavLink>
+        </nav>
+        {workspaceActions}
+      </div>
+    </header>
+    <main id="main" ref={main} className={walletView ? 'site-main site-main--app' : 'site-main'} tabIndex={-1}>
+      {home && session && <div className="mobile-workspace">{workspaceActions}</div>}
+      {sessionExpired && <div className="site-notice"><Notice tone="error">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại vào workspace demo.</Notice></div>}
+      {error && <div className="site-notice"><ErrorNotice error={error} /></div>}
+      {notice && <div className="site-notice"><Notice tone="success">{notice}</Notice></div>}
+      {session && confirm && <div className="panel stack reset-panel">
+        <p>Đặt lại demo sẽ xóa các báo cáo, luật và giao dịch của workspace này.</p>
+        <div className="actions">
+          <button type="button" className="button danger" onClick={resetDemo} disabled={resetting}>{resetting ? 'Đang đặt lại…' : 'Xác nhận đặt lại'}</button>
+          <button type="button" className="button secondary" onClick={() => setConfirm(false)} disabled={resetting}>Quay lại</button>
+        </div>
+      </div>}
+      <Routes key={revision}>
+        <Route path="/" element={<Home />} />
+        <Route path="/help" element={<HelpPage />} />
+        <Route path="/ops" element={<OpsPage />} />
+        <Route path="/wallet" element={<WalletPage />} />
+        <Route path="*" element={<div className="panel stack"><h1>Không tìm thấy trang</h1><Link to="/">Về trang chủ</Link></div>} />
+      </Routes>
+    </main>
+    {walletView && <nav className="wallet-tabs" aria-label="Điều hướng ví">
+      <Link to="/" aria-current={home ? 'page' : undefined}><span className="wallet-tab-icon wallet-tab-icon--home" aria-hidden="true" />Trang chủ</Link>
+      <Link to="/help?view=messages" aria-current={pathname === '/help' ? 'page' : undefined}><span className="message-mark" aria-hidden="true" />Tin nhắn</Link>
+      <Link to="/wallet" aria-current={pathname === '/wallet' ? 'page' : undefined}><span className="wallet-tab-icon wallet-tab-icon--transfer" aria-hidden="true" />Chuyển tiền</Link>
+    </nav>}
+    <footer className={walletView ? 'site-footer desktop-chrome' : 'site-footer'}><span>ScamRelay · VietWallet Sandbox</span><span>Mô phỏng với dữ liệu tổng hợp.</span><a href="/docs">Tài liệu API</a></footer>
+  </>;
+}
+
+createRoot(document.getElementById('root')!).render(<BrowserRouter><WorkspaceProvider><App /></WorkspaceProvider></BrowserRouter>);
