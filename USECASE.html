@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScamRelay · Use case</title>
+<style>
+:root {
+  --bg: #f5f6f8; --paper: #ffffff; --ink: #18212c; --muted: #5a6573; --line: #d9dee5;
+  --accent: #1f5fa8; --uc: #eef4fb; --uc-line: #1f5fa8; --sub: #f3f5f7; --sub-line: #6b7785;
+  --ext: #fbf3e2; --ext-line: #9a6a00; --sys: #f0eefb; --sys-line: #5b4bb0; --pk: #f9fafb;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #12171e; --paper: #19212b; --ink: #e5eaf0; --muted: #9ba7b5; --line: #2c3745;
+  --accent: #82b2ec; --uc: #1b2a3c; --uc-line: #82b2ec; --sub: #1e252f; --sub-line: #8d99a8;
+  --ext: #33290f; --ext-line: #e8bf5c; --sys: #262241; --sys-line: #ab9ff0; --pk: #161d26; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font); }
+main { max-width: 1120px; margin: 0 auto; padding: 40px 20px 72px; display: grid; gap: 44px; }
+h1, h2, h3 { margin: 0; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: 2rem; } h2 { font-size: 1.35rem; }
+p { margin: 0; max-width: 72ch; }
+section { display: grid; gap: 16px; }
+.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+nav ol { margin: 0; padding-left: 1.2em; columns: 2; column-gap: 32px; }
+nav a { color: var(--accent); }
+.figure { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.figure svg { display: block; max-width: 100%; height: auto; min-width: 720px; margin: 0 auto; }
+svg text { font-family: var(--font); fill: var(--ink); }
+svg .t { font-size: 13px; } svg .uid { font-size: 11px; font-family: var(--mono); fill: var(--muted); }
+svg .al { font-size: 13px; font-weight: 600; } svg .st { font-size: 11px; fill: var(--muted); }
+svg .bt { font-size: 13px; font-weight: 700; fill: var(--muted); }
+svg .pt { font-size: 14px; font-weight: 700; } svg .pi { font-size: 13px; }
+svg .dl { font-size: 11.5px; fill: var(--muted); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+svg .nt { font-size: 12.5px; }
+.uc { fill: var(--uc); stroke: var(--uc-line); stroke-width: 1.5; }
+.uc.sub { fill: var(--sub); stroke: var(--sub-line); }
+.uc.ext { fill: var(--ext); stroke: var(--ext-line); stroke-dasharray: 5 3; }
+.sys { fill: var(--sys); stroke: var(--sys-line); stroke-width: 1.5; }
+.bd { fill: none; stroke: var(--line); stroke-width: 2; }
+.pk { fill: var(--pk); stroke: var(--line); stroke-width: 1.5; }
+.note { fill: var(--ext); stroke: var(--ext-line); stroke-width: 1.2; }
+.actor circle, .actor path { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+.as { stroke: var(--ink); stroke-width: 1.3; }
+.dep, .flow { stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 6 4; fill: none; }
+.gen { stroke: var(--ink); stroke-width: 1.3; }
+.mk { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.mt { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: .88rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 30px; height: 16px; border-radius: 50%; border: 1.5px solid; display: inline-block; }
+.tbl { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 880px; font-size: .92rem; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+td.uid { font-family: var(--mono); font-size: .82rem; color: var(--muted); white-space: nowrap; }
+code { font-family: var(--mono); font-size: .82rem; }
+td code { overflow-wrap: anywhere; }
+table.spec th:nth-child(1) { width: 7%; } table.spec th:nth-child(2) { width: 15%; } table.spec th:nth-child(3) { width: 12%; }
+table.spec th:nth-child(4) { width: 30%; } table.spec th:nth-child(5) { width: 21%; } table.spec th:nth-child(6) { width: 15%; }
+.story { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; counter-reset: s; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.story li { counter-increment: s; display: grid; grid-template-columns: 2.2em 7.5em 1fr auto; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); align-items: baseline; }
+.story li:last-child { border-bottom: 0; }
+.story li::before { content: counter(s); font-family: var(--mono); color: var(--muted); }
+.story .uid { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.flow-tag { font-size: .8rem; font-weight: 600; color: var(--accent); }
+@media (max-width: 640px) { nav ol { columns: 1; } .story li { grid-template-columns: 2em 1fr; } .story li .uid, .story li .flow-tag { grid-column: 2; } }
+footer { font-size: .82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+<header style="display:grid;gap:10px">
+  <span class="eyebrow">ScamRelay · tài liệu use case</span>
+  <h1>Các luồng sử dụng chính</h1>
+  <p class="muted">ScamRelay biến báo cáo của người bị lừa thành câu hỏi chặn đúng thủ đoạn đó cho người tiếp theo. Tài liệu này mô tả ai dùng hệ thống để làm gì, qua ba luồng Khoanh vùng, Tiếp sức, Chặn đúng và phần hỗ trợ demo. Mọi dữ liệu trong sandbox là dữ liệu tổng hợp. Chi tiết kỹ thuật theo <code>SPEC.md</code>; câu chuyện sản phẩm theo <code>SCAMRELAY_ABOUT.md</code>.</p>
+  <nav aria-label="Mục lục"><ol>
+    <li><a href="#tong-quan">Sơ đồ tổng quan</a></li><li><a href="#tac-nhan">Tác nhân</a></li>
+    <li><a href="#kich-ban">Kịch bản xuyên suốt</a></li><li><a href="#khoanh-vung">Khoanh vùng</a></li>
+    <li><a href="#tiep-suc">Tiếp sức</a></li><li><a href="#chan-dung">Chặn đúng</a></li>
+    <li><a href="#ho-tro">Giám khảo và hỗ trợ demo</a></li>
+  </ol></nav>
+</header>
+
+<section>
+  <div class="legend" aria-label="Chú giải">
+    <span><span class="sw" style="background:var(--uc);border-color:var(--uc-line)"></span>Use case người dùng thấy</span>
+    <span><span class="sw" style="background:var(--sub);border-color:var(--sub-line)"></span>Use case con «include» (luôn chạy kèm)</span>
+    <span><span class="sw" style="background:var(--ext);border-color:var(--ext-line);border-style:dashed"></span>«extend» (chỉ chạy khi có điều kiện)</span>
+    <span><span class="sw" style="border-radius:4px;background:var(--sys);border-color:var(--sys-line)"></span>Tác nhân là hệ thống</span>
+    <span>Mũi tên tam giác rỗng: tổng quát hóa tác nhân</span>
+  </div>
+</section>
+
+<section id="tong-quan">
+  <h2>Sơ đồ tổng quan</h2>
+  <p class="muted">Ba luồng nối thành một vòng: sự cố được đồng ý chia sẻ ở Khoanh vùng thành đầu vào của Tiếp sức; luật đã duyệt ở Tiếp sức được áp ở Chặn đúng.</p>
+  <div class="figure"><svg viewBox="0 0 1000 520" width="1000" role="img" aria-labelledby="t-2194244659265815779">
+<title id="t-2194244659265815779">Sơ đồ use case tổng quan ScamRelay</title>
+<defs><marker id="open" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10"/></marker><marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path class="mt" d="M0 0L12 6L0 12Z"/></marker></defs>
+<rect class="bd" x="232" y="20" width="538" height="470" rx="10"/>
+<text class="bt" x="246" y="42">ScamRelay · VietWallet Sandbox</text>
+<rect class="pk" x="262" y="62" width="476" height="112" rx="8"/>
+<text class="pt" x="276" y="86">Khoanh vùng · /help</text>
+<text class="pi" x="278" y="112"><tspan class="uid">UC-01</tspan> Báo đoạn chat đáng ngờ</text>
+<text class="pi" x="278" y="129"><tspan class="uid">UC-02</tspan> Kích hoạt hộ người thân</text>
+<text class="pi" x="278" y="146"><tspan class="uid">UC-03</tspan> Bổ sung tình tiết</text>
+<text class="pi" x="278" y="163"><tspan class="uid">UC-04</tspan> Xem 3 việc cần làm</text>
+<text class="pi" x="512" y="112"><tspan class="uid">UC-05</tspan> Tải hồ sơ sự cố .md</text>
+<text class="pi" x="512" y="129"><tspan class="uid">UC-06</tspan> Đồng ý chia sẻ</text>
+<text class="pi" x="512" y="146"><tspan class="uid">UC-07</tspan> Xem thông báo tạm giữ</text>
+<rect class="pk" x="262" y="212" width="476" height="112" rx="8"/>
+<text class="pt" x="276" y="236">Tiếp sức · /ops</text>
+<text class="pi" x="278" y="262"><tspan class="uid">UC-10</tspan> Xem hàng đợi sự cố</text>
+<text class="pi" x="278" y="279"><tspan class="uid">UC-11</tspan> Biên dịch luật bằng AI</text>
+<text class="pi" x="278" y="296"><tspan class="uid">UC-12</tspan> Chạy kiểm thử hồi quy</text>
+<text class="pi" x="278" y="313"><tspan class="uid">UC-13</tspan> Sửa bản nháp luật</text>
+<text class="pi" x="512" y="262"><tspan class="uid">UC-14</tspan> Duyệt luật</text>
+<text class="pi" x="512" y="279"><tspan class="uid">UC-15</tspan> Thu hồi luật</text>
+<text class="pi" x="512" y="296"><tspan class="uid">UC-16</tspan> Xem thống kê luật</text>
+<rect class="pk" x="262" y="362" width="476" height="96" rx="8"/>
+<text class="pt" x="276" y="386">Chặn đúng · /wallet</text>
+<text class="pi" x="278" y="412"><tspan class="uid">UC-20</tspan> Chuyển tiền</text>
+<text class="pi" x="278" y="429"><tspan class="uid">UC-21</tspan> Trả lời câu hỏi mục đích</text>
+<text class="pi" x="278" y="446"><tspan class="uid">UC-22</tspan> Xem kết quả, giải thích</text>
+<text class="pi" x="512" y="412"><tspan class="uid">UC-23</tspan> Báo nhầm</text>
+<line class="flow" x1="500" y1="174" x2="500" y2="212" marker-end="url(#open)"/>
+<text class="dl" x="512" y="194.0" dominant-baseline="middle">sự cố đã đồng ý chia sẻ</text>
+<line class="flow" x1="500" y1="324" x2="500" y2="362" marker-end="url(#open)"/>
+<text class="dl" x="512" y="344.0" dominant-baseline="middle">luật đã duyệt</text>
+<g class="actor"><circle cx="110" cy="62" r="9"/>
+<path d="M110 71V97M95 80H125M110 97L99 117M110 97L121 117"/></g>
+<text class="al" x="110" y="134" text-anchor="middle">Nạn nhân</text>
+<text class="al" x="110" y="149" text-anchor="middle">(cô Lan)</text>
+<line class="as" x1="126" y1="84" x2="262" y2="100"/>
+<g class="actor"><circle cx="110" cy="180" r="9"/>
+<path d="M110 189V215M95 198H125M110 215L99 235M110 215L121 235"/></g>
+<text class="al" x="110" y="252" text-anchor="middle">Người thân</text>
+<text class="al" x="110" y="267" text-anchor="middle">(anh Tuấn)</text>
+<line class="as" x1="126" y1="202" x2="262" y2="150"/>
+<g class="actor"><circle cx="110" cy="288" r="9"/>
+<path d="M110 297V323M95 306H125M110 323L99 343M110 323L121 343"/></g>
+<text class="al" x="110" y="360" text-anchor="middle">Chuyên viên FraudOps</text>
+<text class="al" x="110" y="375" text-anchor="middle">(chị Mai)</text>
+<line class="as" x1="126" y1="310" x2="262" y2="268"/>
+<g class="actor"><circle cx="110" cy="400" r="9"/>
+<path d="M110 409V435M95 418H125M110 435L99 455M110 435L121 455"/></g>
+<text class="al" x="110" y="472" text-anchor="middle">Người chuyển tiền</text>
+<text class="al" x="110" y="487" text-anchor="middle">(chú Hùng)</text>
+<line class="as" x1="126" y1="422" x2="262" y2="410"/>
+<rect class="sys" x="815.0" y="161.0" width="150" height="58" rx="6"/>
+<text class="st" x="890" y="176.0" dominant-baseline="middle" text-anchor="middle">«hệ thống»</text>
+<text class="al" x="890" y="190.0" dominant-baseline="middle" text-anchor="middle">Gemini</text>
+<text class="al" x="890" y="204.0" dominant-baseline="middle" text-anchor="middle">(LLM, embedding)</text>
+<line class="as" x1="828.8" y1="161.0" x2="738" y2="118"/>
+<line class="as" x1="828.8" y1="219.0" x2="738" y2="262"/>
+<g class="actor"><circle cx="890" cy="370" r="9"/>
+<path d="M890 379V405M875 388H905M890 405L879 425M890 405L901 425"/></g>
+<text class="al" x="890" y="442" text-anchor="middle">Giám khảo</text>
+<text class="al" x="890" y="457" text-anchor="middle">(đóng mọi vai)</text>
+<line class="gen" x1="872" y1="392" x2="770" y2="392" stroke-dasharray="2 4"/>
+</svg></div>
+</section>
+
+<section id="tac-nhan">
+  <h2>Tác nhân</h2>
+  <div class="tbl"><table style="min-width:640px"><thead><tr><th>Tác nhân</th><th>Là ai</th><th>Trong demo</th></tr></thead><tbody>
+    <tr><td><b>Người báo cáo</b></td><td>Người gửi đoạn chat đáng ngờ: nạn nhân hoặc người thân của nạn nhân.</td><td>Cô Lan, anh Tuấn</td></tr>
+    <tr><td><b>Nạn nhân</b></td><td>Người đang bị dụ chuyển tiền; tự báo cáo cho mình.</td><td>Cô Lan, chủ tiệm tạp hóa</td></tr>
+    <tr><td><b>Người thân</b></td><td>Báo cáo thay và có thể kích hoạt bảo vệ ví của nạn nhân.</td><td>Anh Tuấn, con trai cô Lan</td></tr>
+    <tr><td><b>Chủ ví được bảo vệ</b></td><td>Chủ ví bị tạm giữ; thấy thông báo ai kích hoạt và lúc nào.</td><td>Cô Lan</td></tr>
+    <tr><td><b>Chuyên viên FraudOps</b></td><td>Cho AI biên dịch luật, kiểm thử, sửa, duyệt và thu hồi luật.</td><td>Chị Mai</td></tr>
+    <tr><td><b>Người chuyển tiền</b></td><td>Người dùng ví tiếp theo, sắp chuyển tiền cho kẻ gian với cùng thủ đoạn.</td><td>Chú Hùng, chủ tiệm sửa xe</td></tr>
+    <tr><td><b>Giám khảo</b></td><td>Tài khoản giám khảo có workspace riêng và đóng mọi vai ở trên.</td><td>judge_01…</td></tr>
+    <tr><td><b>Gemini</b> «hệ thống»</td><td>LLM phân tích sự cố và biên dịch luật; embedding cho so khớp ngữ nghĩa. Lỗi thì có đường dự phòng.</td><td>gemini-3.5-flash-lite, gemini-embedding-001</td></tr>
+    <tr><td><b>Lớp chống gian lận đối tác</b> «hệ thống»</td><td>Hệ thống chấm rủi ro sẵn có của ví (mô phỏng). Quyết định của ScamRelay không bao giờ yếu hơn mức sàn của lớp này.</td><td>Baseline theo tần suất và người nhận mới</td></tr>
+  </tbody></table></div>
+</section>
+
+<section id="kich-ban">
+  <h2>Kịch bản xuyên suốt</h2>
+  <p class="muted">Thứ tự các use case trong video demo 3 phút (ABOUT §7).</p>
+  <ol class="story"><li><span class='flow-tag'>Khoanh vùng</span><span>Anh Tuấn dán đoạn chat cô Lan bị “cán bộ thuế” đòi phí xác minh hộ kinh doanh, bật kích hoạt hộ và đồng ý chia sẻ.</span><span class='uid'>UC-01, UC-02, UC-06</span></li><li><span class='flow-tag'>Khoanh vùng</span><span>Khoản 1,8 triệu tới người lạ bị giữ; hóa đơn điện vẫn qua. Anh Tuấn bổ sung “mẹ lỡ đọc OTP” → ví khóa cứng.</span><span class='uid'>UC-03, UC-07</span></li><li><span class='flow-tag'>Chặn đúng</span><span>Chú Hùng chuyển 1,2 triệu với nội dung tương tự. Lớp đối tác cho qua vì không thấy gì bất thường.</span><span class='uid'>UC-20, UC-32</span></li><li><span class='flow-tag'>Tiếp sức</span><span>Chị Mai cho AI biên dịch luật. Kiểm thử bắt “phí dịch vụ kế toán hộ kinh doanh” khớp nhầm, nút duyệt bị khóa.</span><span class='uid'>UC-10, UC-11, UC-12</span></li><li><span class='flow-tag'>Tiếp sức</span><span>Chị Mai thêm cụm loại trừ “dịch vụ kế toán”, chạy lại: 0/265 khớp nhầm. Duyệt “Hỏi mục đích”.</span><span class='uid'>UC-13, UC-12, UC-14</span></li><li><span class='flow-tag'>Chặn đúng</span><span>Chú Hùng chạy lại giao dịch, được hỏi mục đích, chọn mục đích nộp phí thủ tục cho cơ quan nhà nước → dừng và giải thích, 0đ rời ví.</span><span class='uid'>UC-33, UC-21, UC-22</span></li></ol>
+</section>
+
+<section id="khoanh-vung">
+  <h2>Khoanh vùng</h2>
+  <p class="muted">Người báo cáo dán đoạn chat; hệ thống khoanh vùng ví ở đúng mức và đưa ra việc cần làm. Nạn nhân và người thân đều là người báo cáo; chỉ người thân kích hoạt hộ.</p>
+  <div class="figure"><svg viewBox="0 0 1060 610" width="1060" role="img" aria-labelledby="t-8142652147195164343">
+<title id="t-8142652147195164343">Use case luồng Khoanh vùng</title>
+<defs><marker id="open" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10"/></marker><marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path class="mt" d="M0 0L12 6L0 12Z"/></marker></defs>
+<rect class="bd" x="290" y="14" width="600" height="584" rx="10"/>
+<text class="bt" x="304" y="36">Khoanh vùng · /help</text>
+<ellipse class="uc" cx="430" cy="95" rx="100" ry="28"/>
+<text class="uid" x="430" y="87.5" dominant-baseline="middle" text-anchor="middle">UC-01</text>
+<text class="t" x="430" y="102.5" dominant-baseline="middle" text-anchor="middle">Báo đoạn chat đáng ngờ</text>
+<ellipse class="uc" cx="430" cy="180" rx="90" ry="36"/>
+<text class="uid" x="430" y="165.0" dominant-baseline="middle" text-anchor="middle">UC-03</text>
+<text class="t" x="430" y="180.0" dominant-baseline="middle" text-anchor="middle">Bổ sung tình tiết</text>
+<text class="t" x="430" y="195.0" dominant-baseline="middle" text-anchor="middle">(ví dụ: lỡ đọc OTP)</text>
+<ellipse class="uc" cx="430" cy="265" rx="86" ry="36"/>
+<text class="uid" x="430" y="250.0" dominant-baseline="middle" text-anchor="middle">UC-04</text>
+<text class="t" x="430" y="265.0" dominant-baseline="middle" text-anchor="middle">Xem 3 việc cần làm</text>
+<text class="t" x="430" y="280.0" dominant-baseline="middle" text-anchor="middle">và kênh chính thức</text>
+<ellipse class="uc" cx="430" cy="350" rx="90" ry="28"/>
+<text class="uid" x="430" y="342.5" dominant-baseline="middle" text-anchor="middle">UC-05</text>
+<text class="t" x="430" y="357.5" dominant-baseline="middle" text-anchor="middle">Tải hồ sơ sự cố .md</text>
+<ellipse class="uc" cx="430" cy="440" rx="93" ry="36"/>
+<text class="uid" x="430" y="425.0" dominant-baseline="middle" text-anchor="middle">UC-02</text>
+<text class="t" x="430" y="440.0" dominant-baseline="middle" text-anchor="middle">Kích hoạt hộ</text>
+<text class="t" x="430" y="455.0" dominant-baseline="middle" text-anchor="middle">bảo vệ ví người thân</text>
+<ellipse class="uc" cx="430" cy="535" rx="78" ry="36"/>
+<text class="uid" x="430" y="520.0" dominant-baseline="middle" text-anchor="middle">UC-07</text>
+<text class="t" x="430" y="535.0" dominant-baseline="middle" text-anchor="middle">Xem thông báo</text>
+<text class="t" x="430" y="550.0" dominant-baseline="middle" text-anchor="middle">tạm giữ trên ví</text>
+<ellipse class="uc ext" cx="735" cy="75" rx="90" ry="36"/>
+<text class="uid" x="735" y="60.0" dominant-baseline="middle" text-anchor="middle">UC-06</text>
+<text class="t" x="735" y="75.0" dominant-baseline="middle" text-anchor="middle">Đồng ý chuyển sự cố</text>
+<text class="t" x="735" y="90.0" dominant-baseline="middle" text-anchor="middle">cho FraudOps</text>
+<ellipse class="uc sub" cx="735" cy="158" rx="96" ry="20"/>
+<text class="t" x="735" y="158.0" dominant-baseline="middle" text-anchor="middle">Che thông tin cá nhân</text>
+<ellipse class="uc sub" cx="735" cy="238" rx="86" ry="28"/>
+<text class="t" x="735" y="230.5" dominant-baseline="middle" text-anchor="middle">Phân tích thủ đoạn</text>
+<text class="t" x="735" y="245.5" dominant-baseline="middle" text-anchor="middle">bằng AI</text>
+<ellipse class="uc ext" cx="770" cy="325" rx="110" ry="28"/>
+<text class="t" x="770" y="317.5" dominant-baseline="middle" text-anchor="middle">Phân tích dự phòng</text>
+<text class="t" x="770" y="332.5" dominant-baseline="middle" text-anchor="middle">bằng từ khóa [Gemini lỗi]</text>
+<ellipse class="uc sub" cx="715" cy="440" rx="93" ry="28"/>
+<text class="t" x="715" y="432.5" dominant-baseline="middle" text-anchor="middle">Đặt mức khoanh vùng</text>
+<text class="t" x="715" y="447.5" dominant-baseline="middle" text-anchor="middle">(chỉ nâng, không hạ)</text>
+<line class="as" x1="206.0" y1="257.0" x2="330.3" y2="95.0"/>
+<line class="as" x1="206.0" y1="257.0" x2="340.4" y2="180.0"/>
+<line class="as" x1="206.0" y1="257.0" x2="343.7" y2="265.0"/>
+<line class="as" x1="206.0" y1="257.0" x2="340.4" y2="350.0"/>
+<line class="as" x1="76.0" y1="432.0" x2="337.0" y2="440.0"/>
+<line class="as" x1="206.0" y1="532.0" x2="352.0" y2="535.0"/>
+<line class="as" x1="919.0" y1="238.0" x2="821.3" y2="238.0"/>
+<line class="gen" x1="76.0" y1="113.0" x2="168.0" y2="253.0" marker-end="url(#tri)"/>
+<line class="gen" x1="76.0" y1="428.0" x2="168.0" y2="253.0" marker-end="url(#tri)"/>
+<line class="dep" x1="646.6" y1="80.8" x2="527.1" y2="88.6" marker-end="url(#open)"/><text class="dl" x="586.8" y="76.7" text-anchor="middle" dominant-baseline="middle">«extend»</text>
+<line class="dep" x1="510.3" y1="111.6" x2="665.9" y2="143.7" marker-end="url(#open)"/><text class="dl" x="588.1" y="121.7" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="481.2" y1="119.0" x2="685.9" y2="215.0" marker-end="url(#open)"/><text class="dl" x="563.6" y="167.0" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="510.8" y1="195.4" x2="660.5" y2="223.8" marker-end="url(#open)"/><text class="dl" x="585.7" y="217.6" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="758.8" y1="297.1" x2="746.2" y2="265.8" marker-end="url(#open)"/><text class="dl" x="786.5" y="281.5" text-anchor="middle" dominant-baseline="middle">«extend»</text>
+<line class="dep" x1="465.7" y1="212.6" x2="685.9" y2="413.4" marker-end="url(#open)"/><text class="dl" x="557.8" y="313.0" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="523.0" y1="440.0" x2="622.0" y2="440.0" marker-end="url(#open)"/><text class="dl" x="572.5" y="431.0" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<g class="actor"><circle cx="60" cy="95" r="9"/>
+<path d="M60 104V130M45 113H75M60 130L49 150M60 130L71 150"/></g>
+<text class="al" x="60" y="167" text-anchor="middle">Nạn nhân</text>
+<text class="al" x="60" y="182" text-anchor="middle">(cô Lan)</text>
+<g class="actor"><circle cx="190" cy="235" r="9"/>
+<path d="M190 244V270M175 253H205M190 270L179 290M190 270L201 290"/></g>
+<text class="al" x="190" y="307" text-anchor="middle">Người báo cáo</text>
+<g class="actor"><circle cx="60" cy="410" r="9"/>
+<path d="M60 419V445M45 428H75M60 445L49 465M60 445L71 465"/></g>
+<text class="al" x="60" y="482" text-anchor="middle">Người thân</text>
+<text class="al" x="60" y="497" text-anchor="middle">(anh Tuấn)</text>
+<g class="actor"><circle cx="190" cy="510" r="9"/>
+<path d="M190 519V545M175 528H205M190 545L179 565M190 545L201 565"/></g>
+<text class="al" x="190" y="582" text-anchor="middle">Chủ ví</text>
+<text class="al" x="190" y="597" text-anchor="middle">được bảo vệ</text>
+<rect class="sys" x="919.0" y="209.0" width="132" height="58" rx="6"/>
+<text class="st" x="985" y="231.0" dominant-baseline="middle" text-anchor="middle">«hệ thống»</text>
+<text class="al" x="985" y="245.0" dominant-baseline="middle" text-anchor="middle">Gemini</text>
+</svg></div>
+  <div class="tbl"><table class="spec"><thead><tr><th>Mã</th><th>Use case</th><th>Tác nhân</th><th>Luồng chính và kết quả</th><th>Ràng buộc</th><th>API</th></tr></thead><tbody><tr><td class='uid'>UC-01</td><td><b>Báo đoạn chat đáng ngờ</b></td><td>Người báo cáo</td><td>Dán đoạn chat (ảnh nếu có). Hệ thống che thông tin cá nhân, AI xác định thủ đoạn, đặt mức khoanh vùng: bị thao túng thì tạm giữ khoản tới người lạ; lộ OTP thì khóa cứng.</td><td>Không cần đăng nhập (phiên ẩn danh không có ví). Ảnh không lưu (INV-05). Gemini lỗi thì phân tích bằng từ khóa, không bao giờ kết luận “an toàn”.</td><td><code>POST /v1/incidents/analyze</code></td></tr><tr><td class='uid'>UC-02</td><td><b>Kích hoạt hộ bảo vệ ví người thân</b></td><td>Người thân</td><td>Chọn ví cần bảo vệ khi báo cáo; ví đó được tạm giữ theo mức khoanh vùng.</td><td>Người thân không hạ được mức và không xem số dư (INV-11).</td><td><code>POST /v1/incidents/analyze (is_proxy)</code></td></tr><tr><td class='uid'>UC-03</td><td><b>Bổ sung tình tiết</b></td><td>Người báo cáo</td><td>Gửi thêm thông tin (ví dụ “mẹ lỡ đọc OTP”). AI phân tích lại; mức khoanh vùng chỉ được nâng.</td><td>Không bao giờ hạ mức khoanh vùng.</td><td><code>POST /v1/incidents/analyze (followup_text)</code></td></tr><tr><td class='uid'>UC-04</td><td><b>Xem 3 việc cần làm và kênh chính thức</b></td><td>Người báo cáo</td><td>Nhận 3 việc nên làm ngay, kèm kênh liên hệ chính thức nếu đã kiểm chứng.</td><td>Số gọi và link chỉ lấy từ registry đã kiểm chứng; không nói tổ chức ngoài “đã khóa” (INV-04).</td><td><code>(trong kết quả analyze)</code></td></tr><tr><td class='uid'>UC-05</td><td><b>Tải hồ sơ sự cố .md</b></td><td>Người báo cáo</td><td>Tải bản tóm tắt sự cố để gửi ngân hàng, công an (“kể 1 lần, dùng mọi nơi”).</td><td>Dựng trên trình duyệt, không qua server.</td><td><code>—</code></td></tr><tr><td class='uid'>UC-06</td><td><b>Đồng ý chuyển sự cố cho FraudOps</b></td><td>Người báo cáo</td><td>Đánh dấu đồng ý chia sẻ; sự cố vào hàng đợi FraudOps.</td><td>Không đồng ý thì không vào hàng đợi.</td><td><code>POST /v1/incidents/analyze (consent_handoff)</code></td></tr><tr><td class='uid'>UC-07</td><td><b>Xem thông báo tạm giữ trên ví</b></td><td>Chủ ví được bảo vệ</td><td>Thấy trên ví ai đã kích hoạt bảo vệ, lúc nào, và mức khoanh vùng.</td><td></td><td><code>GET /v1/wallets</code></td></tr></tbody></table></div>
+</section>
+
+<section id="tiep-suc">
+  <h2>Tiếp sức</h2>
+  <p class="muted">Chuyên viên biến sự cố đã đồng ý chia sẻ thành luật. AI làm bản nháp; kiểm thử hồi quy bắt lỗi của AI; con người sửa, duyệt và chịu trách nhiệm.</p>
+  <div class="figure"><svg viewBox="0 0 1060 640" width="1060" role="img" aria-labelledby="t-7847086995746160961">
+<title id="t-7847086995746160961">Use case luồng Tiếp sức</title>
+<defs><marker id="open" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10"/></marker><marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path class="mt" d="M0 0L12 6L0 12Z"/></marker></defs>
+<rect class="bd" x="290" y="14" width="600" height="618" rx="10"/>
+<text class="bt" x="304" y="36">Tiếp sức · /ops</text>
+<ellipse class="uc" cx="430" cy="80" rx="78" ry="36"/>
+<text class="uid" x="430" y="65.0" dominant-baseline="middle" text-anchor="middle">UC-10</text>
+<text class="t" x="430" y="80.0" dominant-baseline="middle" text-anchor="middle">Xem hàng đợi và</text>
+<text class="t" x="430" y="95.0" dominant-baseline="middle" text-anchor="middle">chi tiết sự cố</text>
+<ellipse class="uc" cx="430" cy="165" rx="100" ry="28"/>
+<text class="uid" x="430" y="157.5" dominant-baseline="middle" text-anchor="middle">UC-11</text>
+<text class="t" x="430" y="172.5" dominant-baseline="middle" text-anchor="middle">Biên dịch luật bằng AI</text>
+<ellipse class="uc" cx="430" cy="250" rx="103" ry="36"/>
+<text class="uid" x="430" y="235.0" dominant-baseline="middle" text-anchor="middle">UC-13</text>
+<text class="t" x="430" y="250.0" dominant-baseline="middle" text-anchor="middle">Sửa bản nháp luật</text>
+<text class="t" x="430" y="265.0" dominant-baseline="middle" text-anchor="middle">(câu mẫu, cụm loại trừ)</text>
+<ellipse class="uc" cx="430" cy="340" rx="96" ry="28"/>
+<text class="uid" x="430" y="332.5" dominant-baseline="middle" text-anchor="middle">UC-12</text>
+<text class="t" x="430" y="347.5" dominant-baseline="middle" text-anchor="middle">Chạy kiểm thử hồi quy</text>
+<ellipse class="uc" cx="430" cy="430" rx="93" ry="36"/>
+<text class="uid" x="430" y="415.0" dominant-baseline="middle" text-anchor="middle">UC-14</text>
+<text class="t" x="430" y="430.0" dominant-baseline="middle" text-anchor="middle">Duyệt luật</text>
+<text class="t" x="430" y="445.0" dominant-baseline="middle" text-anchor="middle">(Hỏi mục đích → Giữ)</text>
+<ellipse class="uc" cx="430" cy="518" rx="96" ry="28"/>
+<text class="uid" x="430" y="510.5" dominant-baseline="middle" text-anchor="middle">UC-15</text>
+<text class="t" x="430" y="525.5" dominant-baseline="middle" text-anchor="middle">Thu hồi luật (1 chạm)</text>
+<ellipse class="uc" cx="430" cy="595" rx="83" ry="28"/>
+<text class="uid" x="430" y="587.5" dominant-baseline="middle" text-anchor="middle">UC-16</text>
+<text class="t" x="430" y="602.5" dominant-baseline="middle" text-anchor="middle">Xem thống kê luật</text>
+<ellipse class="uc sub" cx="735" cy="80" rx="96" ry="20"/>
+<text class="t" x="735" y="80.0" dominant-baseline="middle" text-anchor="middle">Sinh bản nháp bằng AI</text>
+<ellipse class="uc ext" cx="735" cy="165" rx="90" ry="28"/>
+<text class="t" x="735" y="157.5" dominant-baseline="middle" text-anchor="middle">Dùng kết quả đã lưu</text>
+<text class="t" x="735" y="172.5" dominant-baseline="middle" text-anchor="middle">[khi Gemini lỗi]</text>
+<ellipse class="uc sub" cx="735" cy="250" rx="83" ry="28"/>
+<text class="t" x="735" y="242.5" dominant-baseline="middle" text-anchor="middle">Kiểm tra bản nháp</text>
+<text class="t" x="735" y="257.5" dominant-baseline="middle" text-anchor="middle">(validator)</text>
+<ellipse class="uc sub" cx="735" cy="340" rx="100" ry="28"/>
+<text class="t" x="735" y="332.5" dominant-baseline="middle" text-anchor="middle">So khớp ngữ nghĩa trên</text>
+<text class="t" x="735" y="347.5" dominant-baseline="middle" text-anchor="middle">tập sạch và biến thể</text>
+<ellipse class="uc ext" cx="735" cy="435" rx="90" ry="28"/>
+<text class="t" x="735" y="427.5" dominant-baseline="middle" text-anchor="middle">So khớp trigram</text>
+<text class="t" x="735" y="442.5" dominant-baseline="middle" text-anchor="middle">[khi embedding lỗi]</text>
+<ellipse class="uc sub" cx="735" cy="525" rx="106" ry="20"/>
+<text class="t" x="735" y="525.0" dominant-baseline="middle" text-anchor="middle">Kiểm tra điều kiện duyệt</text>
+<line class="as" x1="126.0" y1="327.0" x2="352.0" y2="80.0"/>
+<line class="as" x1="126.0" y1="327.0" x2="330.3" y2="165.0"/>
+<line class="as" x1="126.0" y1="327.0" x2="326.9" y2="250.0"/>
+<line class="as" x1="126.0" y1="327.0" x2="333.6" y2="340.0"/>
+<line class="as" x1="126.0" y1="327.0" x2="337.0" y2="430.0"/>
+<line class="as" x1="126.0" y1="327.0" x2="333.6" y2="518.0"/>
+<line class="as" x1="126.0" y1="327.0" x2="347.1" y2="595.0"/>
+<line class="as" x1="929.2" y1="181.0" x2="771.5" y2="99.0"/>
+<line class="as" x1="929.2" y1="239.0" x2="782.4" y2="315.4"/>
+<line class="dep" x1="500.8" y1="145.3" x2="676.5" y2="96.3" marker-end="url(#open)"/><text class="dl" x="588.7" y="112.8" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="645.4" y1="165.0" x2="529.7" y2="165.0" marker-end="url(#open)"/><text class="dl" x="587.5" y="156.0" text-anchor="middle" dominant-baseline="middle">«extend»</text>
+<line class="dep" x1="500.8" y1="184.7" x2="671.0" y2="232.2" marker-end="url(#open)"/><text class="dl" x="573.9" y="204.4" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="533.0" y1="250.0" x2="652.0" y2="250.0" marker-end="url(#open)"/><text class="dl" x="592.5" y="241.0" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="526.4" y1="340.0" x2="635.3" y2="340.0" marker-end="url(#open)"/><text class="dl" x="580.8" y="331.0" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="735.0" y1="407.0" x2="735.0" y2="368.0" marker-end="url(#open)"/><text class="dl" x="771.0" y="387.5" text-anchor="middle" dominant-baseline="middle">«extend»</text>
+<line class="dep" x1="502.1" y1="452.4" x2="679.0" y2="507.6" marker-end="url(#open)"/><text class="dl" x="576.5" y="486.0" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<g class="actor"><circle cx="110" cy="305" r="9"/>
+<path d="M110 314V340M95 323H125M110 340L99 360M110 340L121 360"/></g>
+<text class="al" x="110" y="377" text-anchor="middle">Chuyên viên FraudOps</text>
+<text class="al" x="110" y="392" text-anchor="middle">(chị Mai)</text>
+<rect class="sys" x="919.0" y="181.0" width="132" height="58" rx="6"/>
+<text class="st" x="985" y="203.0" dominant-baseline="middle" text-anchor="middle">«hệ thống»</text>
+<text class="al" x="985" y="217.0" dominant-baseline="middle" text-anchor="middle">Gemini</text>
+</svg></div>
+  <div class="tbl"><table class="spec"><thead><tr><th>Mã</th><th>Use case</th><th>Tác nhân</th><th>Luồng chính và kết quả</th><th>Ràng buộc</th><th>API</th></tr></thead><tbody><tr><td class='uid'>UC-10</td><td><b>Xem hàng đợi và chi tiết sự cố</b></td><td>Chuyên viên FraudOps</td><td>Xem các sự cố đã đồng ý chia sẻ: thủ đoạn, số tiền, lộ OTP, nguồn.</td><td>Chỉ tài khoản giám khảo.</td><td><code>GET /v1/fraudops/incidents</code></td></tr><tr><td class='uid'>UC-11</td><td><b>Biên dịch luật bằng AI</b></td><td>Chuyên viên FraudOps</td><td>AI sinh bản nháp RelayRule (câu mẫu, cụm loại trừ, câu hỏi, biến thể); validator kiểm tra; luật ở giai đoạn chỉ ghi log.</td><td>AI không đặt ngưỡng, hành động hay giai đoạn (INV-07). Gemini lỗi thì dùng kết quả biên dịch thật đã lưu.</td><td><code>POST /v1/fraudops/rules/compile</code></td></tr><tr><td class='uid'>UC-12</td><td><b>Chạy kiểm thử hồi quy</b></td><td>Chuyên viên FraudOps</td><td>Chạy luật trên 265 giao dịch sạch và các biến thể; tô đậm câu mẫu gây khớp nhầm.</td><td>Dùng chung hàm so khớp với gateway (INV-14).</td><td><code>POST /v1/fraudops/rules/{id}/regression-test</code></td></tr><tr><td class='uid'>UC-13</td><td><b>Sửa bản nháp luật</b></td><td>Chuyên viên FraudOps</td><td>Thêm, xóa câu mẫu và cụm loại trừ; lưu thành phiên bản mới.</td><td>Sửa làm kết quả kiểm thử cũ hết hiệu lực.</td><td><code>PUT /v1/fraudops/rules/{id}/draft</code></td></tr><tr><td class='uid'>UC-14</td><td><b>Duyệt luật</b></td><td>Chuyên viên FraudOps</td><td>Duyệt “Hỏi mục đích” (ASK_ONLY), sau đó có thể nâng lên “Giữ khi khớp thủ đoạn” (ENFORCE_HOLD). Hiện đồng hồ AI / con người.</td><td>Cần kiểm thử đúng phiên bản; còn khớp nhầm thì cần lý do ghi đè; Giữ chỉ từ Hỏi mục đích và cần ≥ 2 báo cáo độc lập (INV-16).</td><td><code>POST /v1/fraudops/rules/{id}/approve</code></td></tr><tr><td class='uid'>UC-15</td><td><b>Thu hồi luật</b></td><td>Chuyên viên FraudOps</td><td>Gỡ luật khỏi gateway bằng một chạm.</td><td>Câu trả lời đang chờ sau khi thu hồi chỉ còn áp mức sàn.</td><td><code>POST /v1/fraudops/rules/{id}/rollback</code></td></tr><tr><td class='uid'>UC-16</td><td><b>Xem thống kê luật</b></td><td>Chuyên viên FraudOps</td><td>Số lần hỏi, câu trả lời theo nhãn, báo nhầm; gợi ý nâng giai đoạn.</td><td>Chỉ gợi ý, không tự nâng. Hiện mới có API.</td><td><code>GET /v1/fraudops/rules/{id}/stats</code></td></tr></tbody></table></div>
+</section>
+
+<section id="chan-dung">
+  <h2>Chặn đúng</h2>
+  <p class="muted">Người chuyển tiền tiếp theo được hỏi mục đích khi nội dung khớp luật. Hành động do StagePolicy chọn theo câu trả lời và giai đoạn luật, không do AI.</p>
+  <div class="figure"><svg viewBox="0 0 1060 490" width="1060" role="img" aria-labelledby="t-6196196803894686270">
+<title id="t-6196196803894686270">Use case luồng Chặn đúng</title>
+<defs><marker id="open" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10"/></marker><marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path class="mt" d="M0 0L12 6L0 12Z"/></marker></defs>
+<rect class="bd" x="290" y="14" width="590" height="462" rx="10"/>
+<text class="bt" x="304" y="36">Chặn đúng · /wallet</text>
+<ellipse class="uc" cx="430" cy="90" rx="78" ry="28"/>
+<text class="uid" x="430" y="82.5" dominant-baseline="middle" text-anchor="middle">UC-20</text>
+<text class="t" x="430" y="97.5" dominant-baseline="middle" text-anchor="middle">Chuyển tiền</text>
+<ellipse class="uc" cx="430" cy="200" rx="106" ry="28"/>
+<text class="uid" x="430" y="192.5" dominant-baseline="middle" text-anchor="middle">UC-21</text>
+<text class="t" x="430" y="207.5" dominant-baseline="middle" text-anchor="middle">Trả lời câu hỏi mục đích</text>
+<ellipse class="uc" cx="430" cy="310" rx="83" ry="36"/>
+<text class="uid" x="430" y="295.0" dominant-baseline="middle" text-anchor="middle">UC-22</text>
+<text class="t" x="430" y="310.0" dominant-baseline="middle" text-anchor="middle">Xem kết quả</text>
+<text class="t" x="430" y="325.0" dominant-baseline="middle" text-anchor="middle">và lời giải thích</text>
+<ellipse class="uc" cx="430" cy="420" rx="78" ry="28"/>
+<text class="uid" x="430" y="412.5" dominant-baseline="middle" text-anchor="middle">UC-23</text>
+<text class="t" x="430" y="427.5" dominant-baseline="middle" text-anchor="middle">Báo nhầm</text>
+<ellipse class="uc sub" cx="735" cy="90" rx="123" ry="28"/>
+<text class="t" x="735" y="82.5" dominant-baseline="middle" text-anchor="middle">Chấm giao dịch: lớp đối tác</text>
+<text class="t" x="735" y="97.5" dominant-baseline="middle" text-anchor="middle">+ luật tiếp sức + StagePolicy</text>
+<ellipse class="uc sub" cx="735" cy="205" rx="103" ry="28"/>
+<text class="t" x="735" y="197.5" dominant-baseline="middle" text-anchor="middle">Kiểm tra lại ví và khóa</text>
+<text class="t" x="735" y="212.5" dominant-baseline="middle" text-anchor="middle">trước khi trừ tiền</text>
+<line class="as" x1="126.0" y1="232.0" x2="352.0" y2="90.0"/>
+<line class="as" x1="126.0" y1="232.0" x2="323.6" y2="200.0"/>
+<line class="as" x1="126.0" y1="232.0" x2="347.1" y2="310.0"/>
+<line class="as" x1="126.0" y1="232.0" x2="352.0" y2="420.0"/>
+<line class="as" x1="886.0" y1="90.0" x2="858.1" y2="90.0"/>
+<line class="dep" x1="508.0" y1="90.0" x2="611.9" y2="90.0" marker-end="url(#open)"/><text class="dl" x="559.9" y="81.0" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="430.0" y1="172.0" x2="430.0" y2="118.0" marker-end="url(#open)"/><text class="dl" x="488.0" y="145.0" text-anchor="middle" dominant-baseline="middle">«extend»</text>
+<line class="dep" x1="483.8" y1="110.3" x2="674.8" y2="182.3" marker-end="url(#open)"/><text class="dl" x="573.3" y="136.3" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<line class="dep" x1="536.2" y1="201.7" x2="632.1" y2="203.3" marker-end="url(#open)"/><text class="dl" x="584.2" y="212.5" text-anchor="middle" dominant-baseline="middle">«include»</text>
+<path class="note" d="M572 292H860L874 306V442H572ZM860 292V306H874"/>
+<text class="nt" x="584" y="316">Điều kiện mở rộng UC-21:</text>
+<text class="nt" x="584" y="336">nội dung khớp luật đang ở giai đoạn</text>
+<text class="nt" x="584" y="356">Hỏi mục đích hoặc Giữ.</text>
+<text class="nt" x="584" y="376">Biller đã xác minh không bao giờ bị hỏi.</text>
+<text class="nt" x="584" y="396">Quyết định cuối không bao giờ yếu hơn</text>
+<text class="nt" x="584" y="416">mức sàn của lớp đối tác.</text>
+<line class="gen" x1="459.0" y1="226.9" x2="572" y2="332" stroke-dasharray="2 4"/>
+<g class="actor"><circle cx="110" cy="210" r="9"/>
+<path d="M110 219V245M95 228H125M110 245L99 265M110 245L121 265"/></g>
+<text class="al" x="110" y="282" text-anchor="middle">Người chuyển tiền</text>
+<text class="al" x="110" y="297" text-anchor="middle">(chú Hùng)</text>
+<rect class="sys" x="886.0" y="57.0" width="172" height="66" rx="6"/>
+<text class="st" x="972" y="76.0" dominant-baseline="middle" text-anchor="middle">«hệ thống»</text>
+<text class="al" x="972" y="90.0" dominant-baseline="middle" text-anchor="middle">Lớp chống gian lận</text>
+<text class="al" x="972" y="104.0" dominant-baseline="middle" text-anchor="middle">đối tác (mô phỏng)</text>
+</svg></div>
+  <div class="tbl"><table class="spec"><thead><tr><th>Mã</th><th>Use case</th><th>Tác nhân</th><th>Luồng chính và kết quả</th><th>Ràng buộc</th><th>API</th></tr></thead><tbody><tr><td class='uid'>UC-20</td><td><b>Chuyển tiền</b></td><td>Người chuyển tiền</td><td>Nhập người nhận, số tiền, nội dung. Gateway chấm bằng lớp đối tác, mức khoanh vùng và luật tiếp sức; khớp luật thì hỏi mục đích, không thì chốt ngay.</td><td>Không bao giờ yếu hơn mức sàn đối tác (INV-13). Biller đã xác minh không bị hỏi (INV-15).</td><td><code>POST /v1/gateway/evaluate-transfer</code></td></tr><tr><td class='uid'>UC-21</td><td><b>Trả lời câu hỏi mục đích</b></td><td>Người chuyển tiền</td><td>Chọn 1 trong 4 mục đích. Khớp thủ đoạn → dừng và giải thích (giai đoạn Giữ: giữ đến khi xác minh); lành → cho qua kèm cảnh báo; không rõ → giữ 15 phút.</td><td>Không thấy nhãn ý nghĩa của phương án (INV-12); mỗi câu hỏi dùng một lần, kiểm lại ví trước khi trừ tiền (INV-08).</td><td><code>POST /v1/gateway/submit-challenge</code></td></tr><tr><td class='uid'>UC-22</td><td><b>Xem kết quả và lời giải thích</b></td><td>Người chuyển tiền</td><td>Xem biên lai, số dư, lý do dừng và cách tự kiểm tra qua kênh chính thức.</td><td></td><td><code>(trong phản hồi chấm / trả lời)</code></td></tr><tr><td class='uid'>UC-23</td><td><b>Báo nhầm</b></td><td>Người chuyển tiền</td><td>Báo luật hỏi hoặc chặn nhầm; ghi vào thống kê luật.</td><td>Một lần mỗi giao dịch; không đổi quyết định.</td><td><code>POST /v1/gateway/feedback</code></td></tr></tbody></table></div>
+</section>
+
+<section id="ho-tro">
+  <h2>Giám khảo và hỗ trợ demo</h2>
+  <p class="muted">Giám khảo đóng mọi vai trong sandbox, cộng thêm các thao tác để xem lại demo.</p>
+  <div class="figure"><svg viewBox="0 0 1060 530" width="1060" role="img" aria-labelledby="t-875452146600563054">
+<title id="t-875452146600563054">Use case giám khảo và hỗ trợ demo</title>
+<defs><marker id="open" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10"/></marker><marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path class="mt" d="M0 0L12 6L0 12Z"/></marker></defs>
+<rect class="bd" x="440" y="14" width="450" height="500" rx="10"/>
+<text class="bt" x="454" y="36">Hỗ trợ demo</text>
+<ellipse class="uc" cx="660" cy="80" rx="123" ry="28"/>
+<text class="uid" x="660" y="72.5" dominant-baseline="middle" text-anchor="middle">UC-30</text>
+<text class="t" x="660" y="87.5" dominant-baseline="middle" text-anchor="middle">Đăng nhập tài khoản giám khảo</text>
+<ellipse class="uc" cx="660" cy="155" rx="100" ry="28"/>
+<text class="uid" x="660" y="147.5" dominant-baseline="middle" text-anchor="middle">UC-31</text>
+<text class="t" x="660" y="162.5" dominant-baseline="middle" text-anchor="middle">Đặt lại workspace demo</text>
+<ellipse class="uc" cx="660" cy="230" rx="123" ry="28"/>
+<text class="uid" x="660" y="222.5" dominant-baseline="middle" text-anchor="middle">UC-32</text>
+<text class="t" x="660" y="237.5" dominant-baseline="middle" text-anchor="middle">So sánh baseline và ScamRelay</text>
+<ellipse class="uc" cx="660" cy="305" rx="113" ry="28"/>
+<text class="uid" x="660" y="297.5" dominant-baseline="middle" text-anchor="middle">UC-33</text>
+<text class="t" x="660" y="312.5" dominant-baseline="middle" text-anchor="middle">Chạy lại giao dịch vừa rồi</text>
+<ellipse class="uc" cx="660" cy="380" rx="137" ry="28"/>
+<text class="uid" x="660" y="372.5" dominant-baseline="middle" text-anchor="middle">UC-34</text>
+<text class="t" x="660" y="387.5" dominant-baseline="middle" text-anchor="middle">Giải phóng ngay khoản giữ 15 phút</text>
+<ellipse class="uc" cx="660" cy="455" rx="106" ry="28"/>
+<text class="uid" x="660" y="447.5" dominant-baseline="middle" text-anchor="middle">UC-35</text>
+<text class="t" x="660" y="462.5" dominant-baseline="middle" text-anchor="middle">Xem tài liệu API (/docs)</text>
+<line class="as" x1="316.0" y1="267.0" x2="536.9" y2="80.0"/>
+<line class="as" x1="316.0" y1="267.0" x2="560.3" y2="155.0"/>
+<line class="as" x1="316.0" y1="267.0" x2="536.9" y2="230.0"/>
+<line class="as" x1="316.0" y1="267.0" x2="546.9" y2="305.0"/>
+<line class="as" x1="316.0" y1="267.0" x2="523.5" y2="380.0"/>
+<line class="as" x1="316.0" y1="267.0" x2="553.6" y2="455.0"/>
+<line class="gen" x1="284.0" y1="263.0" x2="102.0" y2="63.0" marker-end="url(#tri)"/>
+<line class="gen" x1="284.0" y1="263.0" x2="102.0" y2="188.0" marker-end="url(#tri)"/>
+<line class="gen" x1="284.0" y1="263.0" x2="102.0" y2="313.0" marker-end="url(#tri)"/>
+<line class="gen" x1="284.0" y1="263.0" x2="102.0" y2="438.0" marker-end="url(#tri)"/>
+<g class="actor"><circle cx="80" cy="45" r="9"/>
+<path d="M80 54V80M65 63H95M80 80L69 100M80 80L91 100"/></g>
+<text class="al" x="80" y="117" text-anchor="middle">Người báo cáo</text>
+<g class="actor"><circle cx="80" cy="170" r="9"/>
+<path d="M80 179V205M65 188H95M80 205L69 225M80 205L91 225"/></g>
+<text class="al" x="80" y="242" text-anchor="middle">Chủ ví</text>
+<text class="al" x="80" y="257" text-anchor="middle">được bảo vệ</text>
+<g class="actor"><circle cx="80" cy="295" r="9"/>
+<path d="M80 304V330M65 313H95M80 330L69 350M80 330L91 350"/></g>
+<text class="al" x="80" y="367" text-anchor="middle">Chuyên viên</text>
+<text class="al" x="80" y="382" text-anchor="middle">FraudOps</text>
+<g class="actor"><circle cx="80" cy="420" r="9"/>
+<path d="M80 429V455M65 438H95M80 455L69 475M80 455L91 475"/></g>
+<text class="al" x="80" y="492" text-anchor="middle">Người chuyển tiền</text>
+<g class="actor"><circle cx="300" cy="245" r="9"/>
+<path d="M300 254V280M285 263H315M300 280L289 300M300 280L311 300"/></g>
+<text class="al" x="300" y="317" text-anchor="middle">Giám khảo</text>
+</svg></div>
+  <div class="tbl"><table class="spec"><thead><tr><th>Mã</th><th>Use case</th><th>Tác nhân</th><th>Luồng chính và kết quả</th><th>Ràng buộc</th><th>API</th></tr></thead><tbody><tr><td class='uid'>UC-30</td><td><b>Đăng nhập tài khoản giám khảo</b></td><td>Giám khảo</td><td>Mỗi tài khoản có workspace riêng với ví và dữ liệu tổng hợp.</td><td></td><td><code>POST /v1/auth/login</code></td></tr><tr><td class='uid'>UC-31</td><td><b>Đặt lại workspace demo</b></td><td>Giám khảo</td><td>Xóa dữ liệu của workspace và nạp lại seed.</td><td>Không ảnh hưởng workspace khác.</td><td><code>POST /v1/demo/reset</code></td></tr><tr><td class='uid'>UC-32</td><td><b>So sánh baseline và ScamRelay</b></td><td>Giám khảo</td><td>Xem cạnh nhau quyết định của lớp đối tác và của ScamRelay.</td><td></td><td><code>(trong evaluate-transfer)</code></td></tr><tr><td class='uid'>UC-33</td><td><b>Chạy lại giao dịch vừa rồi</b></td><td>Giám khảo</td><td>Gửi lại giao dịch trước đó sau khi luật được duyệt.</td><td></td><td><code>POST /v1/gateway/evaluate-transfer</code></td></tr><tr><td class='uid'>UC-34</td><td><b>Giải phóng ngay khoản giữ 15 phút</b></td><td>Giám khảo</td><td>Tua nhanh các khoản HOLD_15M để xem tiếp luồng.</td><td>Chỉ HOLD_15M. Hiện mới có API.</td><td><code>POST /v1/demo/fast-forward-holds</code></td></tr><tr><td class='uid'>UC-35</td><td><b>Xem tài liệu API</b></td><td>Giám khảo</td><td>Đọc và thử API trên Swagger.</td><td></td><td><code>GET /docs</code></td></tr></tbody></table></div>
+</section>
+
+<footer>Tổng hợp từ code (các route trong <code>backend/app/routers/</code>, <code>core/stage_policy.py</code>), SPEC §10 và ABOUT §7 ngày 29/11/2026. Mã INV là bất biến trong SPEC §10.</footer>
+</main>
+</body>
+</html>
