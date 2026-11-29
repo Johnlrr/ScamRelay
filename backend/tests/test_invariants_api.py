@@ -361,3 +361,31 @@ def test_enforce_requires_corroboration_and_ask_only(tmp_path, monkeypatch):
         assert r.status_code == 200, r.text
         assert r.json()["rule"]["stage"] == "ENFORCE_HOLD"
         assert r.json()["rule"]["rule"]["lifecycle"]["corroboration_count"] >= 2
+
+
+def test_rule_view_reports_current_corroboration(tmp_path, monkeypatch):
+    """Báo cáo độc lập thứ hai đến SAU lần duyệt ASK_ONLY: chi tiết luật phải trả số hiện tại (cùng cách approve
+    kiểm), để /ops mở được ENFORCE_HOLD. `rule.lifecycle` vẫn giữ số lúc dựng phiên bản đó."""
+    with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429"), HKD_ANALYSIS, HKD_ANALYSIS) as c:
+        h = login(c)
+        rid = live_rule(c, h)                                       # báo cáo 1 (theo phiên)
+        view = c.get(f"/v1/fraudops/rules/{rid}", headers=h).json()
+        assert view["stage"] == "ASK_ONLY" and view["corroboration_count"] == 1
+
+        # báo cáo 2: chưa đồng ý chia sẻ → không tính
+        c.post("/v1/incidents/analyze", headers=h, json={"text": LAN_CHAT, "protect_wallet_id": "W-HUNG"})
+        assert c.get(f"/v1/fraudops/rules/{rid}", headers=h).json()["corroboration_count"] == 1
+        # báo cáo 2 có đồng ý, từ ví khác → 2
+        c.post("/v1/incidents/analyze", headers=h, json={
+            "text": LAN_CHAT, "consent_handoff": True, "protect_wallet_id": "W-HUNG"})
+        view = c.get(f"/v1/fraudops/rules/{rid}", headers=h).json()
+        assert view["corroboration_count"] == 2
+        assert view["rule"]["lifecycle"]["corroboration_count"] == 1        # bản đã dựng không bị sửa
+        assert [r["rule_id"] for r in c.get("/v1/fraudops/rules", headers=h).json()] == [rid]
+
+        body = {"stage": "ENFORCE_HOLD"}
+        if view["regression"] and view["regression"]["benign_flagged"]:
+            body["override_reason"] = "Test bất biến: chấp nhận khớp nhầm đã biết"
+        r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json=body)
+        assert r.status_code == 200, r.text
+        assert r.json()["rule"]["stage"] == "ENFORCE_HOLD" and r.json()["rule"]["corroboration_count"] == 2

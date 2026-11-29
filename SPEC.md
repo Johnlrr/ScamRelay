@@ -201,7 +201,7 @@ Danh sách id này **chốt cùng Contract Drop**; quynh dùng nó khi viết he
 
 `recipient_is_new` = người nhận **không** nằm trong `known_contacts` của ví **và** ví chưa có giao dịch `COMMITTED` nào tới người nhận đó.
 
-`corroboration_count` được tính lúc compile và lúc approve: là số sự cố **đã đồng ý chia sẻ**, cùng `tactic_family`, đến từ các ví hoặc phiên khác nhau trong workspace. Seed demo **không** có sẵn sự cố HKD nào khác, nên luật của cô Lan có `corroboration_count = 1`. Nhờ vậy cổng `ENFORCE_HOLD` hiện ở trạng thái bị khóa kèm lý do (§7.2f). Muốn minh họa trường hợp mở khóa thì gửi thêm một sự cố HKD từ phiên khác.
+`corroboration_count` được tính lúc compile và lúc approve, và **tính lại mỗi lần API trả `RuleView`** (chi tiết luật, sửa bản nháp, duyệt, thu hồi) để UI biết ngay khi đủ điều kiện mở `ENFORCE_HOLD`; `rule.lifecycle.corroboration_count` giữ số lúc dựng phiên bản đó. Đây là số sự cố **đã đồng ý chia sẻ**, cùng `tactic_family`, đến từ các ví hoặc phiên khác nhau trong workspace. Seed demo **không** có sẵn sự cố HKD nào khác, nên luật của cô Lan có `corroboration_count = 1`. Nhờ vậy cổng `ENFORCE_HOLD` hiện ở trạng thái bị khóa kèm lý do (§7.2f). Muốn minh họa trường hợp mở khóa thì gửi thêm một sự cố HKD từ phiên khác.
 
 ---
 

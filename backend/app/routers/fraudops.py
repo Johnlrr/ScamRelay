@@ -71,7 +71,9 @@ def _regression(row: RelayRuleRow) -> RegressionResult | None:
     return None
 
 
-def rule_view(row: RelayRuleRow) -> RuleView:
+def rule_view(row: RelayRuleRow, s: Session) -> RuleView:
+    """`corroboration_count` là số báo cáo độc lập HIỆN TẠI (tính lại mỗi lần trả, đúng cách approve kiểm), để UI
+    biết lúc nào mở được ENFORCE_HOLD. `rule.lifecycle.corroboration_count` vẫn là số lúc dựng phiên bản đó."""
     return RuleView(
         rule_id=row.id, version=row.version, stage=row.stage, source_incident_id=row.source_incident_id,
         tactic_family=row.rule_json["tactic_family"] if row.rule_json else row.tactic_family,
@@ -79,7 +81,8 @@ def rule_view(row: RelayRuleRow) -> RuleView:
         draft=RelayRuleDraft.model_validate(row.draft_json) if row.draft_json else None,
         validation=ValidationResult.model_validate(row.validation_json) if row.validation_json else None,
         regression=_regression(row), source=row.source, degraded=row.degraded,
-        edited_by_human=row.edited_by_human, corroboration_count=row.corroboration_count,
+        edited_by_human=row.edited_by_human,
+        corroboration_count=corroboration(s, row.workspace_id, row.tactic_family),
         ttl_hours=row.ttl_hours, expires_at=row.expires_at, activated_at=row.activated_at,
         compile_requested_at=row.compile_requested_at, ai_seconds=round(row.ai_seconds, 3),
     )
@@ -196,7 +199,7 @@ async def compile_rule_route(req: CompileRequest, p: Principal = Depends(require
     log_event(s, row, "COMPILED", p.username or "?", {"source": cr.source, "degraded": cr.degraded})
     log_event(s, row, "VALIDATED", "system", {"ok": v.ok, "errors": v.errors, "warnings": v.warnings})
     s.commit()
-    return rule_view(row)
+    return rule_view(row, s)
 
 
 @router.get("/rules", response_model=list[RuleSummary], summary="Danh sách luật")
@@ -220,7 +223,7 @@ def list_rules(p: Principal = Depends(require_judge), s: Session = Depends(get_s
 def get_rule(rule_id: str, p: Principal = Depends(require_judge), s: Session = Depends(get_session)) -> RuleView:
     row = _row(s, p, rule_id)
     s.commit()
-    return rule_view(row)
+    return rule_view(row, s)
 
 
 @router.get("/rules/{rule_id}/stats", response_model=RuleStats, summary="Bảng theo dõi luật (có thể có)",
@@ -263,7 +266,7 @@ async def edit_draft(rule_id: str, draft: RelayRuleDraft, p: Principal = Depends
               {"anchors_added": sorted(after - before), "anchors_removed": sorted(before - after)})
     s.add(row)
     s.commit()
-    return rule_view(row)
+    return rule_view(row, s)
 
 
 @router.post("/rules/{rule_id}/regression-test", response_model=RegressionResult,
@@ -349,7 +352,7 @@ def approve(rule_id: str, req: ApproveRequest, p: Principal = Depends(require_ju
         report_to_live_seconds=round((row.activated_at - inc.submitted_at).total_seconds(), 2) if inc else None,
     )
     s.commit()
-    return ApproveResponse(rule=rule_view(row), clock=clock)
+    return ApproveResponse(rule=rule_view(row, s), clock=clock)
 
 
 @router.post("/rules/{rule_id}/rollback", response_model=RuleView, summary="Thu hồi luật (1 chạm)")
@@ -363,4 +366,4 @@ def rollback(rule_id: str, p: Principal = Depends(require_judge), s: Session = D
     log_event(s, row, "ROLLED_BACK", p.username or "?")
     s.add(row)
     s.commit()
-    return rule_view(row)
+    return rule_view(row, s)
