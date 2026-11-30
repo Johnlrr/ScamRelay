@@ -59,7 +59,12 @@ Chạy trên Windows (PowerShell): xem `docs/frontend-review/README.md`.
 
 ### Deploy
 
-Một image Docker (build frontend rồi phục vụ API và SPA tĩnh) lên Cloud Run, chạy tay bằng `scripts/deploy.sh` từ `main`; sau đó `scripts/smoke.sh <URL>`. Secret (`GEMINI_API_KEY`, `DATABASE_URL`, `JWT_SECRET`, `JUDGE_ACCOUNTS`) nằm trong Secret Manager, không bao giờ commit.
+Bản chạy thử: **https://scamrelay.onrender.com** (tài khoản giám khảo gửi kèm bài nộp).
+
+- **Hosting:** Render gói Free (Singapore), chạy một image Docker build từ `Dockerfile` ở gốc repo: build frontend bằng Node 22 rồi để FastAPI phục vụ cả API lẫn giao diện tĩnh. CSDL là Neon Postgres gói miễn phí (Singapore), vì đĩa của Render Free không giữ dữ liệu qua các lần khởi động lại. Lý do chọn và cấu hình chi tiết: SPEC §14.
+- **Deploy:** linh chạy tay `scripts/deploy.sh` từ `main` đã push. Script kiểm tra nhánh và working tree rồi gọi Deploy Hook của Render; URL hook có chứa key nên chỉ để trong env `RENDER_DEPLOY_HOOK` hoặc file `scripts/.deploy-hook` (đã gitignore). Khi service chạy: `SMOKE_PASSWORD=... scripts/smoke.sh https://scamrelay.onrender.com`.
+- **Secret:** `GEMINI_API_KEY`, `DATABASE_URL`, `JWT_SECRET`, `JUDGE_ACCOUNTS` đặt trong mục Environment của Render, không bao giờ commit.
+- **Giữ thức:** Render Free cho service ngủ sau 15 phút không có request, lần mở lại mất khoảng 30–60 giây. Một dịch vụ ping ngoài (cron-job.org) gọi `/healthz` mỗi 10 phút để giữ service thức tới hết 11/12.
 
 ## Công nghệ và thư viện
 
@@ -71,7 +76,7 @@ Một image Docker (build frontend rồi phục vụ API và SPA tĩnh) lên Clo
 | Tính toán | `numpy` (cosine, chuẩn hóa L2, cache vector) |
 | Xác thực, giới hạn | `PyJWT` (tài khoản giám khảo), `limits`/`slowapi` (rate limit endpoint gọi LLM) |
 | Frontend | React, Vite, TypeScript, Tailwind; type sinh bằng `openapi-typescript` |
-| Hạ tầng | Docker, Google Cloud Run, Secret Manager, GitHub Actions (chỉ chạy test) |
+| Hạ tầng | Docker, Render (gói Free), Neon Postgres, GitHub Actions (chỉ chạy test), cron-job.org (ping giữ thức) |
 | Test, đo lường | `pytest`, `httpx` (TestClient), `python-dotenv` (chỉ script `bench/`) |
 
 Không dùng model chạy cục bộ hay thư viện ML nặng. Ứng dụng chỉ gọi ra ngoài tới Gemini (có test INV-01).
@@ -84,7 +89,7 @@ Mã nguồn trong repo do nhóm viết trong thời gian cuộc thi; lịch sử
 |---|---|---|
 | Thư viện mã nguồn mở (backend) | FastAPI, Pydantic, SQLModel (MIT); Uvicorn, httpx, python-dotenv (BSD-3-Clause); NumPy (BSD-3-Clause, phần đóng gói kèm có thêm 0BSD/MIT/Zlib); `google-genai` (Apache-2.0); PyJWT, slowapi, limits, pytest (MIT); psycopg (LGPL-3.0, chỉ dùng như thư viện) | Cài từ PyPI theo `backend/requirements*.txt`, không sửa mã thư viện; license đối chiếu với metadata gói ngày 28/11 |
 | Thư viện mã nguồn mở (frontend) | React, Vite, Tailwind CSS, openapi-typescript (MIT); TypeScript (Apache-2.0) | Danh sách đầy đủ trong `frontend/package.json` |
-| Dịch vụ | Google Gemini API (gói miễn phí): `gemini-3.5-flash-lite`, `gemini-embedding-001`; Google Cloud Run; Neon Postgres | Chỉ gọi qua API, không dùng mô hình hay dữ liệu huấn luyện riêng |
+| Dịch vụ | Google Gemini API (gói miễn phí): `gemini-3.5-flash-lite`, `gemini-embedding-001`; Render (gói Free); Neon Postgres (gói miễn phí); cron-job.org | Chỉ gọi qua API, không dùng mô hình hay dữ liệu huấn luyện riêng |
 | Dữ liệu | Không dùng bộ dữ liệu bên ngoài | Mọi ca, giao dịch, ví và nhân vật đều là dữ liệu tổng hợp do nhóm viết hoặc sinh bằng script (xem mục Dữ liệu) |
 | Thương hiệu | Không dùng tên, logo hay màu của MoMo | Ví tham chiếu mang tên trung tính VietWallet Sandbox |
 
