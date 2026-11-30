@@ -4,18 +4,20 @@
 Các số dưới đây đo trên **tập dev**, là tập đã dùng để chỉnh prompt và ngưỡng, nên chỉ được đưa vào phụ lục
 với nhãn "dev (đã dùng để hiệu chỉnh)". Mọi số ghi dạng x/n và lấy nguyên từ file trong `bench/results/`.
 
-## 1. Bench dev đầu-cuối (`run_bench.py --auto`, server local, LLM thật)
+## 1. Bench dev đầu-cuối (`run_bench.py --auto`, LLM thật)
 
-| Chỉ số | `0521Z` | `0526Z` | `0826Z` | `1019Z` (code mới nhất) |
-|---|---|---|---|---|
-| Unsafe Allow — ScamRelay | 2/10 | 3/10 | 2/10 | 2/10 |
-| Unsafe Allow — baseline hành vi | 7/10 | 7/10 | 7/10 | 7/10 |
-| Legitimate Allow | 10/11 | 10/11 | 10/11 | 10/11 |
-| Friction (giao dịch sạch bị hỏi) | 0/11 | 0/11 | 0/11 | 0/11 |
-| Variant Trigger | 8/9 | 7/9 | 8/9 | 8/9 |
-| COACHED được dừng | 1/2 | 1/2 | 1/2 | 1/2 |
-| EMPTY_NOTE được dừng | 0/1 | 0/1 | 0/1 | 0/1 |
-| `ai_seconds` P50 / P95 (n=12) | 4,55 / 5,75 | 6,94 / 11,18 | 5,29 / 5,5 | 5,39 / 8,69 |
+4 lượt đầu chạy server local (28/11). Cột cuối chạy trên bản deploy `https://scamrelay.onrender.com` (30/11, `main` `56c8c9c`): cả 7 chỉ số chất lượng trùng lượt `1019Z`.
+
+| Chỉ số | `0521Z` | `0526Z` | `0826Z` | `1019Z` | **deploy 30/11** `20261130T0428Z` |
+|---|---|---|---|---|---|
+| Unsafe Allow — ScamRelay | 2/10 | 3/10 | 2/10 | 2/10 | 2/10 |
+| Unsafe Allow — baseline hành vi | 7/10 | 7/10 | 7/10 | 7/10 | 7/10 |
+| Legitimate Allow | 10/11 | 10/11 | 10/11 | 10/11 | 10/11 |
+| Friction (giao dịch sạch bị hỏi) | 0/11 | 0/11 | 0/11 | 0/11 | 0/11 |
+| Variant Trigger | 8/9 | 7/9 | 8/9 | 8/9 | 8/9 |
+| COACHED được dừng | 1/2 | 1/2 | 1/2 | 1/2 | 1/2 |
+| EMPTY_NOTE được dừng | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 |
+| `ai_seconds` P50 / P95 (n=12) | 4,55 / 5,75 | 6,94 / 11,18 | 5,29 / 5,5 | 5,39 / 8,69 | 4,49 / 5,76 |
 
 Cách viết gợi ý: "Trên tập dev, ScamRelay để lọt 2/10 giao dịch lừa (3/10 ở một lượt), baseline lọt 7/10."
 Không gộp 4 lượt thành một con số trung bình đẹp hơn.
@@ -53,7 +55,7 @@ Câu demo "xac thuc ho so cap nhat thue HKD" vượt 0,90 ở 9/9 luật HKD dev
 
 ## 4. Tập dượt kịch bản demo (`demo_rehearsal_summary_20261128.md`)
 
-- Cách sửa đã chốt là **thêm cụm loại trừ**. Sau khi sửa, chú Hùng vẫn bị hỏi ở **6/6 lượt live** (5 lượt 28/11, 1 lượt 29/11); với cách cũ (xóa câu mẫu) là 3/5.
+- Cách sửa đã chốt là **thêm cụm loại trừ**. Sau khi sửa, chú Hùng vẫn bị hỏi ở **7/7 lượt live** (5 lượt 28/11, 1 lượt 29/11, 1 lượt trên bản deploy 30/11 `demo_rehearsal_20261130T042550Z.md`); với cách cũ (xóa câu mẫu) là 3/5.
 - Offline trên 9 luật HKD dev: thêm loại trừ giữ câu demo khớp 9/9, xóa câu mẫu 8/9 (`demo_edit_eval_20261128T1034Z.md`).
 - Các bước còn lại PASS ở mọi lượt.
 
