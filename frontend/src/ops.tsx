@@ -288,8 +288,13 @@ function OpsWorkspace() {
               minLength={15} maxLength={500} disabled={Boolean(busy)} placeholder="Ít nhất 15 ký tự" /></label>}
             {hasAvailableStage && <label>Thời hạn hiệu lực (giờ)<input type="number" min={1} max={72} value={ttl} required
               disabled={Boolean(busy)} onChange={(event) => setTtl(event.target.value)} /></label>}
-            {hasAvailableStage && flags > 0 && override.trim().length < 15 && <p className="muted">Duyệt đang khóa vì còn giao dịch sạch khớp nhầm.</p>}
-            <button className="button primary" disabled={!canApprove || Boolean(busy)}>Duyệt luật</button>
+            <button className="button primary" disabled={!canApprove || Boolean(busy)}
+              aria-describedby={hasAvailableStage ? 'approval-status' : 'hold-stage-reason'}>Duyệt luật</button>
+            {hasAvailableStage && <div id="approval-status" className="muted stack" role="status">
+              {!validStage && <p>Chọn giai đoạn duyệt ở trên trước khi duyệt luật.</p>}
+              {!regression && <p>Lưu mọi thay đổi và chạy kiểm thử cho phiên bản hiện tại trước khi duyệt.</p>}
+              {flags > 0 && override.trim().length < 15 && <p>Duyệt đang khóa vì còn giao dịch sạch khớp nhầm. Sửa cụm từ và kiểm thử lại, hoặc nhập lý do ghi đè ít nhất 15 ký tự.</p>}
+            </div>}
           </form>}
           {clock && <div className="incident-stats activation-clock">
             <Stat label="AI" value={clock.ai_seconds.toFixed(1) + ' giây'} />

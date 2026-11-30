@@ -84,6 +84,7 @@ code { overflow-wrap: anywhere; }
 .phone-frame { width: min(100%, 33rem); margin-inline: auto; }
 .app-page-heading { display: flex; align-items: center; gap: .75rem; padding: 1rem; background: linear-gradient(115deg, var(--rose), #ffd0e8); border-bottom: 1px solid var(--line); }
 .app-page-heading h1 { font-size: clamp(1.5rem, 3vw, 1.85rem); }
+.app-page-heading > div { display: grid; gap: .5rem; min-width: 0; }
 .app-back { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; border-radius: 50%; background: var(--paper); border: 1px solid var(--line-strong); color: var(--accent); }
 .app-back::before { content: ''; width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateX(.1rem) rotate(45deg); }
 .phone-body { padding: 1rem; }
