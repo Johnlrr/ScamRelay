@@ -405,3 +405,62 @@ def test_rule_view_reports_current_corroboration(tmp_path, monkeypatch):
         r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json=body)
         assert r.status_code == 200, r.text
         assert r.json()["rule"]["stage"] == "ENFORCE_HOLD" and r.json()["rule"]["corroboration_count"] == 2
+
+
+# ---- INV-14: cổng Approve (tên test theo SPEC §10) ----
+
+def _compiled(c, h) -> dict:
+    inc = c.post("/v1/incidents/analyze", headers=h, json={"text": LAN_CHAT, "consent_handoff": True}).json()
+    return c.post("/v1/fraudops/rules/compile", headers=h, json={"incident_id": inc["incident_id"]}).json()
+
+
+def test_approve_locked_when_flagged(tmp_path, monkeypatch):
+    """flagged > 0: không lý do hoặc lý do < 15 ký tự (kể cả toàn khoảng trắng) → APPROVE_LOCKED; đủ lý do → duyệt,
+    lý do được lưu trong approvals."""
+    with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429")) as c:
+        h = login(c)
+        rid = _compiled(c, h)["rule_id"]
+        reg = c.post(f"/v1/fraudops/rules/{rid}/regression-test", headers=h).json()
+        assert reg["benign_flagged"] >= 1                     # anchor rộng của output đã lưu bắt nhầm mẫu sạch
+        for reason in (None, "ngắn quá", " " * 30, "x" * (config.OVERRIDE_REASON_MIN_LEN - 1)):
+            body = {"stage": "ASK_ONLY"} | ({} if reason is None else {"override_reason": reason})
+            r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json=body)
+            assert r.status_code == 409 and r.json()["error"]["code"] == "APPROVE_LOCKED", reason
+        assert c.get(f"/v1/fraudops/rules/{rid}", headers=h).json()["stage"] == "SHADOW_LOG"
+        reason = "Đã xem các mẫu khớp nhầm, chấp nhận trong demo"
+        r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json={"stage": "ASK_ONLY", "override_reason": reason})
+        assert r.status_code == 200, r.text
+        assert r.json()["rule"]["rule"]["lifecycle"]["approvals"][-1]["override_reason"] == reason
+
+
+def test_approve_requires_current_regression(tmp_path, monkeypatch):
+    """Chưa chạy regression → REGRESSION_REQUIRED, kể cả khi có lý do ghi đè (lý do không thay được kiểm thử)."""
+    with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429")) as c:
+        h = login(c)
+        rid = _compiled(c, h)["rule_id"]
+        for body in ({"stage": "ASK_ONLY"}, {"stage": "ASK_ONLY", "override_reason": "Lý do ghi đè đủ dài để thử"}):
+            r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json=body)
+            assert r.status_code == 409 and r.json()["error"]["code"] == "REGRESSION_REQUIRED"
+
+
+def test_edit_invalidates_regression(tmp_path, monkeypatch):
+    """Sửa bản nháp (thêm cụm loại trừ) → version mới, regression của version cũ không còn dùng được để duyệt."""
+    with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429")) as c:
+        h = login(c)
+        rule = _compiled(c, h)
+        rid = rule["rule_id"]
+        reg = c.post(f"/v1/fraudops/rules/{rid}/regression-test", headers=h).json()
+        assert reg["rule_version"] == 1
+        draft = copy.deepcopy(rule["draft"])
+        draft["conditions"] = [x for x in draft["conditions"] if x["op"] != "NOT_CONTAINS_ANY"] + [
+            {"field": "transfer_note", "op": "NOT_CONTAINS_ANY", "value_str_list": ["dich vu ke toan"]}]
+        edited = c.put(f"/v1/fraudops/rules/{rid}/draft", headers=h, json=draft)
+        assert edited.status_code == 200, edited.text
+        assert edited.json()["version"] == 2 and edited.json()["regression"] is None
+        r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h,
+                   json={"stage": "ASK_ONLY", "override_reason": "Lý do ghi đè đủ dài để thử"})
+        assert r.status_code == 409 and r.json()["error"]["code"] == "REGRESSION_REQUIRED"
+        reg2 = c.post(f"/v1/fraudops/rules/{rid}/regression-test", headers=h).json()
+        assert reg2["rule_version"] == 2
+        body = {"stage": "ASK_ONLY"} | ({"override_reason": "Lý do ghi đè đủ dài để thử"} if reg2["benign_flagged"] else {})
+        assert c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json=body).status_code == 200
