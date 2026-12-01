@@ -92,14 +92,33 @@ def load_seed() -> dict:
     return json.loads(SEED_PATH.read_text(encoding="utf-8"))
 
 
-def seed_workspace(s: Session, workspace_id: str) -> None:
+def seed_workspace(s: Session, workspace_id: str, *, only_missing: bool = False) -> int:
+    """Thêm ví và tài khoản của seed. only_missing: chỉ thêm id chưa có, không đụng dòng cũ. Trả số dòng thêm."""
     seed = load_seed()
+    have_w = set(s.exec(select(Wallet.id).where(Wallet.workspace_id == workspace_id)).all()) if only_missing else set()
+    have_a = set(s.exec(select(Account.id).where(Account.workspace_id == workspace_id)).all()) if only_missing else set()
+    n = 0
     for w in seed["wallets"]:
-        s.add(Wallet(workspace_id=workspace_id, id=w["id"], label=w["label"], owner_name=w["owner_name"],
-                     balance_vnd=w["balance_vnd"], known_contacts=list(w["known_contacts"])))
+        if w["id"] not in have_w:
+            s.add(Wallet(workspace_id=workspace_id, id=w["id"], label=w["label"], owner_name=w["owner_name"],
+                         balance_vnd=w["balance_vnd"], known_contacts=list(w["known_contacts"])))
+            n += 1
     for a in seed["accounts"]:
-        s.add(Account(workspace_id=workspace_id, id=a["id"], display_name=a["display_name"],
-                      age_days=a["age_days"], is_verified_biller=a["is_verified_biller"]))
+        if a["id"] not in have_a:
+            s.add(Account(workspace_id=workspace_id, id=a["id"], display_name=a["display_name"],
+                          age_days=a["age_days"], is_verified_biller=a["is_verified_biller"]))
+            n += 1
+    return n
+
+
+def top_up_seed(s: Session, ws: Workspace) -> int:
+    """Seed thêm id mới (vd. W-THU ngày 01/12) sau khi workspace đã tạo: bù id thiếu lúc đăng nhập, không cần reset."""
+    if ws.seeded_at is None or ws.owner.startswith("public:"):
+        return 0
+    n = seed_workspace(s, ws.id, only_missing=True)
+    if n:
+        s.commit()
+    return n
 
 
 def ensure_workspace(s: Session, owner: str, *, seed: bool) -> Workspace:

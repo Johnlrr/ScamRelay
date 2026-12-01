@@ -11,7 +11,7 @@ from app.ai.llm_client import gemini_api_keys
 from app.core import containment, ledger
 from app.db import get_engine, get_session
 from app.models import Account, Transaction, Wallet, Workspace, utcnow
-from app.routers.deps import Principal, check_password, ensure_workspace, issue_token, reset_workspace, session_principal
+from app.routers.deps import Principal, check_password, ensure_workspace, issue_token, reset_workspace, session_principal, top_up_seed
 from app.routers.errors import ApiError
 from app.schemas.auth import FastForwardResponse, HealthResponse, LoginRequest, LoginResponse, ResetResponse
 from app.schemas.gateway import AccountView, TransactionView, WalletsResponse, WalletView
@@ -24,6 +24,7 @@ def login(req: LoginRequest, s: Session = Depends(get_session)) -> LoginResponse
     if not check_password(req.username, req.password):
         raise ApiError(401, "INVALID_CREDENTIALS", "Sai tên đăng nhập hoặc mật khẩu.")
     ws = ensure_workspace(s, req.username, seed=True)
+    top_up_seed(s, ws)
     token, exp = issue_token(req.username)
     return LoginResponse(access_token=token, username=req.username, workspace_id=ws.id, expires_at=exp)
 
