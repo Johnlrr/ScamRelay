@@ -49,6 +49,17 @@ def _contains(note: str, phrases: list[str] | None) -> bool:
     return any((p := norm_match(x)) and f" {p} " in padded for x in phrases or [])
 
 
+def _excluded(note: str, c: Condition, tx: DerivedTx) -> bool:
+    """Cụm loại trừ do LLM sinh áp cho mọi giao dịch; cụm do chuyên viên thêm (`known_recipient_only`) chỉ áp
+    khi người nhận không mới với ví này. Kẻ gian dặn chèn cụm loại trừ vào nội dung vẫn không né được luật,
+    vì tiền lừa luôn đi tới tài khoản mới."""
+    scoped = {p for p in (norm_match(x) for x in c.known_recipient_only or []) if p}
+    always = [x for x in c.value_str_list or [] if norm_match(x) not in scoped]
+    if _contains(note, always):
+        return True
+    return not tx.recipient_is_new and _contains(note, list(scoped))
+
+
 def _numeric(c: Condition, tx: DerivedTx) -> bool:
     value = getattr(tx, c.field, None)
     if value is None:
@@ -103,7 +114,7 @@ def layer1_explain(rule: RelayRule, tx: DerivedTx, anchors: AnchorSet, *,
         elif c.op == "CONTAINS_ANY":
             ok = _contains(note, c.value_str_list)
         elif c.op == "NOT_CONTAINS_ANY":
-            ok = not _contains(note, c.value_str_list)
+            ok = not _excluded(note, c, tx)
         else:
             ok = _numeric(c, tx)
         if not ok:

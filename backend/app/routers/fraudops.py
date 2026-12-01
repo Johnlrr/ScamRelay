@@ -13,6 +13,7 @@ from sqlmodel import Session, select
 from app import config
 from app.ai.interfaces import assemble_rule, compile_rule, run_regression, validate_llm_output
 from app.core.assembler import AssembleError
+from app.core.rule_edit import clear_scopes, scope_exclusions, suggest_fixes
 from app.core.stats import RuleStats, rule_stats
 from app.core.gateway import anchors_for, expire_rules_lazily, log_event, rule_of
 from app.db import get_session
@@ -25,6 +26,7 @@ from app.schemas.rule import (
     ApproveRequest,
     ApproveResponse,
     CompileRequest,
+    FixSuggestionsResponse,
     RegressionResult,
     RelayRule,
     RelayRuleDraft,
@@ -186,8 +188,8 @@ async def compile_rule_route(req: CompileRequest, p: Principal = Depends(require
     built = False
     if v.ok and v.sanitized_draft is not None:
         try:
-            machine += await _build(row, v.sanitized_draft, version=1, corroboration_count=row.corroboration_count,
-                                    edited=False)
+            machine += await _build(row, clear_scopes(v.sanitized_draft), version=1,
+                                    corroboration_count=row.corroboration_count, edited=False)
             built = True
         except AssembleError as e:
             row.validation_json = {**row.validation_json, "ok": False, "errors": [str(e)]}
@@ -254,7 +256,8 @@ async def edit_draft(rule_id: str, draft: RelayRuleDraft, p: Principal = Depends
     corr = corroboration(s, p.workspace_id, row.tactic_family)
     s.commit()   # như compile: không giữ transaction đọc qua lúc embed anchor mới
     try:
-        machine = await _build(row, v.sanitized_draft, version=row.version + 1,
+        previous = RelayRuleDraft.model_validate(row.draft_json) if row.draft_json else None
+        machine = await _build(row, scope_exclusions(v.sanitized_draft, previous), version=row.version + 1,
                                corroboration_count=corr, edited=True)
     except AssembleError as e:
         s.rollback()
@@ -297,6 +300,39 @@ async def regression_test(rule_id: str, p: Principal = Depends(require_judge),
     s.add(row)
     s.commit()
     return result
+
+
+@router.post("/rules/{rule_id}/fix-suggestions", response_model=FixSuggestionsResponse,
+             summary="Đề xuất cách sửa luật, đã kiểm thử sẵn",
+             description="Khi kiểm thử hồi quy của phiên bản hiện tại còn khớp nhầm: tối đa 3 phương án (thêm cụm loại "
+                         "trừ chỉ áp với người nhận quen, bỏ câu mẫu gây nhầm), mỗi phương án đã dựng và kiểm thử trên "
+                         "bản sao. Tất định, không gọi LLM, không ghi DB. Chuyên viên chọn bằng `PUT /rules/{id}/draft` "
+                         "với `draft` của phương án, rồi chạy lại kiểm thử và tự duyệt.",
+             responses={409: {"description": "RULE_NOT_EDITABLE / REGRESSION_REQUIRED"}})
+async def fix_suggestions(rule_id: str, p: Principal = Depends(require_judge),
+                          s: Session = Depends(get_session)) -> FixSuggestionsResponse:
+    row = _row(s, p, rule_id)
+    if row.stage not in EDITABLE or not row.draft_json:
+        raise ApiError(409, "RULE_NOT_EDITABLE", "Chỉ đề xuất cách sửa cho luật chưa duyệt.")
+    reg = _regression(row)
+    if reg is None:
+        raise ApiError(409, "REGRESSION_REQUIRED", "Hãy chạy kiểm thử hồi quy cho phiên bản hiện tại trước.")
+    draft = RelayRuleDraft.model_validate(row.draft_json)
+    version, source_incident_id, ttl = row.version, row.source_incident_id, row.ttl_hours
+    s.commit()                                   # nhả khóa trước khi chờ embedding
+    if reg.benign_flagged == 0:
+        return FixSuggestionsResponse(rule_id=rule_id, rule_version=version, suggestions=[], seconds=0.0)
+    out, seconds = await suggest_fixes(draft, reg, rule_id=rule_id, version=version,
+                                       source_incident_id=source_incident_id, ttl_hours=ttl)
+    row = s.get(RelayRuleRow, rule_id)
+    row.ai_seconds += seconds
+    log_event(s, row, "FIX_SUGGESTED", p.username or "?",
+              {"suggestions": [{"kind": f.kind, "benign": f"{f.regression.benign_flagged}/{f.regression.benign_checked}",
+                                "variants": f"{f.regression.variants_triggered}/{f.regression.variants_checked}"}
+                               for f in out]})
+    s.add(row)
+    s.commit()
+    return FixSuggestionsResponse(rule_id=rule_id, rule_version=version, suggestions=out, seconds=round(seconds, 3))
 
 
 @router.post("/rules/{rule_id}/approve", response_model=ApproveResponse, summary="Duyệt luật vào gateway",

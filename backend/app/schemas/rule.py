@@ -28,6 +28,10 @@ class Condition(Strict):
     value_bool: bool | None = None
     value_str_list: list[str] | None = None
     anchor_phrases: list[str] | None = None
+    # NOT_CONTAINS_ANY: các cụm trong value_str_list do CHUYÊN VIÊN thêm. Server tự tính khi sửa bản nháp
+    # (client gửi gì cũng bị tính lại); cụm này chỉ loại trừ khi người nhận là người quen hoặc đã từng nhận
+    # tiền từ ví (`recipient_is_new = false`), để kẻ gian không chèn cụm loại trừ vào nội dung mà né được luật.
+    known_recipient_only: list[str] | None = None
 
 
 class PurposeOption(Strict):
@@ -160,6 +164,27 @@ class RegressionResult(BaseModel):
 
 class CompileRequest(Strict):
     incident_id: str
+
+
+class FixSuggestion(BaseModel):
+    """Một phương án sửa luật đã dựng và kiểm thử sẵn trên bản sao (không ghi DB). Áp dụng bằng PUT draft."""
+
+    id: str                                      # "F1".."F3"
+    kind: Literal["ADD_EXCLUSIONS", "REMOVE_ANCHORS"]
+    title_vi: str
+    detail_vi: str
+    added_exclusions: list[str] = []
+    removed_anchors: list[str] = []
+    draft: RelayRuleDraft                        # gửi nguyên bản này vào PUT /rules/{id}/draft
+    regression: RegressionResult                 # kết quả xem trước (rule_version = version hiện tại + 1)
+    recommended: bool = False                    # phương án xếp đầu: ít khớp nhầm nhất, giữ nhiều biến thể nhất
+
+
+class FixSuggestionsResponse(BaseModel):
+    rule_id: str
+    rule_version: int                            # phiên bản đang được đề xuất sửa
+    suggestions: list[FixSuggestion]             # rỗng khi không còn khớp nhầm
+    seconds: float
 
 
 class RuleView(BaseModel):
