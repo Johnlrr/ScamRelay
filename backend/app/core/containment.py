@@ -37,6 +37,21 @@ DEFAULT_TITLES: dict[str, str] = {
     "NO_RECOVERY_SERVICE": "Không trả phí cho bất kỳ dịch vụ \"lấy lại tiền\" nào",
 }
 
+# Hướng dẫn mặc định khi registry không có mục (hoặc mục không có detail_vi). Chỉ là lời khuyên an toàn chung:
+# KHÔNG chứa số điện thoại hay link (AGENTS.md §5.2) — kênh bấm được chỉ đến từ registry đã kiểm chứng.
+DEFAULT_DETAILS: dict[str, str] = {
+    "STOP_TRANSFER": "Không chuyển thêm khoản nào, kể cả khi bị hối thúc hay dọa phạt. Cúp máy và tự kiểm chứng.",
+    "CALL_WALLET_HOTLINE_LOCK": "Tạm khóa ngay khi nghi ngờ, mở lại được sau khi xác minh. Chỉ dùng số trong ứng dụng ví "
+                                "hoặc trên trang chính thức của ví.",
+    "CALL_BANK_HOTLINE": "Dùng số tổng đài in ở mặt sau thẻ hoặc trong ứng dụng chính thức của ngân hàng bạn đang dùng. "
+                         "Không gọi số do người lạ gửi.",
+    "VERIFY_TAX_OFFICIAL": "Thông báo thật của cơ quan thuế không yêu cầu chuyển phí xác minh vào tài khoản cá nhân. "
+                           "Hãy tự tra cứu trên ứng dụng hoặc cổng thuế điện tử chính thức, hoặc hỏi trực tiếp cơ quan "
+                           "thuế nơi đăng ký kinh doanh; không bấm link hay gọi số do người lạ gửi.",
+    "REPORT_POLICE": "Mang theo hồ sơ tải từ trang này (đã che thông tin nhạy cảm), ảnh chụp tin nhắn và biên lai.",
+    "KEEP_EVIDENCE": "Không xóa tin nhắn, lịch sử cuộc gọi hay biên lai; chụp màn hình trước khi chặn số lạ.",
+}
+
 _DEFAULT = "_DEFAULT"
 ACTION_MAP: dict[str, dict[str, list[str]]] = {
     "COMPROMISE": {
@@ -98,7 +113,7 @@ def _resolve(action_id: str) -> tuple[str, str | None, str | None, str | None, b
 def action_card(action_id: str) -> ActionCard:
     title, ctype, cvalue, src, ok = _resolve(action_id)
     entry = load_registry().get(action_id, {})
-    return ActionCard(id=action_id, title_vi=title, detail_vi=entry.get("detail_vi"),
+    return ActionCard(id=action_id, title_vi=title, detail_vi=entry.get("detail_vi") or DEFAULT_DETAILS.get(action_id),
                       contact_type=ctype, contact_value=cvalue, source_url=src, verified=ok)
 
 
