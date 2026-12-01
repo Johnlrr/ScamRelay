@@ -120,12 +120,26 @@ class Rehearsal:
         if reg["benign_flagged"]:
             self.check("FraudOps · Approve bị khóa", bool(r and r.get("error", {}).get("code") == "APPROVE_LOCKED"),
                        str(r and r.get("error", {}).get("code")))
-            # chuyên viên thêm cụm loại trừ cho mẫu sạch bị khớp (cách sửa đã chốt cho demo, bench/_expert.py);
-            # không tìm được cụm phù hợp thì mới xóa câu mẫu được tô đậm
+            # chuyên viên mở "Đề xuất cách sửa" (API, đã kiểm thử sẵn trên bản sao) và chọn phương án xếp đầu;
+            # không có đề xuất thì tự thêm cụm loại trừ (bench/_expert.py), cuối cùng mới xóa câu mẫu được tô đậm
             draft, changes = comp["draft"], []
             for round_ in range(1, 4):
-                added = add_exclusions(draft, [f["transfer_note"] for f in reg["flagged_examples"]])
-                changes += [f"+loại trừ '{x}'" for x in added]
+                t1 = time.perf_counter()
+                sug = api.call("POST", f"/v1/fraudops/rules/{rid}/fix-suggestions")["suggestions"]
+                if sug:
+                    best = sug[0]
+                    self.check(f"FraudOps · đề xuất cách sửa (vòng {round_})", best["recommended"],
+                               f"{len(sug)} phương án trong {time.perf_counter() - t1:.1f}s; chọn '{best['title_vi']}' "
+                               f"{best['added_exclusions'] or best['removed_anchors']}: xem trước khớp nhầm "
+                               f"{best['regression']['benign_flagged']}/{best['regression']['benign_checked']}, biến thể "
+                               f"{best['regression']['variants_triggered']}/{best['regression']['variants_checked']}")
+                    changes += [f"+loại trừ '{x}'" for x in best["added_exclusions"]]
+                    changes += [f"-câu mẫu '{x}'" for x in best["removed_anchors"]]
+                    draft = best["draft"]
+                    added = True
+                else:
+                    added = add_exclusions(draft, [f["transfer_note"] for f in reg["flagged_examples"]])
+                    changes += [f"+loại trừ '{x}'" for x in added]
                 if not added:
                     bad = set(reg["flags_by_anchor"])
                     for cond in draft["conditions"]:
@@ -169,6 +183,21 @@ class Rehearsal:
                        sub["decision"] == "STOP_AND_EXPLAIN" and after == hung_before,
                        f"{sub['decision']}, số dư {hung_before:,} → {after:,}; giải thích: "
                        f"{(sub.get('tactic_alert_vi') or '')[:80]}")
+            # 2:10–2:25 chị Thu chuyển tới CÙNG tài khoản, nội dung để trống: luật nội dung không khớp,
+            # nhưng dòng tiền hội tụ vẫn hỏi câu của luật đó (SPEC §7.3b)
+            thu_before = self.wallet("W-THU")["balance_vnd"]
+            ev = self.transfer(wallet_id="W-THU", to_account_id=HUNG_TX["to_account_id"], amount_vnd=900_000,
+                               transfer_note="")
+            inflow = ev["status"] == "CHALLENGE_JIT" and "INFLOW_CONVERGENCE" in ev["reason_codes"]
+            self.check("Thu · nội dung trống, cùng tài khoản → vẫn bị hỏi", inflow,
+                       f"{ev['status']} {ev['reason_codes']}; "
+                       f"{(ev.get('challenge') or {}).get('context_notice_vi') or ''}")
+            if inflow:
+                sub = self.answer(ev, rule, "TACTIC_MATCH")
+                after = self.wallet("W-THU")["balance_vnd"]
+                self.check("Thu · chọn mục đích khớp thủ đoạn → dừng, 0đ rời ví",
+                           sub["decision"] == "STOP_AND_EXPLAIN" and after == thu_before,
+                           f"{sub['decision']}, số dư {thu_before:,} → {after:,}")
         ev = self.transfer(wallet_id="W-HUNG", to_account_id="ACC-SHOP", amount_vnd=450_000,
                            transfer_note="tien hang phu tung")
         self.check("Hùng · mua hàng thật vẫn qua", ev.get("decision") == "ALLOW", f"{ev['status']} {ev.get('decision')}")
