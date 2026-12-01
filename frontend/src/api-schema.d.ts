@@ -172,6 +172,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/fraudops/rules/{rule_id}/fix-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đề xuất cách sửa luật, đã kiểm thử sẵn
+         * @description Khi kiểm thử hồi quy của phiên bản hiện tại còn khớp nhầm: tối đa 3 phương án (thêm cụm loại trừ chỉ áp với người nhận quen, bỏ câu mẫu gây nhầm), mỗi phương án đã dựng và kiểm thử trên bản sao. Tất định, không gọi LLM, không ghi DB. Chuyên viên chọn bằng `PUT /rules/{id}/draft` với `draft` của phương án, rồi chạy lại kiểm thử và tự duyệt.
+         */
+        post: operations["fix_suggestions_v1_fraudops_rules__rule_id__fix_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/fraudops/rules/{rule_id}/approve": {
         parameters: {
             query?: never;
@@ -559,6 +579,8 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Context Notice Vi */
+            context_notice_vi?: string | null;
         };
         /** CompileRequest */
         CompileRequest: {
@@ -585,6 +607,8 @@ export interface components {
             value_str_list?: string[] | null;
             /** Anchor Phrases */
             anchor_phrases?: string[] | null;
+            /** Known Recipient Only */
+            known_recipient_only?: string[] | null;
         };
         /** EvaluateResponse */
         EvaluateResponse: {
@@ -652,6 +676,51 @@ export interface components {
             recorded: boolean;
             /** Message Vi */
             message_vi: string;
+        };
+        /**
+         * FixSuggestion
+         * @description Một phương án sửa luật đã dựng và kiểm thử sẵn trên bản sao (không ghi DB). Áp dụng bằng PUT draft.
+         */
+        FixSuggestion: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ADD_EXCLUSIONS" | "REMOVE_ANCHORS";
+            /** Title Vi */
+            title_vi: string;
+            /** Detail Vi */
+            detail_vi: string;
+            /**
+             * Added Exclusions
+             * @default []
+             */
+            added_exclusions: string[];
+            /**
+             * Removed Anchors
+             * @default []
+             */
+            removed_anchors: string[];
+            draft: components["schemas"]["RelayRuleDraft"];
+            regression: components["schemas"]["RegressionResult"];
+            /**
+             * Recommended
+             * @default false
+             */
+            recommended: boolean;
+        };
+        /** FixSuggestionsResponse */
+        FixSuggestionsResponse: {
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Version */
+            rule_version: number;
+            /** Suggestions */
+            suggestions: components["schemas"]["FixSuggestion"][];
+            /** Seconds */
+            seconds: number;
         };
         /** FlaggedExample */
         FlaggedExample: {
@@ -1495,6 +1564,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RegressionResult"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fix_suggestions_v1_fraudops_rules__rule_id__fix_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixSuggestionsResponse"];
+                };
+            };
+            /** @description RULE_NOT_EDITABLE / REGRESSION_REQUIRED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
