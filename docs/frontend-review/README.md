@@ -15,6 +15,8 @@ Theme dùng thẻ trắng, nền hồng sữa và nút chính hồng `#C62173`. 
 | [Hội thoại · kết quả phân tích](help-mobile.png) | |
 | [Ví · câu hỏi mở từ cạnh dưới](wallet-mobile.png) | |
 
+Phần bổ sung ngày 01/12: [thanh demo trên điện thoại](guided-demo-mobile.png) và [thống kê luật đang bật](rule-stats-desktop.png). Xem [biên bản kiểm tra và hướng dẫn chạy lại](guided-demo-20261201.md).
+
 | Luồng | Phần đã triển khai |
 |---|---|
 | Khoanh vùng | Hội thoại báo cáo và bổ sung tình tiết, kích hoạt hộ, đồng ý chia sẻ, ba thẻ hướng dẫn, tải hồ sơ Markdown và banner dự phòng. |
@@ -61,6 +63,8 @@ Sau đăng nhập, chọn **Bắt đầu demo có hướng dẫn**, đọc thôn
 
 Mỗi bước chỉ hoàn thành từ phản hồi API thành công. Gửi lỗi giữ nguyên bước để thử lại. Khi đang gửi, có cụm từ đang gõ hoặc bản nháp chưa lưu, điều hướng bị khóa; cần bấm Thêm, lưu hoặc bỏ thay đổi trước. Trên điện thoại có số bước hiện tại và ô chọn bước đã mở. Tải lại trang kết thúc hướng dẫn, giữ nguyên dữ liệu workspace; đặt lại thành công, đăng xuất hoặc hết phiên xóa tiến trình.
 
+Ở FraudOps, mở luật đang hiệu lực để xem **Sau khi bật**: số lần hỏi, lựa chọn khớp thủ đoạn, mục đích lành, mục đích khác, báo nhầm và lần khớp gần nhất. Thẻ tự tải lại khi mở luật, sau duyệt và khi quay lại tab; có **Làm mới** và **Thử lại thống kê**. Số lựa chọn khớp thủ đoạn không phải số giao dịch đã chặn. Gợi ý nâng giai đoạn chỉ để chuyên viên xem xét.
+
 1. Đăng nhập ở **Ví sandbox** và đặt lại workspace nếu muốn bắt đầu từ dữ liệu mẫu.
 2. Về trang chủ. Mở **Tin nhắn**, chọn **Trợ lí** rồi **Trò chuyện mới**. Gửi báo cáo demo, chọn bảo vệ ví cô Lan và bật đồng ý chia sẻ. Xem ba thẻ hướng dẫn và tải hồ sơ.
 3. Trong ví chú Hùng, chuyển 1.200.000 đ tới tài khoản cá nhân …7731 với nội dung mẫu `xac thuc ho so cap nhat thue HKD`. Bật so sánh hai quyết định.
@@ -71,9 +75,10 @@ Mỗi bước chỉ hoàn thành từ phản hồi API thành công. Gửi lỗi
 
 | Kiểm tra | Kết quả |
 |---|---|
+| Bổ sung demo và thống kê ngày 01/12 | Build qua; backend 298/298 test qua trên Windows; ba script kiểm tra trình duyệt qua. Luồng dự phòng: `ALLOW` trước luật, `STOP_AND_EXPLAIN` sau luật; số dư trước/sau giao dịch dừng cùng 6.800.000đ. Chi tiết và giới hạn trong [biên bản kiểm tra](guided-demo-20261201.md). |
 | Typecheck và build trên Node 22 | `npm run build` qua. Chạy thử giao diện với bản build do FastAPI phục vụ. |
-| Backend trên Ubuntu WSL | 294/294 test qua với LLM và embedding được mock. |
-| Baseline backend trên Windows | 292/294 test qua. Hai test INV-01 gặp khác biệt dấu phân cách đường dẫn và socket loopback của event loop Windows. |
+| Backend lần review trước trên Ubuntu WSL | 294/294 test qua với LLM và embedding được mock. |
+| Baseline lần review trước trên Windows | 292/294 test qua. Hai test INV-01 gặp khác biệt dấu phân cách đường dẫn và socket loopback của event loop Windows. |
 | Luồng demo trên Chromium | Tin nhắn → Trợ lí, điều hướng bằng bàn phím và lịch sử trình duyệt, báo cáo ẩn danh, chỉ đưa hồ sơ đã đồng ý chia sẻ vào hàng đợi, kích hoạt hộ, xuất Markdown, so sánh giao dịch, biên dịch, sửa cụm loại trừ, kiểm thử đúng phiên bản, duyệt, dừng giao dịch, báo nhầm và thu hồi đều đã chạy qua. Câu hỏi trong ví khớp bản xem trước ở FraudOps. |
 | Hai giai đoạn duyệt | Với hai báo cáo độc lập có trước lúc biên dịch, giao diện duyệt lần lượt `ASK_ONLY` và `ENFORCE_HOLD`. |
 | Ca biên | Kiểm tra giao diện ở 320, 390, 768 và 1365 px. Xác minh nút gửi tiếp cận được khi thu hẹp chiều cao viewport, chuyển focus trong modal, nâng mức bảo vệ khi bổ sung tình tiết, lỗi 429, mất mạng, gửi lặp, hết hạn câu hỏi và hết phiên. |

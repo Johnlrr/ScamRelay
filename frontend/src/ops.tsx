@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { abbreviations } from '../../backend/data/abbreviations.json';
 import { dateTime, messageOf, modeLabels, money, provenanceLabels, type Schema } from './api';
 import { PurposeChoices } from './purpose-question';
+import { RuleStatsCard } from './rule-stats';
 import { ErrorNotice, LoginForm, Notice, useWorkBlock, useWorkspace } from './workspace';
 
 type Rule = Schema<'RuleView'>;
@@ -50,6 +51,7 @@ function OpsWorkspace() {
   const [notice, setNotice] = useState('');
   const [rollbackConfirm, setRollbackConfirm] = useState(false);
   const [now, setNow] = useState(Date.now);
+  const [statsRevision, setStatsRevision] = useState(0);
   const locking = useRef(false);
   const pendingPhrase = Object.values(phraseEntries).some((value) => value.trim());
   const unsaved = dirty || pendingPhrase;
@@ -79,6 +81,7 @@ function OpsWorkspace() {
   }, []);
 
   function loadRule(value: Rule | null) {
+    setStatsRevision((current) => current + 1);
     setRule(value);
     setDraft(value?.draft ?? null);
     setTtl(String(value?.ttl_hours ?? 24));
@@ -324,6 +327,7 @@ function OpsWorkspace() {
             {clock.report_to_live_seconds != null && <Stat label="Từ báo cáo đến hiệu lực" value={clock.report_to_live_seconds.toFixed(1) + ' giây'} />}
           </div>}
         </section>
+        {['ASK_ONLY', 'ENFORCE_HOLD'].includes(rule.stage) && <RuleStatsCard key={rule.rule_id + ':' + rule.stage + ':' + statsRevision} ruleId={rule.rule_id} />}
         {['DRAFT_INVALID', 'SHADOW_LOG', 'ASK_ONLY', 'ENFORCE_HOLD'].includes(rule.stage) && <section className="panel stack">
           {rule.expires_at && <p className="muted">Hết hạn {dateTime(rule.expires_at)}.</p>}
           {rollbackConfirm ? <div className="stack"><p>Thu hồi sẽ ngừng áp dụng luật này cho giao dịch mới.</p><div className="actions">
