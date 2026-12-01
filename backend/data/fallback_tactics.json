@@ -26,13 +26,12 @@
             "value_bool": null,
             "value_str_list": null,
             "anchor_phrases": [
-              "nop phi xac minh ho kinh doanh",
-              "thanh toan phi cap nhat thue",
-              "xac thuc ho so ho kinh doanh",
-              "chi phi ho tro xu ly ma thue",
-              "phi xac minh thong tin ho kinh doanh",
-              "nop tien cap nhat ma so thue",
-              "thanh toanphi xac thuc thue hkd"
+              "phi xac minh ho kinh doanh",
+              "dong phi check ho kinh doanh",
+              "ho tro xac thuc ho kinh doanh",
+              "phi cap nhat ho so ho kinh doanh",
+              "chi phi xac minh thue ho kinh doanh",
+              "nop phi xac nhan ho kinh doanh"
             ]
           },
           {
@@ -45,70 +44,70 @@
               "thue phong",
               "thue mat bang",
               "thue xe",
-              "thue lao dong"
+              "thue dat"
             ],
             "anchor_phrases": null
           }
         ],
         "purpose_question": {
-          "question_vi": "Bạn chuyển khoản này cho mục đích cụ thể nào dưới đây?",
+          "question_vi": "Khoản chuyển tiền này nhằm phục vụ cho mục đích nào sau đây của bạn?",
           "options": [
             {
-              "label_vi": "Thanh toán mua hàng, dịch vụ hoặc trả tiền thuê nhà, mặt bằng, xe",
+              "label_vi": "Thanh toán tiền mua hàng hóa hoặc dịch vụ tiêu dùng thông thường",
               "outcome": "BENIGN"
             },
             {
-              "label_vi": "Chuyển tiền cho người thân, bạn bè hoặc người quen biết",
+              "label_vi": "Chuyển tiền cho người thân hoặc bạn bè quen biết để giải quyết việc cá nhân",
               "outcome": "BENIGN"
             },
             {
-              "label_vi": "Nộp phí hoặc tiền xử lý thủ tục liên quan đến cơ quan nhà nước hay tổ chức",
+              "label_vi": "Đóng phí theo yêu cầu để cơ quan hoặc tổ chức xử lý hồ sơ hoặc tài khoản",
               "outcome": "TACTIC_MATCH"
             }
           ],
-          "tactic_alert_vi": "Cảnh báo: Cơ quan thuế không yêu cầu chuyển tiền qua tài khoản cá nhân hoặc nộp phí xác minh qua ví điện tử để mở khóa mã số thuế."
+          "tactic_alert_vi": "Cảnh báo: Cơ quan thuế hoặc cơ quan nhà nước không yêu cầu người dân chuyển khoản đóng phí xác minh qua tài khoản cá nhân. Đây là dấu hiệu lừa đảo chiếm đoạt tài sản."
         },
         "variants": [
           {
-            "transfer_note": "nop phi xac thuc thue",
-            "amount_vnd": 1500000,
+            "transfer_note": "nop phi xac minh hkd",
+            "amount_vnd": 500000,
             "manipulation_intent": "Gia danh can bo thue yeu cau nop phi xac minh"
           },
           {
-            "transfer_note": "phi cap nhat ho so hkd",
-            "amount_vnd": 2000000,
-            "manipulation_intent": "De doa khoa ma so thue de ep chuyen tien"
+            "transfer_note": "phi xac thuc ho kinh doanh",
+            "amount_vnd": 1200000,
+            "manipulation_intent": "Dung danh nghia co quan thue de thu phi"
           },
           {
-            "transfer_note": "chi phi xac minh ho kinh doanh",
-            "amount_vnd": 1000000,
-            "manipulation_intent": "Yeu cau nop phi de ho tro ho so thue"
+            "transfer_note": "ho tro phi xac minh hkd",
+            "amount_vnd": 2500000,
+            "manipulation_intent": "Thuyet phuc nan nhan chuyen tien lam thu tuc"
           },
           {
-            "transfer_note": "nop tien xac minh thue",
-            "amount_vnd": 500000,
-            "manipulation_intent": "Thuyet phuc nop tien de tranh bi khoa tai khoan thue"
-          },
-          {
-            "transfer_note": "thanh toan phi xac thuc ho so thue",
+            "transfer_note": "chi phi kiem tra ho kinh doanh",
             "amount_vnd": 3000000,
-            "manipulation_intent": "Gia mao thong bao xac thuc ho so kinh doanh"
+            "manipulation_intent": "Tao ap luc ve thoi han xu ly ho so thue"
           },
           {
-            "transfer_note": "phi ho tro cap nhat ma thue",
+            "transfer_note": "phi cap nhat thong tin hkd",
             "amount_vnd": 1500000,
-            "manipulation_intent": "Loi dung quy dinh moi de buoc nop phi"
+            "manipulation_intent": "Yeu cau hoan tat nghia vu tai chinh gia mao"
+          },
+          {
+            "transfer_note": "nop tien xac nhan ho kinh doanh",
+            "amount_vnd": 800000,
+            "manipulation_intent": "Loi dung su thieu hieu biet ve thu tuc thue"
           }
         ]
       },
       "compile_meta": {
-        "case_id": "D-01",
+        "case_id": "D-09",
         "model": "gemini-3.5-flash-lite",
         "prompts": [
           "incident_extract.v2",
           "rule_compile.v3"
         ],
-        "generated_at": "2026-11-27T16:55:44+00:00",
+        "generated_at": "2026-11-27T16:57:25+00:00",
         "validator_warnings": []
       }
     },

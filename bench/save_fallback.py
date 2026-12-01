@@ -19,7 +19,7 @@ from app.core.validator import validate_llm_output
 FALLBACK_PATH = _common.BACKEND / "data" / "fallback_tactics.json"
 COMPILED_DIR = _common.BENCH / "dev_compiled"
 SOURCES = {                       # thủ đoạn → ca dev dùng làm nguồn
-    "FAKE_HKD_TAX_VERIFICATION": "D-01",
+    "FAKE_HKD_TAX_VERIFICATION": "D-09",       # 01/12: D-01 có câu mẫu dính chữ "toanphi" (B4)
     "RECOVERY_FEE_SCAM": "D-05",
     "IMPERSONATE_AUTHORITY": "D-11",
 }

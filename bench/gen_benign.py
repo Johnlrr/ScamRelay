@@ -1,6 +1,12 @@
-"""Sinh tập sạch cho kiểm thử hồi quy (SPEC §7.2e): ≥ 200 mẫu template + ≥ 20 ca bẫy viết tay.
+"""Sinh tập sạch cho kiểm thử hồi quy (SPEC §7.2e): ≥ 200 mẫu template + ≥ 20 ca bẫy viết tay + mẫu "lộn xộn".
 
-    backend/.venv/bin/python bench/gen_benign.py          # ghi backend/data/benign_corpus.json
+    backend/.venv/bin/python bench/gen_benign.py          # ghi backend/data/benign_corpus.json + bench/data/benign_eval.json
+
+Mẫu "lộn xộn" (B1, 01/12): bỏ dấu, teencode, mã đơn, tên người kiểu ngân hàng tự điền, viết hoa, nội dung rất ngắn,
+và nhóm phí dịch vụ hợp lệ dễ nhầm với thủ đoạn. Hai đầu ra:
+- `benign_corpus.json`: tập sạch của SẢN PHẨM (kiểm thử hồi quy, chuyên viên sửa luật theo tập này).
+- `bench/data/benign_eval.json`: tập ĐÁNH GIÁ riêng (seed khác, không trùng tập sản phẩm sau norm_match). Chỉ dùng
+  để đo khớp nhầm của luật SAU KHI đã sửa (bench/benign_fp.py); không bao giờ dùng để sửa luật.
 
 Tất định (seed cố định). Không gọi API. Chỉ dữ liệu tổng hợp: tên riêng chỉ là tên gọi phổ biến,
 không có số tài khoản/SĐT. Mỗi mẫu có `transfer_note`, `amount_vnd`, `is_verified_biller`.
@@ -18,7 +24,11 @@ from app.core.preprocess import norm, norm_match
 
 SEED = 20261127
 N_TEMPLATE = 240
+N_MESSY = 1000
+EVAL_SEED = 20261201
+N_EVAL = 800                 # gói miễn phí: embedding ~1.000 câu/ngày/project
 OUT = _common.BACKEND / "data" / "benign_corpus.json"
+EVAL_OUT = _common.BENCH / "data" / "benign_eval.json"
 
 NAMES = ["Lan", "Hùng", "Tuấn", "Hoa", "Minh", "Hải", "Mai", "Nam", "Trang", "Dũng", "Linh", "Quỳnh", "Bảo", "Phương"]
 ITEMS = ["gạo", "nước mắm", "mì gói", "sữa", "bánh kẹo", "nước ngọt", "dầu ăn", "trứng", "rau củ", "bia", "thuốc lá",
@@ -104,6 +114,97 @@ TRAPS: list[tuple[str, int, bool]] = [
 ]
 
 
+# Nhóm bổ sung cho mẫu lộn xộn: phí dịch vụ hợp lệ (dễ nhầm với "phí xác minh"), mua bán, sinh hoạt
+MESSY_TEMPLATES: list[tuple[str, tuple[int, int]]] = [
+    ("phí ship đơn {item}", (15_000, 80_000)),
+    ("phí giao hàng đợt {n}", (20_000, 150_000)),
+    ("phí quảng cáo facebook tháng {m}", (500_000, 5_000_000)),
+    ("tiền hoa hồng tháng {m} cho {name}", (300_000, 4_000_000)),
+    ("phí bảo trì máy lạnh", (200_000, 800_000)),
+    ("phí sửa máy tính cửa hàng", (200_000, 1_500_000)),
+    ("phí gia hạn tên miền website", (300_000, 1_200_000)),
+    ("phí thành viên phòng gym tháng {m}", (300_000, 1_000_000)),
+    ("lệ phí thi bằng lái xe", (300_000, 1_000_000)),
+    ("phí đăng ký lớp {course}", (300_000, 2_000_000)),
+    ("phí giữ xe tháng {m}", (100_000, 300_000)),
+    ("tiền công giao hàng tuần {n}", (300_000, 2_000_000)),
+    ("phí in tờ rơi quảng cáo", (200_000, 1_500_000)),
+    ("phí chuyển nhà trọ", (300_000, 2_000_000)),
+    ("phí dịch vụ vệ sinh nhà", (200_000, 800_000)),
+    ("tiền thu hộ đơn {item}", (100_000, 3_000_000)),
+    ("thanh toán hóa đơn nhập {item}", (500_000, 10_000_000)),
+    ("trả tiền hàng ký gửi {item}", (200_000, 3_000_000)),
+    ("tiền sách vở cho bé {name}", (100_000, 800_000)),
+    ("tiền khám bệnh cho mẹ", (200_000, 2_000_000)),
+    ("tiền bảo hiểm xe máy", (60_000, 300_000)),
+    ("góp tiền đám giỗ ông", (200_000, 1_000_000)),
+    ("tiền cà phê họp nhóm", (50_000, 300_000)),
+    ("mua vé xem phim cho {name}", (100_000, 400_000)),
+]
+SHORT_NOTES = ["ck", "tien", "tra", "ok", "hang", "an trua", "cf", "no", "coc", "ship", "luong", "tien an", "tra no",
+               "tien nha", "chuyen tien", "gui em", "tien hang", "nhan tien", "hoan tien", "ung luong"]
+SURNAMES = ["NGUYEN", "TRAN", "LE", "PHAM", "HOANG", "VU", "VO", "DANG", "BUI", "DO", "HO", "NGO", "DUONG", "LY"]
+MIDDLES = ["VAN", "THI", "MINH", "NGOC", "THANH", "DUC", "HUU", "KIM", "QUOC", "BAO"]
+TEEN = [("không", "ko"), ("được", "dc"), ("chuyển khoản", "ck"), ("chuyển tiền", "ck"), ("thanh toán", "tt"),
+        ("tháng", "th"), ("tiền", "t"), ("anh", "a"), ("chị", "c"), ("em", "e"), ("với", "vs"), ("nhé", "nha"),
+        ("cho", "cko"), ("hàng", "hag")]
+TAILS = ["nhe", "nha", "a oi", "nhe c", "giup e", "thanks", "tks", "nhe anh", "ạ", "nha chi"]
+
+
+def _full_name(rng: random.Random) -> str:
+    return f"{rng.choice(SURNAMES)} {rng.choice(MIDDLES)} {norm(rng.choice(NAMES)).upper()}"
+
+
+def _messy(text: str, rng: random.Random) -> str:
+    """Một cách viết lộn xộn của `text` (có thể chồng nhiều biến đổi)."""
+    out = text
+    if rng.random() < 0.6:
+        out = norm(out)                                                  # bỏ dấu
+    if rng.random() < 0.45:
+        for full, short in TEEN:
+            src = full if full in out else norm(full)
+            if src in out and rng.random() < 0.6:
+                out = out.replace(src, short, 1)
+    r = rng.random()
+    if r < 0.2:
+        out = f"{_full_name(rng)} chuyen tien {out}" if rng.random() < 0.5 else f"{_full_name(rng)} {out}"
+    elif r < 0.32:
+        out = f"{out} DH{rng.randint(1000, 99999)}"                       # mã đơn ≤ 5 chữ số (không giống STK)
+    elif r < 0.42:
+        out = f"{out} {rng.choice(TAILS)}"
+    elif r < 0.5:
+        out = f"{rng.choice(NAMES)} gui {out}"
+    if rng.random() < 0.15:
+        out = out.upper()
+    if rng.random() < 0.05:
+        out = out.replace(" ", "", 1)                                     # dính chữ
+    return out
+
+
+def _gen_messy(rng: random.Random, n: int, seen: set[str], source: str) -> list[dict]:
+    pool = TEMPLATES + MESSY_TEMPLATES
+    out: list[dict] = []
+    attempts = 0
+    while len(out) < n:
+        attempts += 1
+        if attempts > 200_000:
+            raise RuntimeError("không sinh đủ mẫu lộn xộn không trùng")
+        if rng.random() < 0.06:
+            note, (lo, hi) = rng.choice(SHORT_NOTES), (50_000, 2_000_000)
+            if rng.random() < 0.3:
+                note = f"{_full_name(rng)} {note}"
+        else:
+            tpl, (lo, hi) = rng.choice(pool)
+            note = _messy(_fill(tpl, rng), rng)
+        key = norm_match(note)
+        if not key or key in seen or len(note) > 70:
+            continue
+        seen.add(key)
+        out.append({"transfer_note": note, "amount_vnd": _amount(lo, hi, rng), "is_verified_biller": False,
+                    "source": source})
+    return out
+
+
 def _fill(tpl: str, rng: random.Random) -> str:
     return tpl.format(
         m=rng.randint(1, 12), y=rng.choice([2025, 2026]), n=rng.randint(1, 9), name=rng.choice(NAMES),
@@ -152,20 +253,32 @@ def generate() -> list[dict]:
         samples.append({"transfer_note": note, "amount_vnd": _amount(lo, hi, rng), "is_verified_biller": False,
                         "source": "template"})
         template_count += 1
+    samples += _gen_messy(rng, N_MESSY, seen, "messy")
     return samples
+
+
+def generate_eval(corpus: list[dict]) -> list[dict]:
+    seen = {norm_match(s["transfer_note"]) for s in corpus}
+    return _gen_messy(random.Random(EVAL_SEED), N_EVAL, seen, "eval")
 
 
 def main() -> int:
     samples = generate()
-    traps = sum(s["source"] == "trap" for s in samples)
+    counts = {k: sum(s["source"] == k for s in samples) for k in ("template", "trap", "messy")}
     payload = {
-        "version": 1,
+        "version": 2,
         "note": "Sinh bởi bench/gen_benign.py (seed cố định). Không sửa tay; sửa generator rồi chạy lại.",
-        "counts": {"template": len(samples) - traps, "trap": traps},
+        "counts": counts,
         "samples": samples,
     }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"ghi {OUT.relative_to(_common.ROOT)}: {len(samples) - traps} template + {traps} bẫy")
+    print(f"ghi {OUT.relative_to(_common.ROOT)}: {counts}")
+    ev = generate_eval(samples)
+    EVAL_OUT.parent.mkdir(parents=True, exist_ok=True)
+    EVAL_OUT.write_text(json.dumps({
+        "version": 1, "note": "Tập ĐÁNH GIÁ khớp nhầm (bench/benign_fp.py). Không dùng để sửa luật. Sinh bởi gen_benign.py.",
+        "count": len(ev), "samples": ev}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"ghi {EVAL_OUT.relative_to(_common.ROOT)}: {len(ev)} mẫu")
     return 0
 
 
