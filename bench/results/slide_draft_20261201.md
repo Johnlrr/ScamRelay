@@ -41,10 +41,13 @@ cho thấy cơ chế).
   "Đề xuất cách sửa" **1 vòng** là mọi luật về 0 khớp nhầm; câu demo của chú Hùng vẫn khớp 9/9 luật HKD
   (`fix_product_20261201T1355Z.md`). Đây là số trên chính tập dùng để sửa → chỉ dùng để nói "sửa nhanh", **không**
   dùng làm tỉ lệ khớp nhầm.
-- Tỉ lệ khớp nhầm cho slide: [B1-EVAL] từ `benign_fp_<TS>.md` (tập đánh giá riêng 800 mẫu, chưa từng dùng để sửa).
-  Chưa chạy được 01/12 vì hết quota embedding của key ở máy (gói miễn phí ~1.000 câu/ngày/project); quota hồi
-  khoảng 15:00 02/12 (nửa đêm giờ Thái Bình Dương). Chạy: `backend/.venv/bin/python bench/benign_fp.py`.
-  Tham chiếu cận trên Wilson 95% nếu 0 khớp nhầm: 0/800 một luật → 0,48%; 0/8.800 gộp 11 luật → 0,04%.
+- **Tỉ lệ khớp nhầm cho slide** (`benign_fp_20261201T1427Z.md`): tập đánh giá riêng 800 nội dung lành chưa từng
+  dùng để sửa luật, 12 luật dev sau khi sửa, trường hợp xấu nhất (mọi người nhận là người lạ):
+  - **Gộp 12 luật: 2/9.600 cặp (luật, giao dịch) khớp nhầm, cận trên Wilson 95% là 0,08%.**
+  - Luật tệ nhất (D-10): 1/800, cận trên 0,70%. Hai mẫu còn nhầm: "thanh toan hoa don nhap giay",
+    "hoc phi ve th 2".
+  - Trước khi sửa: 5/9.600 (cận trên 0,12%).
+  - Lưu ý khi nói: các cặp không độc lập hoàn toàn (dùng chung 800 mẫu); dữ liệu tổng hợp, không phải giao dịch thật.
 
 Cách viết: "Sau khi chuyên viên sửa, luật khớp nhầm x/n nội dung lành chưa từng thấy; cận trên 95% là y%."
 Không viết "0% báo nhầm".
@@ -62,7 +65,8 @@ Dự phòng khi Gemini lỗi: tập dượt 20/20 bước (`demo_rehearsal_20261
 2. **"Sao không hỏi cố định cho mọi giao dịch rủi ro?"** — Giá trị là chọn **ai** để hỏi: friction 0/11 trên dev
    [HELD-OUT]; chỉ hỏi giao dịch giống thủ đoạn vừa được báo cáo.
 3. **"Mẫu sạch sinh từ template có đại diện không?"** — Đã thêm 1.000 mẫu lộn xộn (bỏ dấu, teencode, mã đơn, tên
-   người kiểu ngân hàng tự điền) và đo trên một tập đánh giá riêng không dùng để sửa luật: [B1-EVAL]. Ở đối tác thật, cổng kiểm thử chạy
+   người kiểu ngân hàng tự điền) và đo trên một tập đánh giá riêng không dùng để sửa luật: sau khi sửa, 2/9.600 cặp khớp nhầm (cận trên 95%
+   0,08%; luật tệ nhất 1/800). Vẫn là dữ liệu tổng hợp: ở đối tác thật, cổng chạy trên nội dung giao dịch lịch sử. Ở đối tác thật, cổng kiểm thử chạy
    trên hàng triệu nội dung giao dịch lịch sử của chính họ; nút Duyệt vẫn khóa theo cùng quy tắc.
 4. **"Baseline lọt 7/10 là baseline nào?"** — Baseline mô phỏng tín hiệu hành vi do nhóm viết. ScamRelay là lớp
    cộng thêm: quyết định cuối luôn là mức nghiêm nhất giữa lớp đối tác và ScamRelay, nên không yếu hơn hệ thống sẵn có.
