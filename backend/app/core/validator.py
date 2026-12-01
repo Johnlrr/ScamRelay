@@ -118,6 +118,8 @@ def _strip_authority(obj: Any, path: str, warnings: list[str]) -> Any:
 
 
 def _check_condition(c: Condition, where: str, errors: list[str]) -> None:
+    if c.known_recipient_only and c.op != "NOT_CONTAINS_ANY":
+        errors.append(f"V5: {where}: known_recipient_only chỉ dùng cho NOT_CONTAINS_ANY")
     # V2: whitelist + op hợp với field
     if c.field not in ALLOWED_FIELDS:
         errors.append(f"V2: {where}.field '{c.field}' không thuộc whitelist")
@@ -179,6 +181,9 @@ def _check_phrase_list(c: Condition, where: str, errors: list[str]) -> None:
     phrases = c.value_str_list
     if not (1 <= len(phrases) <= limit):
         errors.append(f"V3b: {where}: {c.op} cần 1–{limit} cụm, đang có {len(phrases)}")
+    scoped = {norm_match(x) for x in c.known_recipient_only or []}
+    if scoped - {norm_match(x) for x in phrases}:
+        errors.append(f"V5: {where}: known_recipient_only phải là cụm có trong value_str_list")
     for i, p in enumerate(phrases):
         n = len(norm_match(p))
         if not (PHRASE_LEN[0] <= n <= PHRASE_LEN[1]):

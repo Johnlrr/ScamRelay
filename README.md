@@ -123,6 +123,10 @@ scripts/       deploy.sh, smoke.sh
 | **Tiếp sức** (`POST /v1/fraudops/rules/compile`) | Viết **bản nháp** luật: câu mẫu (anchor), cụm loại trừ, câu hỏi mục đích kèm nhãn ý nghĩa, biến thể để kiểm thử | Validator V1–V8 → assembler → kiểm thử hồi quy → **chuyên viên duyệt** |
 | **Chặn đúng** (gateway) | Không gọi LLM. Chỉ so embedding nội dung chuyển khoản với anchor (tối đa 1 lần embed mỗi giao dịch, có cache) | StagePolicy × mức sàn của lớp đối tác |
 
+**Hai cơ chế tất định bổ sung (không gọi LLM, thêm 01/12):**
+- **Đề xuất cách sửa luật** (`POST /v1/fraudops/rules/{id}/fix-suggestions`). Khi kiểm thử hồi quy còn khớp nhầm, server dựng tối đa 3 phương án (thêm cụm loại trừ, bỏ câu mẫu gây nhầm), kiểm thử từng phương án trên bản sao rồi xếp hạng; chuyên viên chọn một phương án rồi duyệt như thường. Cụm loại trừ do chuyên viên thêm **chỉ áp khi người nhận là người quen**, nên kẻ gian dặn chèn đúng cụm đó vào nội dung chuyển tới tài khoản mới vẫn bị hỏi.
+- **Dòng tiền hội tụ phía người nhận.** Kẻ gian dặn để trống nội dung thì luật theo nội dung không bắt được, nhưng tiền của nhiều nạn nhân vẫn phải dồn về ít tài khoản. Khi một tài khoản vừa nhận tiền của người đã tự xác nhận đúng thủ đoạn (hoặc của ví đang được khoanh vùng) và có từ 2 người gửi lần đầu trở lên trong 6 giờ, người gửi lần đầu tiếp theo bị hỏi câu của luật liên quan. Tín hiệu không tự chặn và không chạm người nhận quen hay biller (SPEC §7.3b, INV-18…22).
+
 **Tách quyền (Separation of Authority).** LLM chỉ viết nội dung và nhãn `BENIGN` / `TACTIC_MATCH`. Ngưỡng, điều kiện sàn, hành động, giai đoạn, thời hạn và mã phương án đều do server gắn. Trường quyền mà LLM tự thêm vào sẽ bị gỡ và ghi cảnh báo (V8). Không có đường nào để output LLM tác động thẳng vào quyết định chặn hay cho qua.
 
 ### Model

@@ -33,11 +33,13 @@ def load_benign_corpus() -> tuple[dict, ...]:
     return tuple(data["samples"])
 
 
-def _tx(note: str, amount: int, is_verified_biller: bool) -> DerivedTx:
+def _tx(note: str, amount: int, is_verified_biller: bool, *, recipient_is_new: bool = False) -> DerivedTx:
     # Chỉ điều kiện nội dung + điều kiện sàn tham gia khớp (V3); các tín hiệu hành vi để trung tính.
+    # Mẫu sạch là khoản chi quen (tiền nhà, kế toán, nhà cung cấp…) → người nhận không mới; biến thể thủ đoạn
+    # đi tới tài khoản của kẻ gian → người nhận mới. Chỉ ảnh hưởng cụm loại trừ do chuyên viên thêm.
     return DerivedTx(
         wallet_id="REGRESSION", to_account_id="ACC-REGRESSION", amount_vnd=amount, transfer_note=note,
-        note_norm=norm_match(note), recipient_is_new=False, recipient_account_age_days=365, tx_count_10m=0,
+        note_norm=norm_match(note), recipient_is_new=recipient_is_new, recipient_account_age_days=365, tx_count_10m=0,
         is_verified_biller=is_verified_biller, is_known_contact=False, account_compromise_flag=False,
     )
 
@@ -80,7 +82,8 @@ async def run_regression(rule: RelayRule, anchors: AnchorSet, *, matcher: Semant
 
     missed: list[str] = []
     for j, v in enumerate(rule.variants):
-        d = layer1_explain(rule, _tx(v.transfer_note, v.amount_vnd, False), anchors, note_vec=note_vec(len(notes) + j))
+        d = layer1_explain(rule, _tx(v.transfer_note, v.amount_vnd, False, recipient_is_new=True), anchors,
+                           note_vec=note_vec(len(notes) + j))
         degraded |= d.degraded
         if not d.matched:
             missed.append(v.transfer_note)

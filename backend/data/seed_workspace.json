@@ -15,6 +15,13 @@
       "owner_name": "Chú Hùng (tiệm sửa xe)",
       "balance_vnd": 8000000,
       "known_contacts": ["ACC-LANDLORD", "ACC-SUPPLIER"]
+    },
+    {
+      "id": "W-THU",
+      "label": "Ví chị Thu",
+      "owner_name": "Chị Thu (tiệm may)",
+      "balance_vnd": 5000000,
+      "known_contacts": ["ACC-SUPPLIER"]
     }
   ],
   "accounts": [

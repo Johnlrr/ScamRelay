@@ -185,6 +185,7 @@ Danh sách id này **chốt cùng Contract Drop**; quynh dùng nó khi viết he
 |---|---|---|---|
 | `W-LAN` | Cô Lan (tiệm tạp hóa) | 6.000.000đ | `ACC-TUAN` |
 | `W-HUNG` | Chú Hùng (tiệm sửa xe) | 8.000.000đ | `ACC-LANDLORD`, `ACC-SUPPLIER` |
+| `W-THU` | Chị Thu (tiệm may), thêm 01/12 cho cảnh dòng tiền hội tụ (§7.3b) | 5.000.000đ | `ACC-SUPPLIER` |
 
 | Tài khoản | Mô tả | `age_days` | Biller đã xác minh |
 |---|---|---|---|
@@ -566,6 +567,8 @@ Mọi tín hiệu trong `DerivedTx` đều **do server tự suy ra** từ sổ v
 - Chỉ sửa được khi stage là `DRAFT_INVALID` hoặc `SHADOW_LOG`.
 - Chạy lại `validate_llm_output` (V1–V8 như trên), tăng `version`, đặt `edited_by_human = true`, **hủy kết quả regression cũ**, và chỉ embed lại các anchor mới (phần còn lại đã có cache).
 - Ghi `rule_event EDITED` kèm diff (anchor thêm và bớt). Thời gian sửa được tính vào thời gian con người.
+- **Cụm loại trừ theo người nhận (thêm 01/12, INV-17).** Cụm `NOT_CONTAINS_ANY` do chuyên viên thêm (không có ở dạng áp chung trong phiên bản trước) được server tự đánh dấu vào `Condition.known_recipient_only`; client gửi giá trị gì cho trường này cũng bị bỏ qua, bản LLM biên dịch luôn để trống. Cụm được đánh dấu chỉ loại trừ khi `recipient_is_new == false`, nên kẻ gian dặn nạn nhân chèn đúng cụm đó vào nội dung chuyển tới tài khoản mới vẫn bị hỏi. Cụm do LLM sinh vẫn áp cho mọi giao dịch. Validator (V5) từ chối `known_recipient_only` ở điều kiện khác `NOT_CONTAINS_ANY` hoặc chứa cụm không có trong `value_str_list`.
+- **Đề xuất cách sửa (`POST /v1/fraudops/rules/{id}/fix-suggestions`, thêm 01/12).** Khi regression của đúng version hiện tại còn khớp nhầm, server sinh tất định (không gọi LLM) tối đa 3 phương án: thêm cụm loại trừ cho từng mẫu sạch bị khớp (cụm 2–5 từ không thuộc câu mẫu, không cắt ngang từ ghép), bỏ câu mẫu gây nhầm nhiều nhất, bỏ mọi câu mẫu gây nhầm. Mỗi phương án qua validator + assembler (rule id tạm `{id}-FIXn`) và chạy regression trên **bản sao**, không ghi DB; xếp theo (khớp nhầm ít, giữ nhiều biến thể), phương án đầu có `recommended = true`. Chuyên viên vẫn là người chọn (gửi `draft` của phương án qua `PUT …/draft`) và người duyệt. Không có regression hiện tại → `409 REGRESSION_REQUIRED`; luật không còn sửa được → `409 RULE_NOT_EDITABLE`; hết khớp nhầm → danh sách rỗng. Thời gian máy cộng vào `ai_seconds`, ghi `rule_event FIX_SUGGESTED`.
 
 **e) Regression (`POST /v1/fraudops/rules/{id}/regression-test`)**
 - Chạy `layer1_match` (**đúng hàm mà gateway dùng**: điều kiện nội dung + điều kiện sàn + miễn trừ biller) trên:
@@ -574,6 +577,7 @@ Mọi tín hiệu trong `DerivedTx` đều **do server tự suy ra** từ sổ v
     - **≥ 20 ca bẫy viết tay.** Bắt buộc có nhóm "thuê" ("tra tien thue nha thang 12", "thue mat bang", "tien thue xe", "phi gia han hop dong thue"), vì sau khi bỏ dấu, "thuế" và "thuê" cùng thành "thue". Thêm các ca: nộp hộ thuế cho người quen, phí dịch vụ kế toán, hoàn tiền đơn hàng, cập nhật phần mềm bán hàng.
     - Mỗi mẫu có `transfer_note`, `amount_vnd`, `is_verified_biller`.
   - **Biến thể** trong luật (5–8). Chỉ dùng để tham khảo khi vận hành, **không** đưa vào số liệu báo cáo.
+  - Mẫu sạch được coi là khoản chi cho người nhận quen (`recipient_is_new = false`), biến thể đi tới tài khoản mới (`recipient_is_new = true`); chỉ ảnh hưởng cụm loại trừ theo người nhận (§7.2d).
 - Trả về `RegressionResult` (§6.4), gồm `flags_by_anchor`: với mỗi mẫu sạch bị khớp, đếm **mọi** anchor tự nó vượt ngưỡng; `top_anchor` của từng ví dụ là anchor có cosine cao nhất. UI tô đậm mọi anchor trong `flags_by_anchor` để chuyên viên xóa (hoặc thêm cụm loại trừ `NOT_CONTAINS_ANY`). Bao đổi 28/11: trước đây chỉ quy về anchor cao nhất, nên 4/9 luật HKD dev phải xóa 2–3 vòng mới hết khớp nhầm; nay một vòng là đủ, và tập anchor bị xóa không đổi.
 - Lưu kèm `rule.version` và cộng `seconds` vào `ai_seconds`.
 - Embedding của tập sạch được seed sẵn vào cache khi khởi động, nên mỗi lượt regression chỉ tốn phép tính cosine.
@@ -629,6 +633,13 @@ def evaluate(req, ws):
         if r.stage == "SHADOW_LOG": log_event(r, "SHADOW_HIT", tx)
     live = [(r, s) for r, s in hits if r.stage in ("ASK_ONLY", "ENFORCE_HOLD")]
 
+    # 2b) Dòng tiền hội tụ (§7.3b, thêm 01/12): nội dung không khớp luật nào
+    if not live and not trusted and tx.recipient_is_new and tx.amount_vnd >= MIN_ASK_AMOUNT_VND:
+        if sig := inflow_signal(ws, tx.to_account_id, tx.wallet_id):
+            if sig.linked_rule (còn hiệu lực) and SEVERITY[floor.decision] < SEVERITY["STOP_AND_EXPLAIN"]:
+                return pending(tx, sig.linked_rule, issue_challenge(..., reason="INFLOW_CONVERGENCE"), base)
+            floor.raise_to("HOLD_15M", "INFLOW_CONVERGENCE" | "INFLOW_CONVERGENCE_NO_RULE")
+
     # 3) (có thể có) Dừng mềm còn hiệu lực: trong 30 phút sau STOP_AND_EXPLAIN cùng người nhận hoặc cùng luật
     if stop_cooldown_active(tx, [r for r, _ in live]):
         floor.raise_to("STOP_AND_EXPLAIN", "STOP_COOLDOWN")
@@ -657,6 +668,13 @@ def evaluate(req, ws):
 8. Kiểm tra số dư (với `ALLOW*`), ghi sổ, tạo receipt, ghi `rule_event ANSWERED` kèm outcome.
 
 SQLite khi dev không hỗ trợ `FOR UPDATE`, nên dùng `BEGIN IMMEDIATE`. Test race chạy trên Postgres trong CI.
+
+**7.3b Dòng tiền hội tụ phía người nhận (thêm 01/12, `core/inflow.py`).** Nội dung chuyển khoản do kẻ gian kiểm soát (dặn để trống, ghi "tien hang"); tài khoản nhận thì không, vì mỗi đợt lừa phải dồn tiền của nhiều nạn nhân về ít tài khoản. Với tài khoản nhận `R`, trong cửa sổ `INFLOW_WINDOW_HOURS` (mặc định 6):
+- **Bằng chứng:** (E1) một giao dịch tới `R` mà người gửi đã tự chọn phương án `TACTIC_MATCH` của một luật; hoặc (E2) một giao dịch tới `R` mang reason `CONTAINMENT_MANIPULATION` (ví nạn nhân đã báo cáo).
+- **Người gửi lần đầu:** ví đã chuyển tới `R` trong cửa sổ, trước đó chưa từng chuyển tới `R`, và `R` không nằm trong danh bạ của ví (tính cả người đang gửi).
+- **Kích hoạt** khi có bằng chứng và ≥ `INFLOW_MIN_FIRST_TIME_SENDERS` (mặc định 2) người gửi lần đầu khác nhau; riêng ví đã tự chọn `TACTIC_MATCH` với `R` thì gửi lại vẫn bị hỏi. Chỉ xét khi không có luật nội dung nào khớp, người gửi không tin cậy (không phải biller, không phải danh bạ), người nhận mới với ví và số tiền ≥ `MIN_ASK_AMOUNT_VND`.
+- **Hệ quả:** có luật liên kết (của bằng chứng E1 gần nhất) đang `ASK_ONLY`/`ENFORCE_HOLD` thì phát câu hỏi của luật đó, reason `INFLOW_CONVERGENCE`, `ChallengeOut.context_notice_vi` giải thích vì sao bị hỏi; câu trả lời đi qua StagePolicy như thường. Không có luật thì chỉ nâng sàn lên `HOLD_15M`, reason `INFLOW_CONVERGENCE_NO_RULE`. Tín hiệu không bao giờ tự `BLOCK` hay `HOLD_UNTIL_VERIFIED`, không gọi AI. Tắt nhanh bằng `INFLOW_SIGNAL=0`.
+- Ngoài đời, ngân hàng nhận và NAPAS thấy dòng tiền vào liên ngân hàng; sandbox chỉ thấy giao dịch trong workspace.
 
 **StagePolicy** (ABOUT §4.3):
 
@@ -758,6 +776,12 @@ as_final = PARTNER_MAP[decision]        # WARN → HOLD_15M, mô phỏng "khoả
 | INV-14 | Cổng Approve | Regression phải đúng version hiện tại; `flagged > 0` thì cần lý do ghi đè; sửa bản nháp làm hủy regression | `test_approve_locked_when_flagged`, `test_approve_requires_current_regression`, `test_edit_invalidates_regression` |
 | INV-15 | Biller đã xác minh không bao giờ bị hỏi | Bỏ qua luật khi `is_verified_biller`; có thêm điều kiện sàn | `test_verified_biller_never_challenged` |
 | INV-16 | Cổng `ENFORCE_HOLD` | Chỉ duyệt được từ `ASK_ONLY` và khi `corroboration_count ≥ 2` | `test_enforce_requires_corroboration_and_ask_only` |
+| INV-17 | Cụm loại trừ của chuyên viên không mở cửa cho kẻ gian | Chỉ áp khi người nhận quen; phạm vi do server tính, client không đặt được | `test_scoped_exclusion_only_for_known_recipient`, `test_scope_recomputed_from_previous_version`, `test_scoped_exclusion_end_to_end` |
+| INV-18 | Dòng tiền hội tụ không chạm người nhận quen và biller | Chỉ xét khi `recipient_is_new` và người gửi không tin cậy | `test_inv18_known_recipient_and_biller_unaffected` |
+| INV-19 | Dòng tiền hội tụ không tự chặn | Chỉ hỏi (qua StagePolicy) hoặc `HOLD_15M` | `test_inv19_inflow_never_blocks_by_itself` |
+| INV-20 | Dòng tiền hội tụ hết hạn theo cửa sổ, có công tắc tắt | Bằng chứng ngoài `INFLOW_WINDOW_HOURS` không tính; `INFLOW_SIGNAL=0` tắt hẳn | `test_inv20_signal_expires_with_window` |
+| INV-21 | Luật đã thu hồi không còn hỏi qua dòng tiền | Chỉ liên kết luật đang hiệu lực | `test_inv21_rolled_back_rule_no_longer_asks` |
+| INV-22 | Một ví không tự kích hoạt cho người khác | Cần ≥ 2 người gửi lần đầu khác nhau và có bằng chứng | `test_inv22_needs_distinct_first_time_senders` |
 
 **Auth và chống lạm dụng**
 - `/ops` và mọi endpoint `/v1/fraudops/*` cần JWT. Tài khoản `judge_01..judge_05` với mật khẩu lấy từ biến môi trường, ghi trong hướng dẫn 1 trang A4. Token hết hạn sau 12 giờ.
@@ -796,7 +820,7 @@ as_final = PARTNER_MAP[decision]        # WARN → HOLD_15M, mô phỏng "khoả
 | `POST /v1/gateway/evaluate-transfer` | phiên / JWT | `TransferRequest` → `EvaluateResponse` |
 | `POST /v1/gateway/submit-challenge` | phiên / JWT | `{challenge_id, option_id}` → `SubmitChallengeResponse` |
 
-**Có thể có:** `GET /v1/fraudops/rules/{id}/stats` · `POST /v1/gateway/feedback`
+**Có thể có:** `GET /v1/fraudops/rules/{id}/stats` · `POST /v1/gateway/feedback` · `POST /v1/fraudops/rules/{id}/fix-suggestions` (thêm 01/12, §7.2d) → `FixSuggestionsResponse`
 
 **Phụ trợ:** `POST /v1/auth/login` · `GET /v1/fraudops/incidents` · `GET /v1/fraudops/rules` · `GET /v1/fraudops/rules/{id}` · `PUT /v1/fraudops/rules/{id}/draft` · `GET /v1/wallets` (kèm `protective_hold_notice`) · `GET /v1/wallets/{id}/transactions` · `POST /v1/demo/reset` · `POST /v1/demo/fast-forward-holds` · `GET /healthz`
 

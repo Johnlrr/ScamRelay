@@ -312,3 +312,75 @@ def test_feedback_false_positive(client):
     assert c.post("/v1/gateway/feedback", headers=h, json={"tx_id": ok["tx_id"]}).json()["error"]["code"] == "NO_RULE_MATCHED"
     h2 = login(c, "judge_02", "pw2")
     assert c.post("/v1/gateway/feedback", headers=h2, json=body).status_code == 404
+
+
+def test_login_tops_up_seed_added_later(client):
+    """Workspace tạo trước khi seed có thêm id (W-THU, 01/12): đăng nhập lại bù id thiếu, không đụng dữ liệu cũ."""
+    from app.models import Account, Wallet
+
+    c = client
+    h = login(c)
+    ws = c.post("/v1/auth/login", json={"username": "judge_01", "password": "pw1"}).json()["workspace_id"]
+    c.post("/v1/gateway/evaluate-transfer", headers=h, json={
+        "wallet_id": "W-LAN", "to_account_id": "ACC-TUAN", "amount_vnd": 1_000_000, "transfer_note": "gui tien an"})
+    with Session(db.get_engine()) as s:          # giả lập workspace seed cũ: chưa có W-THU, ACC-NEW-03
+        s.delete(s.get(Wallet, (ws, "W-THU")))
+        s.delete(s.get(Account, (ws, "ACC-NEW-03")))
+        s.commit()
+
+    login(c)
+
+    with Session(db.get_engine()) as s:
+        assert s.get(Wallet, (ws, "W-THU")) is not None
+        assert s.get(Account, (ws, "ACC-NEW-03")) is not None
+        assert s.get(Wallet, (ws, "W-LAN")).balance_vnd == 5_000_000      # ví cũ giữ nguyên số dư đã trừ
+    assert c.post("/v1/auth/login", json={"username": "judge_01", "password": "pw1"}).status_code == 200  # gọi lại vẫn ổn
+
+
+def test_challenge_replay_and_skip_rejected(client):
+    """INV-08 (SPEC §10): không bỏ qua được câu hỏi. Phương án lạ, workspace khác, hết hạn, trả lời lại đều không
+    trừ tiền; challenge hết hạn thì giao dịch thành EXPIRED."""
+    from datetime import timedelta
+
+    from app.models import Challenge, utcnow
+
+    c = client
+    h = login(c)
+    _, rid = build_live_rule(c, h)
+    start = balance(c, h, "W-HUNG")["balance_vnd"]
+
+    def submit(ch_id, opt, headers=h):
+        return c.post("/v1/gateway/submit-challenge", headers=headers, json={"challenge_id": ch_id, "option_id": opt})
+
+    # 1) phương án không thuộc câu hỏi → 422, challenge chưa bị dùng
+    ev = c.post("/v1/gateway/evaluate-transfer", headers=h, json=HUNG_TX).json()
+    ch = ev["challenge"]["challenge_id"]
+    r = submit(ch, "khong-co")
+    assert r.status_code == 422 and r.json()["error"]["code"] == "INVALID_OPTION"
+    # 2) workspace khác không trả lời hộ được
+    r = submit(ch, tactic_option(c, h, rid, "BENIGN"), headers=login(c, "judge_02", "pw2"))
+    assert r.status_code == 404 and r.json()["error"]["code"] == "CHALLENGE_NOT_FOUND"
+    # 3) hết hạn → từ chối; giao dịch thành EXPIRED, không trừ tiền
+    with Session(db.get_engine()) as s:
+        row = s.get(Challenge, ch)
+        row.expires_at = utcnow() - timedelta(seconds=1)
+        s.add(row)
+        s.commit()
+    r = submit(ch, tactic_option(c, h, rid, "BENIGN"))
+    assert r.status_code == 409 and r.json()["error"]["code"] == "CHALLENGE_EXPIRED"
+    assert balance(c, h, "W-HUNG")["balance_vnd"] == start
+    with Session(db.get_engine()) as s:
+        assert s.get(Transaction, ev["tx_id"]).status == "EXPIRED"
+    assert submit(ch, tactic_option(c, h, rid, "BENIGN")).status_code == 409
+
+    # 4) trả lời lại sau khi đã trả lời → 409, tiền chỉ trừ một lần
+    ev = c.post("/v1/gateway/evaluate-transfer", headers=h, json=HUNG_TX).json()
+    ch = ev["challenge"]["challenge_id"]
+    first = submit(ch, tactic_option(c, h, rid, "BENIGN"))
+    assert first.status_code == 200
+    after = balance(c, h, "W-HUNG")["balance_vnd"]
+    for opt in ("BENIGN", "TACTIC_MATCH"):
+        r = submit(ch, tactic_option(c, h, rid, opt))
+        assert r.status_code == 409 and r.json()["error"]["code"] == "CHALLENGE_USED"
+    assert balance(c, h, "W-HUNG")["balance_vnd"] == after
+    assert start - after in (0, HUNG_TX["amount_vnd"])     # ALLOW_WITH_WARNING trừ 1 lần; HOLD (sàn đối tác) chưa trừ

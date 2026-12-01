@@ -15,33 +15,9 @@ from __future__ import annotations
 
 import _common  # noqa: F401  (đưa backend vào sys.path)
 
-from app.core.preprocess import norm_match
+from app.core.preprocess import norm_match  # noqa: E402
 
-MAX_EXCLUSIONS = 10                     # V3b: NOT_CONTAINS_ANY tối đa 10 cụm
-GENERIC = {"tien", "phi", "chuyen", "nop", "dong", "thanh", "cho", "cua", "va", "thang", "nam", "le", "ho", "so",
-           "khoan", "ck", "thue", "kinh", "doanh", "tai", "lai", "cap", "nhat", "xac", "minh", "thuc"}
-
-
-def exclusion_for(flagged_note: str, anchors: list[str], variant_notes: list[str]) -> str | None:
-    words = norm_match(flagged_note).split()
-    anchor_norms = [f" {norm_match(a)} " for a in anchors]
-    anchor_words = {w for a in anchor_norms for w in a.split()}
-    variants = [f" {norm_match(v)} " for v in variant_notes]
-    best, best_key = None, None
-    for n in (2, 3, 4):
-        for i in range(len(words) - n + 1):
-            gram = words[i:i + n]
-            phrase = " ".join(gram)
-            novel = sum(w not in anchor_words for w in gram)
-            if novel == 0 or not 3 <= len(phrase) <= 40:
-                continue
-            if any(f" {phrase} " in s for s in anchor_norms + variants):
-                continue
-            edges = (gram[0] in GENERIC) + (gram[-1] in GENERIC)
-            key = (novel, -edges, n)
-            if best_key is None or key > best_key:
-                best, best_key = phrase, key
-    return best
+from app.core.rule_edit import GENERIC, MAX_EXCLUSIONS, exclusion_for  # noqa: E402,F401  (một nguồn chung với API đề xuất sửa luật)
 
 
 def add_exclusions(draft: dict, flagged_notes: list[str]) -> list[str]:
