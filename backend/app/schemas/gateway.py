@@ -58,6 +58,7 @@ class ChallengeOut(BaseModel):
     options: list[ChallengeOptionOut]
     anti_coaching_notice_vi: str
     expires_at: datetime
+    context_notice_vi: str | None = None          # vì sao bị hỏi khi nội dung không khớp luật (dòng tiền hội tụ)
 
 
 class BaselineView(BaseModel):                   # /wallet hiển thị song song

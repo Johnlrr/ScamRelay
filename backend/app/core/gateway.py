@@ -13,7 +13,7 @@ from sqlmodel import Session, select
 
 from app import config
 from app.ai.interfaces import AnchorSet, baseline_score, layer1_match
-from app.core import containment, ledger
+from app.core import containment, inflow, ledger
 from app.core.preprocess import norm_match
 from app.core.stage_policy import LIVE_STAGES, PARTNER_MAP, SEVERITY, STAGE_RANK, Floor, max_severity, stage_action
 from app.models import (
@@ -214,6 +214,17 @@ async def evaluate(s: Session, workspace_id: str, req: TransferRequest) -> Evalu
             log_event(s, r, "SHADOW_HIT", "gateway", {"tx_id": row_tx.id, "score": round(score, 4)})
     live = [(r, rule, sc) for r, rule, sc in hits if r.stage in LIVE_STAGES]
 
+    # 2b) dòng tiền hội tụ (SPEC §7.3b): nội dung không khớp luật nào, nhưng người gửi lần đầu chuyển tới tài khoản
+    # vừa nhận tiền của nạn nhân. Không gọi AI; chỉ hỏi câu của luật liên kết, hoặc nâng sàn lên HOLD_15M.
+    if not live and not trusted and tx.recipient_is_new and tx.amount_vnd >= config.MIN_ASK_AMOUNT_VND:
+        sig = inflow.inflow_signal(s, workspace_id, tx.to_account_id, wallet.id)
+        if sig is not None:
+            linked = s.get(RelayRuleRow, sig.linked_rule_id) if sig.linked_rule_id else None
+            if linked is not None and SEVERITY[floor.decision] < SEVERITY["STOP_AND_EXPLAIN"]:
+                return _issue_challenge(s, row_tx, linked, rule_of(linked), floor, baseline,
+                                        reason="INFLOW_CONVERGENCE", context_notice_vi=config.INFLOW_NOTICE_VI)
+            floor.raise_to("HOLD_15M", "INFLOW_CONVERGENCE" if linked is not None else "INFLOW_CONVERGENCE_NO_RULE")
+
     # 3) chỉ hỏi khi câu trả lời còn có thể thay đổi kết quả
     if live and SEVERITY[floor.decision] < SEVERITY["STOP_AND_EXPLAIN"]:
         r, rule, _ = max(live, key=lambda x: (STAGE_RANK[x[0].stage], x[2]))
@@ -247,7 +258,8 @@ def _final(s: Session, row_tx: Transaction, wallet: Wallet, trusted: bool, floor
 
 
 def _issue_challenge(s: Session, row_tx: Transaction, row: RelayRuleRow, rule: RelayRule, floor: Floor,
-                     baseline: BaselineView) -> EvaluateResponse:
+                     baseline: BaselineView, *, reason: str = "RULE_MATCH",
+                     context_notice_vi: str | None = None) -> EvaluateResponse:
     q = rule.jit_purpose_question
     ch = Challenge(
         id=new_id("CH"), workspace_id=row_tx.workspace_id, tx_id=row_tx.id, rule_id=row.id, rule_version=row.version,
@@ -256,16 +268,17 @@ def _issue_challenge(s: Session, row_tx: Transaction, row: RelayRuleRow, rule: R
     )
     row_tx.status = "PENDING_CHALLENGE"
     row_tx.matched_rule_id, row_tx.matched_rule_version = row.id, row.version
-    row_tx.reason_codes = [*floor.reasons, "RULE_MATCH"]
+    row_tx.reason_codes = [*floor.reasons, reason]
     s.add(row_tx)
     s.add(ch)
-    log_event(s, row, "CHALLENGE_ISSUED", "gateway", {"tx_id": row_tx.id, "challenge_id": ch.id})
+    log_event(s, row, "CHALLENGE_ISSUED", "gateway", {"tx_id": row_tx.id, "challenge_id": ch.id, "via": reason})
     s.commit()
     return EvaluateResponse(
         tx_id=row_tx.id, status="CHALLENGE_JIT", decision=None,
         challenge=ChallengeOut(challenge_id=ch.id, question_vi=q.question_vi,
                                options=[ChallengeOptionOut(id=o.id, label_vi=o.label_vi) for o in q.options],
-                               anti_coaching_notice_vi=q.anti_coaching_notice_vi, expires_at=ch.expires_at),
+                               anti_coaching_notice_vi=q.anti_coaching_notice_vi, expires_at=ch.expires_at,
+                               context_notice_vi=context_notice_vi),
         baseline=baseline, reason_codes=list(row_tx.reason_codes), matched_rule_id=row.id, receipt_id=None,
         message_vi=None, official_channels=[], retry_after=None, rule_active_for_seconds=_active_for(row),
     )

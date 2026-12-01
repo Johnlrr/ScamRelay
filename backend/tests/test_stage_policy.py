@@ -57,7 +57,7 @@ def test_challenge_out_hides_outcome_schema():
 
 def test_seed_ids_match_spec():
     seed = json.loads((Path(__file__).resolve().parents[1] / "data" / "seed_workspace.json").read_text("utf-8"))
-    assert {w["id"] for w in seed["wallets"]} == {"W-LAN", "W-HUNG"}
+    assert {w["id"] for w in seed["wallets"]} == {"W-LAN", "W-HUNG", "W-THU"}   # W-THU thêm 01/12 (dòng tiền hội tụ)
     assert {a["id"] for a in seed["accounts"]} == {
         "ACC-EVN", "ACC-WATER", "ACC-TAX-GOV", "ACC-TUAN", "ACC-LANDLORD", "ACC-SUPPLIER", "ACC-SHOP",
         "ACC-OLD-7731", "ACC-OLD-5520", "ACC-NEW-01", "ACC-NEW-02", "ACC-NEW-03"}
