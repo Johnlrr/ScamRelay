@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Link, NavLink, Route, Routes, useBlocker, useLocation, useNavigate } from 'react-router-dom';
 import { messageOf, money } from './api';
 import { demoReport, demoTransfer } from './demo-data';
+import { DemoGuide } from './demo-guide';
 import { HelpPage } from './help';
 import { OpsPage } from './ops';
 import { WalletPage } from './wallet';
@@ -69,16 +70,26 @@ function Home() {
 }
 
 function App() {
-  const { session, signOut, reset, revision, sessionExpired } = useWorkspace();
+  const { session, signOut, reset, revision, sessionExpired, demo, startDemo, workBlock } = useWorkspace();
   const [confirm, setConfirm] = useState(false);
+  const [startAfterReset, setStartAfterReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [navigationError, setNavigationError] = useState('');
   const main = useRef<HTMLElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();
+  const navigate = useNavigate();
+  const blocker = useBlocker(Boolean(workBlock));
   const { pathname } = location;
   const home = pathname === '/';
   const walletView = home || ['/help', '/wallet'].includes(pathname);
+  useEffect(() => {
+    if (blocker.state === 'blocked') { setNavigationError(workBlock); blocker.reset(); }
+    if (!workBlock) setNavigationError('');
+  }, [blocker, workBlock]);
+  useEffect(() => { if (confirm) confirmButton.current?.focus(); }, [confirm]);
 
   useEffect(() => {
     setConfirm(false);
@@ -96,6 +107,7 @@ function App() {
     try {
       await reset();
       setNotice('Đã đặt lại workspace demo.');
+      if (startAfterReset) { startDemo(); navigate('/help'); }
     } catch (cause) {
       setError(messageOf(cause));
     } finally {
@@ -105,8 +117,8 @@ function App() {
   }
 
   const workspaceActions = session && <div className="header-actions">
-    <button type="button" className="text-button" onClick={() => { setConfirm(!confirm); setError(''); setNotice(''); }} disabled={resetting}>Đặt lại demo</button>
-    <button type="button" className="text-button" onClick={() => { signOut(); setConfirm(false); setNotice(''); setError(''); }} disabled={resetting}>Đăng xuất</button>
+    <button type="button" className="text-button" onClick={() => { setStartAfterReset(false); setConfirm(!confirm); setError(''); setNotice(''); }} disabled={resetting || Boolean(workBlock)}>Đặt lại demo</button>
+    <button type="button" className="text-button" onClick={() => { signOut(); setConfirm(false); setNotice(''); setError(''); }} disabled={resetting || Boolean(workBlock)}>Đăng xuất</button>
   </div>;
 
   return <>
@@ -128,14 +140,19 @@ function App() {
       {home && session && <div className="mobile-workspace">{workspaceActions}</div>}
       {sessionExpired && <div className="site-notice"><Notice tone="error">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại vào workspace demo.</Notice></div>}
       {error && <div className="site-notice"><ErrorNotice error={error} /></div>}
+      {navigationError && <div className="site-notice"><Notice tone="warning">{navigationError}</Notice></div>}
       {notice && <div className="site-notice"><Notice tone="success">{notice}</Notice></div>}
+      {session && !confirm && !demo && <div className="demo-start"><button type="button" className="button secondary" disabled={Boolean(workBlock)}
+        onClick={() => { setStartAfterReset(true); setConfirm(true); }}>Bắt đầu demo có hướng dẫn</button></div>}
       {session && confirm && <div className="panel stack reset-panel">
+        {startAfterReset && <h2>Bắt đầu lượt demo mới</h2>}
         <p>Đặt lại demo sẽ xóa các báo cáo, luật và giao dịch của workspace này.</p>
         <div className="actions">
-          <button type="button" className="button danger" onClick={resetDemo} disabled={resetting}>{resetting ? 'Đang đặt lại…' : 'Xác nhận đặt lại'}</button>
+          <button ref={confirmButton} type="button" className="button danger" onClick={resetDemo} disabled={resetting}>{resetting ? 'Đang đặt lại…' : 'Xác nhận đặt lại'}</button>
           <button type="button" className="button secondary" onClick={() => setConfirm(false)} disabled={resetting}>Quay lại</button>
         </div>
       </div>}
+      <DemoGuide />
       <Routes key={revision}>
         <Route path="/" element={<Home />} />
         <Route path="/help" element={<HelpPage />} />
@@ -153,4 +170,5 @@ function App() {
   </>;
 }
 
-createRoot(document.getElementById('root')!).render(<BrowserRouter><WorkspaceProvider><App /></WorkspaceProvider></BrowserRouter>);
+const router = createBrowserRouter([{ path: '*', element: <WorkspaceProvider><App /></WorkspaceProvider> }]);
+createRoot(document.getElementById('root')!).render(<RouterProvider router={router} />);

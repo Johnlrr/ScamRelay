@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { messageOf, modeLabels, money, provenanceLabels, type Schema } from './api';
-import { contactHref, emptyReport, ErrorNotice, LoginForm, Notice, useWorkspace } from './workspace';
+import { contactHref, emptyReport, ErrorNotice, LoginForm, Notice, useWorkBlock, useWorkspace } from './workspace';
 
 const demoWallets = [
   { id: 'W-LAN', label: 'Ví cô Lan' },
@@ -9,10 +9,11 @@ const demoWallets = [
 ];
 
 function Consent({ checked, onChange, disabled }: { checked: boolean; onChange: (value: boolean) => void; disabled: boolean }) {
+  const termsId = useId();
   return <div className="choice-box">
     <label className="check"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} disabled={disabled}
-      aria-describedby="consent-terms" /> Tôi đồng ý chia sẻ với đội chống gian lận</label>
-    <ul id="consent-terms" className="consent-terms">
+      aria-describedby={termsId} /> Tôi đồng ý chia sẻ với đội chống gian lận</label>
+    <ul id={termsId} className="consent-terms">
       <li>Chia sẻ tóm tắt thủ đoạn và thông tin giao dịch đã che định danh.</li>
       <li>Dùng để tạo luật bảo vệ người khác.</li>
       <li>Trong workspace demo, hồ sơ được xóa khi đặt lại.</li>
@@ -61,7 +62,7 @@ function exportReport(result: Schema<'AnalyzeResponse'>) {
 }
 
 export function HelpPage() {
-  const { call, session, report, setReport } = useWorkspace();
+  const { call, session, report, setReport, demo, setDemo } = useWorkspace();
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const view = search.get('view');
@@ -77,6 +78,7 @@ export function HelpPage() {
   const evidenceField = useRef<HTMLTextAreaElement>(null);
   const submitting = useRef(false);
   const sameWorkspace = report.workspaceId === (session?.workspace_id ?? null);
+  useWorkBlock(busy);
 
   useEffect(() => { pageHeading.current?.focus({ preventScroll: true }); }, [view]);
 
@@ -85,6 +87,7 @@ export function HelpPage() {
     const message = (reshare ? messages.join('\n') : result ? followup : evidence).trim();
     if (submitting.current || !message) return;
     const share = Boolean(session && consent);
+    if (reshare && !share) return;
     const body: Schema<'AnalyzeRequest'> = result && sameWorkspace && !reshare
       ? { text: '', is_proxy: proxy, incident_id: result.incident_id, followup_text: message, consent_handoff: share }
       : { text: result && !reshare ? [...messages, message].join('\n') : message, is_proxy: proxy, protect_wallet_id: session && wallet ? wallet : null, consent_handoff: share };
@@ -95,6 +98,9 @@ export function HelpPage() {
       const value = await call<Schema<'AnalyzeResponse'>>('/v1/incidents/analyze', { method: 'POST', body });
       update({ result: value, workspaceId: session?.workspace_id ?? null,
         messages: reshare ? messages : [...messages, message], followup: '', evidence: '' });
+      if (demo?.step === 1 && session && value.consent_handoff && value.protective_hold && proxy && wallet === 'W-LAN') {
+        setDemo((current) => current ? { ...current, completed: Math.max(1, current.completed), incidentId: value.incident_id } : null);
+      }
       window.requestAnimationFrame(() => resultHeading.current?.focus());
     } catch (cause) {
       setError(messageOf(cause));
@@ -183,7 +189,7 @@ export function HelpPage() {
           })}</ol>
           <button type="button" className="button secondary" onClick={() => exportReport(result)}>Kể 1 lần, dùng mọi nơi · Tải .md</button>
         </section>
-        {session && !sameWorkspace && <form onSubmit={(event) => void analyze(event, true)} className="panel stack">
+        {session && (!sameWorkspace || !result.consent_handoff) && <form onSubmit={(event) => void analyze(event, true)} className="panel stack">
           <h2>Chia sẻ báo cáo vừa nhận hướng dẫn</h2>
           <p>Gửi lại nội dung đã nhập vào workspace đang đăng nhập. Chọn đồng ý rồi bấm gửi để chuyển hồ sơ cho FraudOps.</p>
           <label>Yêu cầu tạm giữ bảo vệ ví<select value={wallet} onChange={(event) => update({ wallet: event.target.value })} disabled={busy}>
@@ -201,12 +207,12 @@ export function HelpPage() {
             maxLength={6000} disabled={busy} /></label>
           {result.consent_handoff && sameWorkspace
             ? <Notice tone="success">Đã chia sẻ hồ sơ với đội chống gian lận trong workspace demo.</Notice>
-            : session && sameWorkspace && <Consent checked={consent} onChange={(value) => update({ consent: value })} disabled={busy} />}
+            : <p className="muted">Bạn vẫn có thể bổ sung tình tiết để nhận hướng dẫn.</p>}
           <p className="privacy">Nội dung sẽ được xử lý bởi Google Gemini; vui lòng che thông tin cá nhân.</p>
           <ErrorNotice error={error} />
           <button className="button primary" disabled={!followup.trim() || busy}>{busy ? 'Đang cập nhật…' : 'Cập nhật hồ sơ'}</button>
         </form>
-        <button type="button" className="text-button self-start" onClick={restart} disabled={busy}>Bắt đầu báo cáo khác</button>
+        <button type="button" className="text-button self-start" onClick={restart} disabled={busy || Boolean(demo?.incidentId)}>Bắt đầu báo cáo khác</button>
       </>}
       <small className="muted">Dành cho người từ 18 tuổi.</small>
     </div>

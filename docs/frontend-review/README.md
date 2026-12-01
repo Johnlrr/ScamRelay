@@ -51,6 +51,16 @@ Mở [bản dev](http://127.0.0.1:5173/) hoặc [bản build do FastAPI phục v
 
 Trang chủ có sẵn nguyên văn báo cáo cô Lan và giao dịch chú Hùng từ kịch bản công khai. Khi chưa đăng nhập ở `/help`, chọn **Đăng nhập để chia sẻ báo cáo với FraudOps** để mở form ngay trong cuộc trò chuyện. Nội dung đang nhập và các tình tiết đã gửi được giữ trong bộ nhớ khi đăng nhập hoặc đổi trang; không lưu nội dung vào trình duyệt. Báo cáo ẩn danh cần bật đồng ý rồi bấm **Gửi báo cáo vào workspace** để tạo hồ sơ mới trong workspace đăng nhập. Không tự chia sẻ khi đăng nhập; vẫn có thể nhận hướng dẫn ẩn danh.
 
+Sau đăng nhập, chọn **Bắt đầu demo có hướng dẫn**, đọc thông báo xóa dữ liệu rồi **Xác nhận đặt lại**. Thanh bước giữ đúng ID báo cáo và luật vừa tạo khi đổi trang:
+
+1. Mẫu cô Lan, kích hoạt hộ và ví cô Lan được điền sẵn; tự bật đồng ý rồi gửi.
+2. Bấm chuyển giao dịch chú Hùng đã điền sẵn; xem kết quả thực tế trước khi có luật.
+3. Biên dịch hồ sơ vừa tạo. Dựa vào ví dụ khớp nhầm cạnh ô loại trừ để sửa, bấm **Thêm**, **Lưu bản nháp** rồi **Chạy kiểm thử**. Chỉ mở bước tiếp khi bản sửa đã lưu được kiểm thử đúng phiên bản và không còn khớp nhầm.
+4. Kiểm tra giai đoạn **Hỏi mục đích**, thời hạn 24 giờ rồi tự bấm **Duyệt luật**. Chế độ này không dùng ghi đè.
+5. Chuyển lại cùng giao dịch bước 2, tự chọn mục đích rồi xem câu hỏi, quyết định và số dư.
+
+Mỗi bước chỉ hoàn thành từ phản hồi API thành công. Gửi lỗi giữ nguyên bước để thử lại. Khi đang gửi, có cụm từ đang gõ hoặc bản nháp chưa lưu, điều hướng bị khóa; cần bấm Thêm, lưu hoặc bỏ thay đổi trước. Trên điện thoại có số bước hiện tại và ô chọn bước đã mở. Tải lại trang kết thúc hướng dẫn, giữ nguyên dữ liệu workspace; đặt lại thành công, đăng xuất hoặc hết phiên xóa tiến trình.
+
 1. Đăng nhập ở **Ví sandbox** và đặt lại workspace nếu muốn bắt đầu từ dữ liệu mẫu.
 2. Về trang chủ. Mở **Tin nhắn**, chọn **Trợ lí** rồi **Trò chuyện mới**. Gửi báo cáo demo, chọn bảo vệ ví cô Lan và bật đồng ý chia sẻ. Xem ba thẻ hướng dẫn và tải hồ sơ.
 3. Trong ví chú Hùng, chuyển 1.200.000 đ tới tài khoản cá nhân …7731 với nội dung mẫu `xac thuc ho so cap nhat thue HKD`. Bật so sánh hai quyết định.

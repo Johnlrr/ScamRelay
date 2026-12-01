@@ -205,6 +205,27 @@ details ul { list-style: disc; padding-left: 1.2rem; }
 .approval-stages label:has(input:disabled) { color: var(--muted); background: var(--surface); cursor: not-allowed; }
 .activation-clock strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 
+.demo-samples { border-top: 1px solid var(--line); padding-top: .85rem; overflow-wrap: anywhere; }
+.demo-start { margin-bottom: 1rem; }
+.demo-guide { margin-bottom: 1.25rem; border-left: 4px solid var(--accent); }
+.demo-guide p { max-width: 76ch; }
+.demo-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
+.demo-steps button { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; width: 100%; height: 100%; text-align: left;
+  border: 1px solid var(--line); border-radius: .6rem; padding: .65rem; background: var(--paper); color: var(--ink); }
+.demo-steps button > span { display: grid; place-content: center; min-width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--rose); }
+.demo-steps button[aria-current="step"] { border: 2px solid var(--accent); background: var(--rose); font-weight: 700; }
+.demo-steps small { width: 100%; color: var(--muted); }
+.demo-steps button:disabled { color: var(--muted); }
+.demo-guide .demo-mobile-select { display: none; }
+@media (max-width: 44rem) {
+  .site-main--app > :is(.demo-guide, .demo-start) { margin: .75rem 1rem; }
+  .demo-steps { grid-template-columns: 1fr; gap: .3rem; }
+  .demo-steps li:has(button:not([aria-current="step"])) { display: none; }
+  .demo-steps button { min-height: 2.75rem; }
+  .demo-steps small { width: auto; margin-left: auto; }
+  .demo-guide .demo-mobile-select { display: block; }
+}
+
 @media (min-width: 46rem) {
   .phone-frame { background: var(--surface); border: 1px solid var(--line); border-radius: 1.45rem; }
   .phone-frame :is(.app-page-heading, .wallet-home-heading) { border-radius: 1.45rem 1.45rem 0 0; }

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, dateTime, decisionLabels, messageOf, money, type Schema } from './api';
 import { PurposeChoices } from './purpose-question';
-import { ContactLinks, ErrorNotice, LoginForm, Notice, useWorkspace } from './workspace';
+import { ContactLinks, ErrorNotice, LoginForm, Notice, useWorkBlock, useWorkspace } from './workspace';
 
 type Transfer = Schema<'TransferRequest'>;
 type Result = Schema<'EvaluateResponse'> | Schema<'SubmitChallengeResponse'>;
@@ -20,12 +20,13 @@ export function WalletPage() {
 }
 
 function Wallet() {
-  const { call, revision, lastTransfer, rememberTransfer } = useWorkspace();
+  const { call, revision, lastTransfer, rememberTransfer, demo, setDemo } = useWorkspace();
+  const guidedTransfer = demo ? demo.transfer : lastTransfer;
   const [wallets, setWallets] = useState<Schema<'WalletsResponse'> | null>(null);
-  const [walletId, setWalletId] = useState(lastTransfer?.wallet_id ?? 'W-HUNG');
-  const [recipient, setRecipient] = useState(lastTransfer?.to_account_id ?? '');
-  const [amount, setAmount] = useState(lastTransfer ? String(lastTransfer.amount_vnd) : '');
-  const [note, setNote] = useState(lastTransfer?.transfer_note ?? '');
+  const [walletId, setWalletId] = useState(guidedTransfer?.wallet_id ?? 'W-HUNG');
+  const [recipient, setRecipient] = useState(guidedTransfer?.to_account_id ?? '');
+  const [amount, setAmount] = useState(guidedTransfer ? String(guidedTransfer.amount_vnd) : '');
+  const [note, setNote] = useState(guidedTransfer?.transfer_note ?? '');
   const [evaluation, setEvaluation] = useState<Schema<'EvaluateResponse'> | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [compare, setCompare] = useState(false);
@@ -45,6 +46,9 @@ function Wallet() {
   const expired = challenge ? Date.parse(challenge.expires_at) <= now : false;
   const pending = Boolean(challenge && !expired);
   const wallet = wallets?.wallets.find((row) => row.id === walletId);
+  const guidedReady = !demo || (demo.step === 2 && demo.completed < 2) || (demo.step === 5 && demo.completed < 5);
+  const formLocked = busy || pending || Boolean(demo);
+  useWorkBlock(busy);
 
   useEffect(() => {
     let active = true;
@@ -73,7 +77,7 @@ function Wallet() {
   }
 
   async function evaluate(body: Transfer) {
-    if (submitLock.current || pending) return;
+    if (submitLock.current || pending || !guidedReady) return;
     submitLock.current = true;
     setBusy(true);
     setError('');
@@ -91,6 +95,10 @@ function Wallet() {
         setOpen(true);
       } else {
         setResult(data);
+        if (demo?.step === 2 && data.status === 'FINAL' && data.decision) {
+          setDemo((current) => current ? { ...current, completed: Math.max(2, current.completed), transfer: body, beforeDecision: data.decision } : null);
+        }
+        if (demo?.step === 5) setError('Giao dịch chưa bật câu hỏi của luật demo. Kiểm tra luật trong FraudOps rồi thử lại.');
         await refreshWallets();
         window.requestAnimationFrame(() => statusRef.current?.focus());
       }
@@ -124,7 +132,11 @@ function Wallet() {
     setChallengeError('');
     const body: Schema<'SubmitChallengeRequest'> = { challenge_id: challenge.challenge_id, option_id: option };
     try {
-      setResult(await call<Schema<'SubmitChallengeResponse'>>('/v1/gateway/submit-challenge', { method: 'POST', body }));
+      const value = await call<Schema<'SubmitChallengeResponse'>>('/v1/gateway/submit-challenge', { method: 'POST', body });
+      setResult(value);
+      if (demo?.step === 5 && evaluation?.matched_rule_id === demo.ruleId) {
+        setDemo((current) => current ? { ...current, completed: 5, afterDecision: value.decision } : null);
+      }
       setOpen(false);
       await refreshWallets();
     } catch (cause) {
@@ -163,7 +175,7 @@ function Wallet() {
   const paid = decision === 'ALLOW' || decision === 'ALLOW_WITH_WARNING';
   return <div className="stack wallet-flow">
     {!!wallets && <div className="wallet-account stack">
-      <label>Ví gửi<select value={walletId} onChange={(event) => setWalletId(event.target.value)} required disabled={busy || pending}>
+      <label>Ví gửi<select value={walletId} onChange={(event) => setWalletId(event.target.value)} required disabled={formLocked}>
         {wallets.wallets.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select></label>
       {wallet && <div className="balance-card"><small>Số dư mô phỏng</small><strong>{money(wallet.balance_vnd)}</strong></div>}
@@ -172,21 +184,21 @@ function Wallet() {
     {!wallets && !error && <Notice>Đang tải ví…</Notice>}
     <form className="panel stack" onSubmit={transfer}>
       <h2>Thông tin giao dịch</h2>
-      <label>Người nhận<select value={recipient} onChange={(event) => setRecipient(event.target.value)} required disabled={busy || pending}>
+      <label>Người nhận<select value={recipient} onChange={(event) => setRecipient(event.target.value)} required disabled={formLocked}>
         <option value="">Chọn người nhận</option>
         {wallets?.accounts.map((account) => <option key={account.id} value={account.id}>{account.display_name}</option>)}
       </select></label>
       <label>Số tiền (đ)<input name="amount" autoComplete="off" type="number" inputMode="numeric" min={1} max={50000000} step={1} value={amount}
-        onChange={(event) => setAmount(event.target.value)} required disabled={busy || pending} placeholder="1.200.000" /></label>
+        onChange={(event) => setAmount(event.target.value)} required disabled={formLocked} placeholder="1.200.000" /></label>
       <label>Nội dung chuyển khoản <span className="optional">Không bắt buộc</span><input name="transfer-note" autoComplete="off" value={note} maxLength={120}
-        onChange={(event) => setNote(event.target.value)} disabled={busy || pending} placeholder="Nhập nội dung giao dịch" /></label>
-      <button ref={formButton} className="button primary" disabled={!wallet || busy || pending}>
+        onChange={(event) => setNote(event.target.value)} disabled={formLocked} placeholder="Nhập nội dung giao dịch" /></label>
+      <button ref={formButton} className="button primary" disabled={!wallet || busy || pending || !guidedReady}>
         {busy ? 'Đang xử lý…' : 'Kiểm tra và chuyển'}
       </button>
     </form>
     <div className="wallet-tools">
       <label className="check"><input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} /> So sánh Bộ chấm hành vi và ScamRelay</label>
-      {lastTransfer && <button type="button" className="text-button" onClick={replay} disabled={busy || pending}>Chạy lại giao dịch vừa rồi</button>}
+      {lastTransfer && !demo && <button type="button" className="text-button" onClick={replay} disabled={busy || pending}>Chạy lại giao dịch vừa rồi</button>}
     </div>
     {error && <ErrorNotice error={error} />}
     {pending && !open && <Notice tone="warning">Giao dịch đang chờ xác nhận. <button ref={resumeButton} type="button" className="text-button" onClick={() => setOpen(true)}>Mở lại câu hỏi</button></Notice>}

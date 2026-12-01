@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction, type FormEvent, type ReactNode } from 'react';
 import { ApiError, messageOf, request, type Schema, type Session } from './api';
+import { demoReport, demoTransfer } from './demo-data';
 
 type Workspace = {
   session: Session | null;
@@ -7,12 +8,28 @@ type Workspace = {
   revision: number;
   report: ReportState;
   setReport: Dispatch<SetStateAction<ReportState>>;
+  demo: DemoState | null;
+  setDemo: Dispatch<SetStateAction<DemoState | null>>;
+  startDemo: () => void;
+  workBlock: string;
+  setWorkBlock: Dispatch<SetStateAction<string>>;
   lastTransfer: Schema<'TransferRequest'> | null;
   rememberTransfer: (transfer: Schema<'TransferRequest'>) => void;
   signIn: (values: Schema<'LoginRequest'>) => Promise<void>;
   signOut: () => void;
   reset: () => Promise<void>;
   call: <T>(path: string, options?: { method?: 'POST' | 'PUT'; body?: unknown }) => Promise<T>;
+};
+
+type DemoState = {
+  step: number;
+  completed: number;
+  incidentId: string | null;
+  ruleId: string | null;
+  savedVersion: number | null;
+  transfer: Schema<'TransferRequest'>;
+  beforeDecision: Schema<'EvaluateResponse'>['decision'];
+  afterDecision: Schema<'SubmitChallengeResponse'>['decision'] | null;
 };
 
 type ReportState = {
@@ -46,10 +63,26 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [sessionExpired, setSessionExpired] = useState(false);
   const [revision, setRevision] = useState(0);
   const [report, setReport] = useState<ReportState>(emptyReport);
+  const [demo, setDemo] = useState<DemoState | null>(null);
+  const [workBlock, setWorkBlock] = useState('');
   const [lastTransfer, setLastTransfer] = useState<Schema<'TransferRequest'> | null>(null);
+  const epoch = useRef(0);
   useEffect(() => {
     if (session) sessionStorage.setItem(sessionKey, JSON.stringify(session));
     else sessionStorage.removeItem(sessionKey);
+  }, [session]);
+  useEffect(() => {
+    if (!session) return;
+    const check = () => {
+      if (Date.parse(session.expires_at) <= Date.now()) {
+        epoch.current++;
+        setSession(null); setSessionExpired(true); setDemo(null); setReport(emptyReport);
+        setLastTransfer(null); setWorkBlock(''); setRevision((current) => current + 1);
+      }
+    };
+    check();
+    const timer = window.setInterval(check, 1000);
+    return () => window.clearInterval(timer);
   }, [session]);
 
   const value: Workspace = {
@@ -57,32 +90,47 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     sessionExpired,
     revision,
     report, setReport,
+    demo, setDemo, workBlock, setWorkBlock,
+    startDemo() {
+      setReport({ ...emptyReport, evidence: demoReport, proxy: true, wallet: 'W-LAN' });
+      setDemo({ step: 1, completed: 0, incidentId: null, ruleId: null, savedVersion: null,
+        transfer: { ...demoTransfer }, beforeDecision: null, afterDecision: null });
+    },
     lastTransfer,
     rememberTransfer: setLastTransfer,
     async signIn(body) {
-      setSession(await request<Session>('/v1/auth/login', { method: 'POST', body }));
+      const nextSession = await request<Session>('/v1/auth/login', { method: 'POST', body });
+      epoch.current++;
+      setSession(nextSession);
       setReport((current) => ({ ...current, consent: false }));
       setSessionExpired(false);
       setRevision((current) => current + 1);
     },
     signOut() {
+      epoch.current++;
       setSession(null);
       setSessionExpired(false);
       setLastTransfer(null);
       setReport(emptyReport);
+      setDemo(null); setWorkBlock('');
       setRevision((current) => current + 1);
     },
     async reset() {
       await value.call('/v1/demo/reset', { method: 'POST' });
+      epoch.current++;
       setLastTransfer(null);
       setReport(emptyReport);
+      setDemo(null); setWorkBlock('');
       setRevision((current) => current + 1);
     },
-    async call(path, options) {
+    async call<T>(path: string, options?: { method?: 'POST' | 'PUT'; body?: unknown }): Promise<T> {
+      const requestedEpoch = epoch.current;
       try {
-        return await request(path, { ...options, token: session?.access_token });
+        const result = await request<T>(path, { ...options, token: session?.access_token });
+        if (requestedEpoch !== epoch.current) throw new Error('Workspace hoặc phiên đã thay đổi. Vui lòng thử lại.');
+        return result;
       } catch (error) {
-        if (error instanceof ApiError && error.code === 'INVALID_TOKEN') {
+        if (requestedEpoch === epoch.current && error instanceof ApiError && error.code === 'INVALID_TOKEN') {
           value.signOut();
           setSessionExpired(true);
           throw new Error('Phiên đã hết hạn. Vui lòng đăng nhập lại.');
@@ -100,6 +148,18 @@ export function useWorkspace() {
   return workspace;
 }
 
+export function useWorkBlock(busy: boolean, dirty = false) {
+  const { setWorkBlock } = useWorkspace();
+  const reason = busy ? 'Đang gửi yêu cầu. Chờ kết quả trước khi chuyển trang hoặc bước.'
+    : dirty ? 'Có bản nháp chưa lưu. Lưu hoặc bỏ thay đổi trước khi chuyển trang hoặc bước.' : '';
+  useEffect(() => {
+    setWorkBlock(reason);
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    if (reason) window.addEventListener('beforeunload', warn);
+    return () => { setWorkBlock(''); window.removeEventListener('beforeunload', warn); };
+  }, [reason, setWorkBlock]);
+}
+
 export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warning' | 'error' | 'success' }) {
   return <div className={'notice notice--' + tone} role={tone === 'error' ? 'alert' : 'status'}>{children}</div>;
 }
@@ -112,18 +172,21 @@ export function LoginForm({ title = 'Đăng nhập sandbox' }: { title?: string 
   const { signIn } = useWorkspace();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const submitting = useRef(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (submitting.current) return;
     const fields = new FormData(event.currentTarget);
     setBusy(true);
+    submitting.current = true;
     setError('');
     try {
       await signIn({ username: String(fields.get('username')).trim(), password: String(fields.get('password')) });
     } catch (cause) {
       setError(messageOf(cause));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
