@@ -59,7 +59,7 @@ async (page) => {
   });
   await stats.getByRole('button', { name: 'Làm mới', exact: true }).click();
   await oldRequest;
-  check(await stats.getByText('Đang tải thống kê…', { exact: true }).isVisible(), 'Missing loading state');
+  await stats.getByText('Đang tải thống kê…', { exact: true }).waitFor({ state: 'visible' });
   await page.locator('.ops-sidebar button').filter({ hasText: secondRule.rule_id }).click();
   await stats.getByText('Chưa có sự kiện cho luật này.', { exact: false }).waitFor();
   releaseOld();

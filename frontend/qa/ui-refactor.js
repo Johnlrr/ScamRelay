@@ -152,9 +152,11 @@ async (page) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('link', { name: 'Tin nhắn', exact: true }).click();
+  await page.locator('.conversation-row').waitFor();
   check(await page.locator('.conversation-row').count() === 1, 'Current conversation missing');
   await screenshot('messages-with-report');
   await page.locator('.conversation-row').click();
+  await page.getByRole('button', { name: 'Tải bản tóm tắt', exact: true }).waitFor();
   check(await page.getByRole('button', { name: 'Tải bản tóm tắt', exact: true }).count() === 1, 'Conversation lost');
 
   await page.setViewportSize({ width: 1365, height: 936 });
