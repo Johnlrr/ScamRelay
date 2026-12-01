@@ -1,4 +1,10 @@
 async (page) => {
+  await page.setViewportSize({ width: 1365, height: 900 });
+  const openTools = async () => {
+    const tools = page.locator('.demo-tools');
+    await tools.waitFor();
+    if (!await tools.evaluate((node) => node.open)) await tools.locator('summary').click();
+  };
   const check = (value, message) => { if (!value) throw new Error(message); };
   const api = (path, body) => page.evaluate(async ({ path, body }) => {
     const session = JSON.parse(sessionStorage.getItem('scamrelay-demo-session'));
@@ -12,7 +18,8 @@ async (page) => {
   }, { path, body });
   const rulesBefore = await api('/v1/fraudops/rules');
   await page.reload();
-  await page.getByRole('heading', { name: 'Không gian FraudOps' }).waitFor();
+  await page.getByRole('heading', { name: 'FraudOps', exact: true }).waitFor();
+  await openTools();
   check(await page.getByRole('region', { name: 'Demo có hướng dẫn' }).count() === 0, 'Reload retained guide');
   check((await api('/v1/fraudops/rules')).length === rulesBefore.length, 'Reload reset workspace');
   const firstRule = rulesBefore[0].rule_id;
@@ -113,6 +120,7 @@ async (page) => {
   check(await page.getByRole('region', { name: 'Demo có hướng dẫn' }).count() === 0, 'Guide started after reset failure');
   await page.unroute(resetPattern);
   const start = async () => {
+    await openTools();
     await page.getByRole('button', { name: 'Bắt đầu demo có hướng dẫn', exact: true }).click();
     await page.getByRole('button', { name: 'Xác nhận đặt lại', exact: true }).click();
     await page.getByRole('textbox', { name: 'Đoạn chat hoặc mô tả' }).waitFor();

@@ -1,5 +1,13 @@
 async (page) => {
-  await page.goto('http://127.0.0.1:8000/help');
+  await page.setViewportSize({ width: 1365, height: 900 });
+  const openTools = async () => {
+    const tools = page.locator('.demo-tools');
+    await tools.waitFor();
+    if (!await tools.evaluate((node) => node.open)) await tools.locator('summary').click();
+  };
+  await page.goto('http://127.0.0.1:8011/help');
+  await page.locator('h1').waitFor();
+  if (await page.locator('.demo-tools').count()) await openTools();
   const logout = page.getByRole('button', { name: 'Đăng xuất', exact: true });
   if (await logout.count()) await logout.first().click();
   const check = (value, message) => { if (!value) throw new Error(message); };
@@ -27,6 +35,7 @@ async (page) => {
   await page.getByLabel('Mật khẩu', { exact: true }).fill('local-demo-only');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.getByRole('heading', { name: 'Chia sẻ báo cáo vừa nhận hướng dẫn' }).waitFor();
+  await openTools();
   check(requests.analyze.length === 1, 'Login submitted without consent');
   const share = page.locator('form').filter({ has: page.getByRole('button', { name: 'Gửi báo cáo vào workspace', exact: true }) });
   check(await share.getByRole('button').isDisabled(), 'Sharing did not require consent');

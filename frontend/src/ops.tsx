@@ -4,6 +4,7 @@ import { dateTime, messageOf, modeLabels, money, provenanceLabels, type Schema }
 import { PurposeChoices } from './purpose-question';
 import { RuleStatsCard } from './rule-stats';
 import { ErrorNotice, LoginForm, Notice, useWorkBlock, useWorkspace } from './workspace';
+import { incidentTitle } from './incident-title';
 
 type Rule = Schema<'RuleView'>;
 type Draft = Schema<'RelayRuleDraft'>;
@@ -26,7 +27,7 @@ export function OpsPage() {
   const { session } = useWorkspace();
   return <div className="ops-page">
     <div className="page-intro">
-      <p className="eyebrow">Tiếp sức</p><h1>Không gian FraudOps</h1>
+      <h1>FraudOps</h1>
       <p>Kiểm tra luật mới trên giao dịch sạch, chỉnh điểm khớp nhầm rồi quyết định có đưa luật vào ví.</p>
     </div>
     {session ? <OpsWorkspace /> : <LoginForm title="Đăng nhập FraudOps" />}
@@ -52,10 +53,31 @@ function OpsWorkspace() {
   const [rollbackConfirm, setRollbackConfirm] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [statsRevision, setStatsRevision] = useState(0);
+  const [currentSection, setCurrentSection] = useState('rule-draft');
+  const sectionNav = useRef<HTMLElement>(null);
   const locking = useRef(false);
   const pendingPhrase = Object.values(phraseEntries).some((value) => value.trim());
   const unsaved = dirty || pendingPhrase;
   useWorkBlock(Boolean(busy), unsaved);
+
+  useEffect(() => {
+    const nav = sectionNav.current;
+    if (!nav) return;
+    const detail = nav.parentElement;
+    const updateSection = () => {
+      const edge = nav.getBoundingClientRect().bottom + 24;
+      const sections = ['rule-draft', 'rule-test', 'rule-approve'].filter((id) => document.getElementById(id));
+      setCurrentSection(sections.filter((id) => document.getElementById(id)!.getBoundingClientRect().top <= edge).at(-1) ?? sections[0]);
+    };
+    const resize = new ResizeObserver(() => {
+      detail?.style.setProperty('--ops-nav-offset', nav.getBoundingClientRect().height + 24 + 'px');
+      updateSection();
+    });
+    resize.observe(nav);
+    window.addEventListener('scroll', updateSection, { passive: true });
+    updateSection();
+    return () => { resize.disconnect(); window.removeEventListener('scroll', updateSection); };
+  }, [rule?.rule_id, rule?.stage]);
 
   async function refresh() {
     const [queue, list] = await Promise.all([
@@ -216,7 +238,7 @@ function OpsWorkspace() {
         <ul className="clean-list selectable-list">{incidents.map((item) => <li key={item.incident_id}>
           <button type="button" className="list-item" disabled={Boolean(busy) || unsaved || Boolean(demo && item.incident_id !== demo.incidentId)} aria-pressed={incident?.incident_id === item.incident_id}
             onClick={() => void inspectIncident(item.incident_id)}>
-            <strong>{item.tactic_summary_vi}</strong><small>{dateTime(item.submitted_at)}</small>
+            <strong>{incidentTitle(item.tactic_summary_vi)}</strong><small>{dateTime(item.submitted_at)}</small>{item.degraded && <small>Phân tích dự phòng</small>}
           </button>
         </li>)}</ul>}
       <hr />
@@ -236,7 +258,7 @@ function OpsWorkspace() {
       {!incident && <section className="panel stack"><h2>Chọn hồ sơ để xem chi tiết</h2><p className="muted">Mở một báo cáo đã đồng ý chia sẻ để kiểm tra trước khi tạo luật.</p></section>}
       {incident && <section className="panel stack ops-section">
         <div className="section-title"><h2>Chi tiết sự cố</h2><span className="tag">{incident.incident_id}</span></div>
-        <p>{incident.tactic_summary_vi}</p>
+        <p>{incidentTitle(incident.tactic_summary_vi)}</p>
         <div className="incident-stats">
           <Stat label="Đã mất" value={incident.money_lost_vnd == null ? 'Chưa rõ' : money(incident.money_lost_vnd)} />
           <Stat label="Đang bị yêu cầu" value={incident.money_requested_vnd == null ? 'Chưa rõ' : money(incident.money_requested_vnd)} />
@@ -244,13 +266,14 @@ function OpsWorkspace() {
         </div>
         <p className="muted">{modeLabels[incident.mode]} · {dateTime(incident.submitted_at)}{incident.is_proxy ? ' · Người thân gửi' : ''}</p>
         {incident.degraded && <Notice tone="warning">Phân tích sự cố dùng chế độ dự phòng.</Notice>}
-        {incident.analysis.facts.length > 0 && <ul className="clean-list fact-list">{incident.analysis.facts.map((fact, index) => <li key={index}><span>{fact.text}</span><small>{provenanceLabels[fact.provenance]}</small></li>)}</ul>}
+        {incident.analysis.facts.length > 0 && <details className="incident-facts"><summary>Tình tiết và nguồn thông tin ({incident.analysis.facts.length})</summary><ul className="clean-list fact-list">{incident.analysis.facts.map((fact, index) => <li key={index}><span>{fact.text}</span><small>{provenanceLabels[fact.provenance]}</small></li>)}</ul></details>}
         {(!rule || rule.stage === 'DRAFT_INVALID') && <button type="button" className="button primary self-start" disabled={Boolean(busy) || unsaved} onClick={compile}>
           {rule ? 'Biên dịch lại' : 'Biên dịch luật'}
         </button>}
       </section>}
       {rule && <>
-        <section className="panel stack ops-section">
+        <nav ref={sectionNav} className="section-nav" aria-label="Các bước xử lý luật"><a href="#rule-draft" aria-current={currentSection === 'rule-draft' ? 'location' : undefined}>Soạn luật</a><a href="#rule-test" aria-current={currentSection === 'rule-test' ? 'location' : undefined}>Kiểm thử</a>{['SHADOW_LOG', 'ASK_ONLY'].includes(rule.stage) && <a href="#rule-approve" aria-current={currentSection === 'rule-approve' ? 'location' : undefined}>Duyệt</a>}</nav>
+        <section id="rule-draft" className="panel stack ops-section">
           <div className="section-title"><h2>Luật phòng vệ</h2><span className="tag">v{rule.version} · {stageLabels[rule.stage]}</span></div>
           <p className="muted">Nguồn: {rule.source === 'LLM' ? 'LLM' : rule.source === 'CACHED_FALLBACK' ? 'Kết quả đã lưu' : 'Luật dựng sẵn'}</p>
           {rule.degraded && <Notice tone="warning">Đang dùng chế độ dự phòng cho một phần xử lý luật.</Notice>}
@@ -287,20 +310,20 @@ function OpsWorkspace() {
               <li key={index}>{hint.field} · {hint.op} · {String(hint.value_int ?? hint.value_bool ?? hint.value_str_list ?? '')}</li>)}</ul> : <p>Không có tín hiệu bổ sung.</p>}
           </details>}
         </section>
-        <section className="panel stack ops-section">
+        <section id="rule-test" className="panel stack ops-section">
           <div className="section-title"><h2>Kiểm thử hồi quy</h2>{rule.stage === 'SHADOW_LOG' &&
             <button type="button" className="button secondary" disabled={unsaved || Boolean(busy)} onClick={() => void run('Đang chạy kiểm thử hồi quy…', () => testRule(rule))}>Chạy kiểm thử</button>}
           </div>
           {regression ? <>
-            <div className="incident-stats">
-              <Stat label="Giao dịch sạch khớp nhầm" value={regression.benign_flagged + '/' + regression.benign_checked} />
-              <Stat label="Biến thể khớp luật" value={regression.variants_triggered + '/' + regression.variants_checked} />
+            <div className="regression-results">
+              <div className={regression.benign_flagged ? 'metric metric--warning' : 'metric metric--success'}><span>Giao dịch sạch khớp nhầm</span><strong>{regression.benign_flagged}/{regression.benign_checked}</strong><p>{regression.benign_flagged ? 'Cần xem xét các trường hợp khớp nhầm.' : 'Không ghi nhận khớp nhầm trong tập đã kiểm thử.'}</p></div>
+              <div className="metric"><span>Biến thể khớp luật</span><strong>{regression.variants_triggered}/{regression.variants_checked}</strong><p>Phạm vi bắt được biến thể; không thay thế điều kiện duyệt.</p></div>
             </div>
             {regression.degraded && <Notice tone="warning">Một phần kiểm thử dùng so khớp dự phòng.</Notice>}
           </> : <p className="muted">Chưa có kết quả cho phiên bản hiện tại.</p>}
-          {(rule.stage === 'SHADOW_LOG' || rule.stage === 'ASK_ONLY') && <form className="stack approve-form" onSubmit={approve}>
+          {(rule.stage === 'SHADOW_LOG' || rule.stage === 'ASK_ONLY') && <form id="rule-approve" className="stack approve-form" onSubmit={approve}>
             <fieldset className="stack approval-stages" disabled={Boolean(busy)}>
-              <legend>Giai đoạn duyệt</legend>
+              <legend>Duyệt luật · Giai đoạn áp dụng</legend>
               <label className="check option"><input type="radio" name="approval-stage" checked={approvalStage === 'ASK_ONLY'}
                 onChange={() => setApprovalStage('ASK_ONLY')} disabled={!askOnlyAllowed} />Hỏi mục đích</label>
               <label className="check option"><input type="radio" name="approval-stage" checked={approvalStage === 'ENFORCE_HOLD'}
@@ -333,7 +356,7 @@ function OpsWorkspace() {
           {rollbackConfirm ? <div className="stack"><p>Thu hồi sẽ ngừng áp dụng luật này cho giao dịch mới.</p><div className="actions">
             <button type="button" className="button danger" disabled={Boolean(busy)} onClick={rollback}>Xác nhận thu hồi</button>
             <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => setRollbackConfirm(false)}>Hủy</button>
-          </div></div> : <button type="button" className="button secondary self-start" disabled={Boolean(busy) || unsaved} onClick={() => setRollbackConfirm(true)}>Thu hồi luật</button>}
+          </div></div> : <button type="button" className="button destructive self-start" disabled={Boolean(busy) || unsaved} onClick={() => setRollbackConfirm(true)}>Thu hồi luật</button>}
         </section>}
       </>}
     </div>
@@ -388,7 +411,7 @@ function DraftPhrases({ draft, flags, examples, disabled, onChange, entries, onE
         value={entries.exclusions ?? ''} onValueChange={(value) => onEntryChange('exclusions', value)}
         disabled={disabled} onChange={updateExclusions} />
       {examples.length > 0 && <div className="example-list">
-        <h3>Ví dụ giao dịch sạch khớp nhầm</h3>
+        <h3 id="flagged-examples">Ví dụ giao dịch sạch khớp nhầm</h3>
         <ul className="clean-list">{examples.map((example, index) => <li key={index}><strong>{example.transfer_note}</strong>
           <small>{money(example.amount_vnd)}{example.top_anchor ? ' · Câu mẫu: ' + example.top_anchor : ''}</small></li>)}</ul>
       </div>}
@@ -421,7 +444,7 @@ function PhraseList({ title, phrases, limit, maxLength, flags, disabled, onChang
     {phrases.length > 0 && <ul className="clean-list">{phrases.map((item, index) => {
       const count = flags?.[anchorKey(item)] ?? 0;
       return <li key={index} className={count ? 'phrase-flagged' : undefined}>
-        <span>{item}{count > 0 && <small> · {count} khớp nhầm</small>}</span>
+        <span>{item}{count > 0 && <a className="flag-link" href="#flagged-examples">{count} khớp nhầm · Xem ví dụ</a>}</span>
         <button type="button" className="text-button" aria-label={'Xóa ' + item} disabled={disabled}
           onClick={() => onChange(phrases.filter((_, position) => position !== index))}>Xóa</button>
       </li>;

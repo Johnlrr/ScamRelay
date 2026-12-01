@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider, Link, NavLink, Route, Routes, useBlocker, useLocation, useNavigate } from 'react-router-dom';
 import { messageOf, money } from './api';
@@ -8,47 +8,47 @@ import { HelpPage } from './help';
 import { OpsPage } from './ops';
 import { WalletPage } from './wallet';
 import { ErrorNotice, Notice, useWorkspace, WorkspaceProvider } from './workspace';
+import { Icon } from './icon';
 import './style.css';
 
 const flows = [
-  { path: '/help?view=messages', name: 'Khoanh vùng', actor: 'Cô Lan và Tuấn', icon: 'message', text: 'Gửi đoạn chat và nhận hướng dẫn bảo vệ ví.' },
-  { path: '/ops', name: 'Tiếp sức', actor: 'Chuyên viên Mai', icon: 'review', text: 'Kiểm thử, sửa cụm loại trừ và duyệt luật.' },
-  { path: '/wallet', name: 'Chặn đúng', actor: 'Chú Hùng', icon: 'wallet', text: 'Xem câu hỏi xuất hiện trước khi chuyển tiền.' },
+  { path: '/help?view=messages', name: 'Khoanh vùng', actor: 'Cô Lan và Tuấn', icon: 'message' as const, text: 'Gửi tin nhắn để kiểm tra.' },
+  { path: '/ops', name: 'Tiếp sức', actor: 'Chuyên viên Mai', icon: 'review' as const, text: 'Xử lý sự cố và kiểm thử luật.' },
+  { path: '/wallet', name: 'Chặn đứng', actor: 'Chú Hùng', icon: 'wallet' as const, text: 'Kiểm tra trước chuyển tiền.' },
 ];
 
-function Home() {
+function Home({ tools }: { tools: ReactNode }) {
+  const [demoOpen, setDemoOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   return <div className="home-layout">
     <section className="phone-frame home-wallet" aria-labelledby="wallet-home-title">
       <div className="wallet-home-heading">
-        <div><p className="eyebrow">Ví mô phỏng</p><h1 id="wallet-home-title">VietWallet</h1></div>
-        <Link className="message-entry" to="/help?view=messages"><span className="message-mark" aria-hidden="true" />Tin nhắn</Link>
+        <div><p className="eyebrow">Trải nghiệm trong ví · Mô phỏng</p><h1 id="wallet-home-title">VietWallet</h1></div>
       </div>
       <div className="phone-body stack">
         <section className="wallet-feature stack" aria-labelledby="wallet-feature-title">
           <div className="assistant-identity">
-            <span className="assistant-avatar" aria-hidden="true"><span className="message-mark" /></span>
+            <span className="assistant-avatar" aria-hidden="true"><Icon name="message" /></span>
             <div><h2 id="wallet-feature-title">Kiểm tra tin nhắn đáng ngờ</h2><p>Dán đoạn chat để nhận hướng dẫn trước khi chuyển tiền.</p></div>
           </div>
-          <Link className="button primary" to="/help?view=assistant">Mở Trợ lí</Link>
+          <Link className="button primary" to="/help">Kiểm tra tin nhắn</Link>
         </section>
         <Link className="flow-link wallet-shortcut" to="/wallet">
-          <span className="flow-icon flow-icon--wallet" aria-hidden="true" />Chuyển tiền
+          <Icon name="wallet" />Chuyển tiền
         </Link>
       </div>
     </section>
-    <section className="home-demo stack" aria-label="Hướng dẫn demo">
+    <details className="home-demo" open={demoOpen} onToggle={(event) => setDemoOpen(event.currentTarget.open)}>
+      <summary>Kịch bản demo</summary><div className="stack demo-content">
+      <p className="muted">Điều khiển lượt trình diễn với dữ liệu tổng hợp.</p>{tools}
       <ul className="flow-links clean-list" aria-label="Ba luồng demo">
         {flows.map((flow) => <li key={flow.path}>
           <Link className="flow-link" to={flow.path}>
-            <span className={'flow-icon flow-icon--' + flow.icon} aria-hidden="true">
-              {flow.icon === 'message' && <span className="message-mark" />}
-            </span>
+            <Icon name={flow.icon} />
             <div className="flow-content"><h2>{flow.name}</h2><span className="flow-actor">{flow.actor}</span><p>{flow.text}</p></div>
           </Link>
         </li>)}
       </ul>
-      <section className="judge-guide panel stack" aria-labelledby="judge-title">
-        <h2 id="judge-title">Thử demo trong 5 bước</h2>
+      <details className="judge-guide"><summary>Thử demo trong 5 bước</summary><div className="stack">
         <ol>
           <li>Đăng nhập bằng tài khoản giám khảo tại <Link to="/wallet">Ví sandbox</Link>.</li>
           <li>Mở <Link to="/help?view=messages">Tin nhắn</Link>, chọn Trợ lí, gửi báo cáo của cô Lan và bật đồng ý chia sẻ.</li>
@@ -63,9 +63,9 @@ function Home() {
           <p>Nội dung: <code>{demoTransfer.transfer_note}</code></p>
           <p className="muted">Dùng đúng giao dịch này trước và sau khi duyệt luật. Đây là dữ liệu tổng hợp.</p>
         </div>
-        <a href="/docs">Tài liệu API</a>
-      </section>
-    </section>
+      </div></details>
+      <a className="support-link" href="/docs">Tài liệu API</a>
+    </div></details>
   </div>;
 }
 
@@ -121,29 +121,29 @@ function App() {
     <button type="button" className="text-button" onClick={() => { signOut(); setConfirm(false); setNotice(''); setError(''); }} disabled={resetting || Boolean(workBlock)}>Đăng xuất</button>
   </div>;
 
+  const startControl = session && !confirm && !demo && <div className="demo-start"><button type="button" className="button secondary" disabled={Boolean(workBlock)}
+        onClick={() => { setStartAfterReset(true); setConfirm(true); }}>Bắt đầu demo có hướng dẫn</button></div>;
+
   return <>
     <a className="skip-link" href="#main">Bỏ qua điều hướng</a>
     <header className={walletView ? 'site-header desktop-chrome' : 'site-header'}>
       <div className="site-header__inner">
         <Link className="wordmark" to="/"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>ScamRelay</Link>
         <Link className="message-entry" to="/help?view=messages" aria-current={location.pathname === '/help' ? 'page' : undefined}>
-          <span className="message-mark" aria-hidden="true" />Tin nhắn
+          <Icon name="message" />Tin nhắn
         </Link>
         <nav aria-label="Điều hướng chính">
           <NavLink to="/ops">FraudOps</NavLink>
           <NavLink to="/wallet">Ví sandbox</NavLink>
         </nav>
-        {workspaceActions}
       </div>
     </header>
     <main id="main" ref={main} className={walletView ? 'site-main site-main--app' : 'site-main'} tabIndex={-1}>
-      {home && session && <div className="mobile-workspace">{workspaceActions}</div>}
       {sessionExpired && <div className="site-notice"><Notice tone="error">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại vào workspace demo.</Notice></div>}
       {error && <div className="site-notice"><ErrorNotice error={error} /></div>}
       {navigationError && <div className="site-notice"><Notice tone="warning">{navigationError}</Notice></div>}
       {notice && <div className="site-notice"><Notice tone="success">{notice}</Notice></div>}
-      {session && !confirm && !demo && <div className="demo-start"><button type="button" className="button secondary" disabled={Boolean(workBlock)}
-        onClick={() => { setStartAfterReset(true); setConfirm(true); }}>Bắt đầu demo có hướng dẫn</button></div>}
+      {!home && session && <details className="demo-tools"><summary>Công cụ demo</summary><div className="stack">{workspaceActions}{startControl}</div></details>}
       {session && confirm && <div className="panel stack reset-panel">
         {startAfterReset && <h2>Bắt đầu lượt demo mới</h2>}
         <p>Đặt lại demo sẽ xóa các báo cáo, luật và giao dịch của workspace này.</p>
@@ -154,7 +154,7 @@ function App() {
       </div>}
       <DemoGuide />
       <Routes key={revision}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Home tools={<>{workspaceActions}{startControl}{!session && <Link className="support-link" to="/wallet">Đăng nhập demo</Link>}</>} />} />
         <Route path="/help" element={<HelpPage />} />
         <Route path="/ops" element={<OpsPage />} />
         <Route path="/wallet" element={<WalletPage />} />
@@ -162,9 +162,9 @@ function App() {
       </Routes>
     </main>
     {walletView && <nav className="wallet-tabs" aria-label="Điều hướng ví">
-      <Link to="/" aria-current={home ? 'page' : undefined}><span className="wallet-tab-icon wallet-tab-icon--home" aria-hidden="true" />Trang chủ</Link>
-      <Link to="/help?view=messages" aria-current={pathname === '/help' ? 'page' : undefined}><span className="message-mark" aria-hidden="true" />Tin nhắn</Link>
-      <Link to="/wallet" aria-current={pathname === '/wallet' ? 'page' : undefined}><span className="wallet-tab-icon wallet-tab-icon--transfer" aria-hidden="true" />Chuyển tiền</Link>
+      <Link to="/" aria-current={home ? 'page' : undefined}><Icon name="home" />Trang chủ</Link>
+      <Link to="/help?view=messages" aria-current={pathname === '/help' ? 'page' : undefined}><Icon name="message" />Tin nhắn</Link>
+      <Link to="/wallet" aria-current={pathname === '/wallet' ? 'page' : undefined}><Icon name="wallet" />Chuyển tiền</Link>
     </nav>}
     <footer className={walletView ? 'site-footer desktop-chrome' : 'site-footer'}><span>ScamRelay · VietWallet Sandbox</span><span>Mô phỏng với dữ liệu tổng hợp.</span><a href="/docs">Tài liệu API</a></footer>
   </>;

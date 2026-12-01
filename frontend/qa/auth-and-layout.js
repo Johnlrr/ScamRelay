@@ -1,6 +1,14 @@
 async (page) => {
+  await page.setViewportSize({ width: 1365, height: 900 });
+  const openTools = async () => {
+    const tools = page.locator('.demo-tools');
+    await tools.waitFor();
+    if (!await tools.evaluate((node) => node.open)) await tools.locator('summary').click();
+  };
   const check = (value, message) => { if (!value) throw new Error(message); };
-  await page.goto('http://127.0.0.1:8000/help');
+  await page.goto('http://127.0.0.1:8011/help');
+  await page.locator('h1').waitFor();
+  if (await page.locator('.demo-tools').count()) await openTools();
   const logout = page.getByRole('button', { name: 'Đăng xuất', exact: true });
   if (await logout.count()) await logout.first().click();
   const text = 'Có người tự xưng cán bộ thuế yêu cầu đóng 1,8 triệu phí xác minh hộ kinh doanh.';
@@ -11,6 +19,7 @@ async (page) => {
     await page.getByRole('textbox', { name: 'Tên đăng nhập' }).fill('judge_01');
     await page.getByLabel('Mật khẩu', { exact: true }).fill('local-demo-only');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await openTools();
     await page.getByRole('button', { name: 'Bắt đầu demo có hướng dẫn', exact: true }).waitFor();
   };
   let analyzes = 0;
@@ -23,7 +32,7 @@ async (page) => {
   await page.getByRole('link', { name: 'FraudOps', exact: true }).click();
   await page.getByRole('link', { name: 'Tin nhắn', exact: true }).click();
   await page.getByRole('link', { name: 'Trợ lí', exact: true }).click();
-  await page.getByRole('link', { name: 'Mở lại cuộc trò chuyện', exact: true }).click();
+  await page.locator('.conversation-row').click();
   check(await page.getByRole('textbox', { name: 'Đoạn chat hoặc mô tả' }).inputValue() === text, 'Changing pages lost draft');
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
 
@@ -62,7 +71,7 @@ async (page) => {
   for (const width of [320, 390, 768, 1365]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ['/', '/help', '/wallet', '/ops']) {
-      await page.goto('http://127.0.0.1:8000' + path);
+      await page.goto('http://127.0.0.1:8011' + path);
       await page.locator('h1').first().waitFor();
       if (path === '/wallet') await page.locator('.balance-card strong').waitFor();
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + path + ' / ' + width);

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, dateTime, decisionLabels, messageOf, money, type Schema } from './api';
 import { PurposeChoices } from './purpose-question';
+import { Icon } from './icon';
 import { ContactLinks, ErrorNotice, LoginForm, Notice, useWorkBlock, useWorkspace } from './workspace';
 
 type Transfer = Schema<'TransferRequest'>;
@@ -231,14 +232,15 @@ function Wallet() {
             window.requestAnimationFrame(() => (statusRef.current ?? resumeButton.current ?? formButton.current)?.focus());
           }}>
           <div className="section-title"><p className="eyebrow">Xác nhận mục đích</p><Dialog.Close type="button" className="text-button" disabled={busy}>Đóng</Dialog.Close></div>
-          <Dialog.Title>{challenge.question_vi}</Dialog.Title>
-          <form onSubmit={answer} className="stack">
-            <PurposeChoices question={challenge} description={(notice) => <Dialog.Description className="dialog-notice">{notice}</Dialog.Description>}
+          <form onSubmit={answer} className="challenge-form"><div className="challenge-scroll stack">
+            <Dialog.Title>{challenge.question_vi}</Dialog.Title>
+            <PurposeChoices question={challenge} description={(notice) => <Dialog.Description className="dialog-notice"><Icon name="warning" />{notice}</Dialog.Description>}
               selection={{ value: option, onChange: setOption, disabled: busy || expired, firstOption }} />
             <ErrorNotice error={challengeError} />
-            <small className="muted">{expired ? 'Câu hỏi đã hết hạn.' : 'Có hiệu lực đến ' + dateTime(challenge.expires_at)}</small>
-            <button className="button primary" disabled={!option || busy || expired}>{busy ? 'Đang xác nhận…' : 'Xác nhận mục đích'}</button>
-          </form>
+            </div><div className="challenge-footer stack"><p id="challenge-submit-description" className="muted">Xác nhận sẽ gửi lựa chọn để hệ thống quyết định. Nếu được phép, tiền sẽ được chuyển ngay trong bước này.</p>
+            <small className="muted">{expired ? 'Câu hỏi đã hết hạn.' : 'Phiên xác nhận hết hạn lúc ' + dateTime(challenge.expires_at)}</small>
+            <button className="button primary" aria-describedby="challenge-submit-description" disabled={!option || busy || expired}>{busy ? 'Đang xác nhận…' : 'Xác nhận mục đích'}</button>
+          </div></form>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>}

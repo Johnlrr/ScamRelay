@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { messageOf, modeLabels, money, provenanceLabels, type Schema } from './api';
 import { contactHref, emptyReport, ErrorNotice, LoginForm, Notice, useWorkBlock, useWorkspace } from './workspace';
+import { incidentTitle, unclassifiedIncidentTitle } from './incident-title';
 
 const demoWallets = [
   { id: 'W-LAN', label: 'Ví cô Lan' },
@@ -127,23 +128,18 @@ export function HelpPage() {
       <Link to="/help?view=assistant" aria-current={assistantTab ? 'page' : undefined}>Trợ lí</Link>
     </nav>
     <div className="phone-body stack">
-      {assistantTab || result ? <div className="assistant-card panel stack">
-        <div className="assistant-identity"><span className="assistant-avatar" aria-hidden="true"><span className="message-mark" /></span><div>
-          <h2>Trợ lí ScamRelay</h2><p className="muted">Phân tích tin nhắn đáng ngờ và hướng dẫn bước tiếp theo.</p>
-        </div></div>
-        <button type="button" className="button primary" onClick={restart} disabled={busy}>Trò chuyện mới</button>
-        {(result || evidence || busy) && <Link className="text-button" to="/help">Mở lại cuộc trò chuyện</Link>}
-      </div> : <Link className="flow-link inbox-shortcut" to="/help?view=assistant">
-        <span className="assistant-avatar" aria-hidden="true"><span className="message-mark" /></span>
-        <div><h2>Trợ lí ScamRelay</h2><p className="muted">Kiểm tra tin nhắn đáng ngờ</p></div>
-      </Link>}
+      <div className="inbox-assistant"><h2>Trợ lí ScamRelay</h2><p className="muted">Kiểm tra tin nhắn đáng ngờ</p></div>
+      {result || evidence ? <ul className="clean-list conversation-list"><li>
+        <Link className="conversation-row" to="/help"><strong>{result ? incidentTitle(result.analysis.tactic_summary_vi) : 'Bản nháp'}</strong><p>{messages.at(-1) || evidence}</p>{result?.degraded && <small className="muted">Phân tích dùng chế độ dự phòng</small>}<span className="support-link">Mở lại cuộc trò chuyện</span></Link>
+      </li></ul> : <div className="empty-state stack"><h2>Chưa có cuộc trò chuyện</h2><p className="muted">Dán tin nhắn đáng ngờ để nhận hướng dẫn bước tiếp theo.</p></div>}
+      <button type="button" className="button primary" onClick={restart} disabled={busy}>{result || evidence ? 'Trò chuyện mới' : 'Kiểm tra tin nhắn'}</button>
     </div>
   </section>;
 
   return <section className="phone-frame conversation">
     <div className="app-page-heading">
       <Link className="app-back" to="/help?view=assistant" aria-label="Về mục Trợ lí trong Tin nhắn" />
-      <div><p className="eyebrow">Khoanh vùng</p><h1 ref={pageHeading} tabIndex={-1}>Trợ lí ScamRelay</h1></div>
+      <div><p className="eyebrow">Kiểm tra tin nhắn</p><h1 ref={pageHeading} tabIndex={-1}>Trợ lí ScamRelay</h1></div>
     </div>
     <div className="phone-body stack">
       {!session && <div className="stack">
@@ -171,14 +167,11 @@ export function HelpPage() {
       </>}
       {busy && <div className="panel stack loading" role="status"><p>Đang đọc đoạn chat… (tối đa 30 giây)</p><div /><div /></div>}
       {result && <>
-        <div className="chat-message"><strong>Bạn đã gửi</strong><p>{messages.at(-1)}</p></div>
-        {result.degraded && <Notice tone="warning">Đang dùng chế độ dự phòng. Hướng dẫn dựa trên dấu hiệu nhận diện sẵn có.</Notice>}
+        <details className="submitted-evidence"><summary>Nội dung vừa gửi</summary><p>{messages.at(-1)}</p></details>
         <section className="panel stack help-result" data-mode={result.mode} aria-labelledby="help-result">
-          <p className="eyebrow">Kết quả phân tích</p>
           <h2 id="help-result" ref={resultHeading} tabIndex={-1}>{modeLabels[result.mode]}</h2>
-          <p>{result.policy_summary_vi}</p>
-          {result.protective_hold && <Notice tone="warning">Đã áp dụng bảo vệ cho {result.protective_hold.wallet_label}.</Notice>}
-          <h3>Việc nên làm ngay</h3>
+          {result.degraded && <Notice tone="warning">Phân tích tự động tạm gián đoạn. Đang dùng hướng dẫn dự phòng.</Notice>}
+          <div className="stack next-actions"><h3>Việc nên làm ngay</h3><p className="muted">Khuyến nghị cần bạn chủ động thực hiện.</p>
           <ol className="action-list">{result.actions.map((action) => {
             const href = action.verified ? contactHref(action) : null;
             return <li key={action.id}>
@@ -186,12 +179,16 @@ export function HelpPage() {
               {action.detail_vi && <p>{action.detail_vi}</p>}
               {href && <a className="button secondary" href={href} rel="noreferrer">{action.contact_type === 'tel' ? 'Gọi kênh chính thức' : 'Mở kênh chính thức'}</a>}
             </li>;
-          })}</ol>
-          <button type="button" className="button secondary" onClick={() => exportReport(result)}>Kể 1 lần, dùng mọi nơi · Tải .md</button>
+          })}</ol></div>
+          {result.protective_hold && <div className="applied-measure stack"><h3>Biện pháp đã ghi nhận</h3><Notice tone="warning">
+            Tại lần kiểm tra này: đã áp dụng {result.protective_hold.mode === 'COMPROMISE' ? 'khóa giao dịch đi' : 'chính sách tạm giữ bảo vệ'} cho {result.protective_hold.wallet_label}.
+          </Notice><p className="muted">Thông tin tại lần phản hồi; ví được kiểm tra lại khi chuyển tiền.</p></div>}
+          {incidentTitle(result.analysis.tactic_summary_vi) !== unclassifiedIncidentTitle && <details className="analysis-detail"><summary>Chi tiết nhận định</summary><p>{result.analysis.tactic_summary_vi}</p></details>}
+          <button type="button" className="button secondary" onClick={() => exportReport(result)}>Tải bản tóm tắt</button>
         </section>
         {session && (!sameWorkspace || !result.consent_handoff) && <form onSubmit={(event) => void analyze(event, true)} className="panel stack">
           <h2>Chia sẻ báo cáo vừa nhận hướng dẫn</h2>
-          <p>Gửi lại nội dung đã nhập vào workspace đang đăng nhập. Chọn đồng ý rồi bấm gửi để chuyển hồ sơ cho FraudOps.</p>
+          <p>Chia sẻ nội dung đã nhập vào workspace đang đăng nhập. Cần đồng ý trước khi gửi.</p>
           <label>Yêu cầu tạm giữ bảo vệ ví<select value={wallet} onChange={(event) => update({ wallet: event.target.value })} disabled={busy}>
             <option value="">Chỉ chia sẻ báo cáo</option>
             {demoWallets.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
@@ -202,7 +199,7 @@ export function HelpPage() {
           <button className="button primary" disabled={!consent || busy}>{busy ? 'Đang chia sẻ…' : 'Gửi báo cáo vào workspace'}</button>
         </form>}
         <form onSubmit={analyze} className="panel stack chat-composer">
-          <h2>Thêm tình tiết</h2>
+          <h2>Thêm thông tin</h2>
           <label>Thông tin mới<textarea name="followup" autoComplete="off" value={followup} onChange={(event) => update({ followup: event.target.value })} required rows={3}
             maxLength={6000} disabled={busy} /></label>
           {result.consent_handoff && sameWorkspace
