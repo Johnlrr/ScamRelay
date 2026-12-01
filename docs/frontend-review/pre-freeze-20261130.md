@@ -26,22 +26,18 @@ Ngày kiểm tra 30/11/2026, trên nhánh `quynh`. Chạy local với dữ liệ
 
 Các kết quả trên là kiểm tra local. Cần thử lại trên bản public sau khi nhóm đưa thay đổi vào bản deploy.
 
-## Kênh hỗ trợ chờ Quỳnh kiểm chứng
+## Kênh hỗ trợ — cập nhật 01/12/2026
 
-AGENTS.md §5.2 và SPEC §6.2 yêu cầu nguồn chính thức và ngày kiểm chứng do người xác nhận trước khi điền số hoặc URL vào registry. Bảng dưới ghi nguồn để Quỳnh đối chiếu, mỗi mục cần chốt riêng.
+AGENTS.md §5.2 và SPEC §6.2 yêu cầu nguồn chính thức và ngày kiểm chứng do người xác nhận trước khi điền số hoặc URL vào registry. Ngày 01/12/2026, Quỳnh chốt danh mục liên hệ chỉ gồm tổng đài MoMo và trang báo cáo lừa đảo cho MoMo. Hai mục này đã được cập nhật trong `backend/data/action_registry.json`. Hai mục liên hệ ngân hàng và thuế đã được bỏ khỏi registry; không còn việc chờ xác nhận hai mục này. Hướng dẫn an toàn trong các thẻ hành động vẫn do backend chọn theo tình huống.
 
-| ID | Việc cần chốt |
+| ID | Trạng thái |
 |---|---|
-| `CALL_WALLET_HOTLINE_LOCK` | Xác định nhà cung cấp ví thật cần hướng dẫn liên hệ. VietWallet trong demo là ví giả lập. Lấy tổng đài từ ứng dụng hoặc trang hỗ trợ của nhà cung cấp đã chọn. |
-| `CALL_BANK_HOTLINE` | Xác định ngân hàng được liên kết trong ngữ cảnh hỗ trợ rồi đối chiếu tổng đài trên kênh chính thức của ngân hàng đó. |
-| `VERIFY_TAX_OFFICIAL` | Đối chiếu cổng dịch vụ công thuế được nêu trong khuyến cáo chính thức bên dưới rồi ghi ngày kiểm chứng thực tế. |
-| `REPORT_SCAM_PORTAL` | Kiểm tra cổng cảnh báo có truy cập và tiếp nhận phản ánh được. Lần tra cứu này công cụ không mở được cổng `canhbao.khonggianmang.vn`. |
+| `CALL_WALLET_HOTLINE_LOCK` | Đã chốt: MoMo, 1900 54 54 41; bấm phím 1 để báo khóa khẩn cấp, cước 1.000đ/phút. [Nguồn chính thức](https://www.momo.vn/hoi-dap/cac-buoc-tam-khoa-tai-khoan-tu-dong-qua-tong-dai). |
+| `REPORT_SCAM_PORTAL` | Đã chốt: [Báo cáo lừa đảo cho MoMo](https://www.momo.vn/an-toan-bao-mat/bao-cao-lua-dao), để MoMo kiểm tra và cảnh báo cộng đồng. Giữ nguyên ID để tương thích với API. |
 
-Báo điện tử Chính phủ đăng khuyến cáo của Thuế thành phố Hà Nội ngày 19/08/2026, liệt kê cổng dịch vụ công thuế và các kênh tra cứu thông báo chính thống. Đây là nguồn để đối chiếu mục xác minh thuế. [Khuyến cáo của cơ quan thuế](https://xaydungchinhsach.chinhphu.vn/khuyen-cao-nguoi-nop-thue-luu-y-cac-dau-hieu-nhan-biet-website-va-thong-tin-gia-mao-co-quan-thue-de-lua-dao-119260819153610739.htm)
+Cổng `canhbao.khonggianmang.vn` không truy cập được khi Quỳnh kiểm tra, nên kênh báo cáo đã chuyển sang MoMo. Linh cần nạp bản registry mới khi deploy hoặc khởi động lại backend vì registry được cache trong tiến trình.
 
-Bảo hiểm tiền gửi Việt Nam hướng dẫn khách hàng liên hệ ngân hàng khi nghi bị lừa đảo. Số cụ thể cần được xác nhận theo ngân hàng mà người dùng sử dụng. [Hướng dẫn liên hệ ngân hàng](https://div.gov.vn/canh-giac-voi-cac-chieu-lua-dao-chiem-doat-tien-trong-tai-khoan-ngan-hang)
-
-Tài liệu cẩm nang an toàn trực tuyến của Cục An toàn thông tin có nêu cổng cảnh báo. Cần kiểm tra khả năng tiếp nhận hiện tại trước khi bật nút trong sản phẩm. [Cẩm nang an toàn trực tuyến](https://mic.mediacdn.vn/639352410187198464/2024/2/22/cam-nang-an-toan-truc-tuyen-17085733585271416842326.pdf)
+Kiểm tra local sau cập nhật 01/12: `npm run build` qua; hai test `test_golden_demo_flow` và `test_no_external_locked_status` qua (có bốn cảnh báo độ dài khóa JWT trong fixture). Kiểm tra dữ liệu xác nhận registry chỉ có hai mục MoMo đã kiểm chứng; kiểm tra render `ContactLinks` xác nhận có đúng hai link MoMo và không hiện mục thuế chưa có liên hệ. Hướng dẫn thử bản public nằm trong [README frontend](README.md#thử-bản-public).
 
 ## Held-out và lịch tiếp theo
 
