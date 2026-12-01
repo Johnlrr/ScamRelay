@@ -1,6 +1,7 @@
 # Một image: build frontend (nếu có) → python runtime phục vụ API + SPA tĩnh (SPEC §14.3, D1)
 
-FROM node:20-slim AS fe
+# Vite 7 cần Node ≥ 20.19; quynh build bằng Node 22
+FROM node:22-slim AS fe
 WORKDIR /src
 COPY . .
 # Chưa có frontend/ thì vẫn build được image (chỉ có API + /docs)

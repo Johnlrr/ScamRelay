@@ -18,6 +18,7 @@
 | P6 | **Giữ nguyên phân vai của PLAN v2** (validator, baseline, regression thuộc bao) dù ABOUT §8.2 giao các việc này cho Member 2. Lý do: validator đã viết xong tối 27/11; regression và baseline gắn chặt với semantic và benchmark; Member 2 trong ABOUT đang quá tải | ABOUT §8.2 đã sửa cho khớp |
 | P7 | `preprocess.py` và `validator.py` viết tối 27/11 theo SPEC v1 **cần cập nhật lên v2** (bao, tối nay) | bao |
 | P9 | **Chuyển việc từ linh sang bao (28/11, trưa)** vì linh đang quá tải (deploy M1, GCP, Neon). bao nhận: `routers/fraudops.py` (sở hữu, sửa lỗi, hỗ trợ quynh nối `/ops`); `core/stats.py` + thống kê luật (nếu dư giờ); test API cho INV-01/04/10/13; README phần cách chạy, công nghệ, thư viện; đóng gói `.zip` ngày 03/12; **rate limit** (`app/ratelimit.py`, xong 28/11). linh giữ: deploy, auth, DB, gateway, ledger, containment, test race Postgres, ánh xạ held-out | bao, linh |
+| P10 | **Đổi hosting sang Render Free + Neon (29/11, linh chốt):** Cloud Run phải gắn thẻ, Hugging Face Docker Space đã thành gói trả phí. Render build `Dockerfile` từ repo public, deploy tay qua `scripts/deploy.sh` (Deploy Hook). Giữ thức bằng cron-job.org gọi `/healthz` mỗi 10 phút thay cho `min-instances=1`. Mọi chỗ ghi "Cloud Run", "Secret Manager", "chi phí GCP" bên dưới hiểu là Render, Environment của Render, ping giữ thức. ~~README (bao) cần sửa mục deploy và bảng công nghệ~~ (xong 30/11) | linh; bao sửa README |
 | P8 | **Cắt cho hackathon (27/11, 23:20):** bỏ mã hóa và hash held-out; bỏ bảng `notification`, endpoint `consent` + xóa theo TTL, endpoint export-pack; dự phòng còn 2 tầng; dừng mềm 30 phút, bảng theo dõi, "Báo nhầm", chống dò đáp án, ablation chỉ làm nếu 30/11 dư giờ; Contract Drop nới tới 00:30 | cả nhóm |
 
 ---
@@ -157,8 +158,8 @@ Các màn `/ops` còn lại (danh sách, sửa bản nháp, regression, approve,
 | bao | linh | quynh |
 |---|---|---|
 | ~~Kiểm tra các nhánh degraded qua API (LLM lỗi, embedding lỗi, 429)~~ (xong 28/11: tập dượt demo khi không có key và khi key hỏng đều 17/17 bước; 429 có test đơn vị, `bench/results/demo_rehearsal_summary_20261128.md`). ~~Thống kê luật~~ (xong 28/11); `feedback` thuộc router gateway (H7) | Nếu dư giờ: dừng mềm 30 phút, chống dò đáp án | `/help`: người thân, "Thêm tình tiết", gói hồ sơ `.md` (dựng ở frontend), ô đồng ý chia sẻ, thông báo quyền riêng tư, dòng 18+ |
-| Chạy bench dev trên bản deploy | Rà lại test INV phía gateway (08, 09, 11, 12, 14–16 đã có 28/11) | Trạng thái chờ và lỗi, banner degraded, responsive mobile |
-| Chạy thử mọi câu trong kịch bản demo trên bản deploy; prompt ảnh (có thể có) | Deploy bản đủ tính năng; giới hạn chi tiêu Gemini đủ dùng tới 11/12 | **Tối: viết 10–12 ca held-out** (SPEC §13.2) trên máy riêng, không commit |
+| ~~Chạy bench dev trên bản deploy~~ (xong 30/11: trùng lượt local, `bench/results/deploy_check_20261130.md`) | Rà lại test INV phía gateway (08, 09, 11, 12, 14–16 đã có 28/11) | Trạng thái chờ và lỗi, banner degraded, responsive mobile |
+| ~~Chạy thử mọi câu trong kịch bản demo trên bản deploy~~ (xong 30/11: 17/17 bước, luồng `/ops` trên trình duyệt chạy hết); prompt ảnh (có thể có) | Deploy bản đủ tính năng; giới hạn chi tiêu Gemini đủ dùng tới 11/12 | **Tối: viết 10–12 ca held-out** (SPEC §13.2) trên máy riêng, không commit |
 
 ### 01/12 — Freeze
 

@@ -86,6 +86,7 @@ def all_strings(obj) -> list[str]:
 # ------------------------------------------------------------------ INV-01
 
 
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 NETWORK_MODULES = {"httpx", "requests", "urllib", "urllib3", "aiohttp", "http", "socket", "websockets", "smtplib"}
 
 
@@ -96,25 +97,40 @@ def test_outbound_allowlist_static():
         for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             mods = ([a.name for a in node.names] if isinstance(node, ast.Import)
                     else [node.module or ""] if isinstance(node, ast.ImportFrom) else [])
-            offenders += [f"{f.relative_to(APP_DIR)}: {m}" for m in mods if m.split(".")[0] in NETWORK_MODULES]
+            offenders += [f"{f.relative_to(APP_DIR).as_posix()}: {m}" for m in mods if m.split(".")[0] in NETWORK_MODULES]
     assert not offenders, offenders
-    genai_users = sorted(str(f.relative_to(APP_DIR)) for f in APP_DIR.rglob("*.py")
+    genai_users = sorted(f.relative_to(APP_DIR).as_posix() for f in APP_DIR.rglob("*.py")
                          if re.search(r"^\s*(from google import genai|import google\.genai|from google\.genai)",
                                       f.read_text(encoding="utf-8"), re.M))
     assert genai_users == ["ai/llm_client.py", "core/semantic.py"], genai_users
 
 
 def test_outbound_allowlist_runtime(tmp_path, monkeypatch):
-    """Cả vòng demo (báo → luật → chặn) chạy xong mà không mở socket nào (LLM mock, embedding từ seed)."""
+    """Cả vòng demo (báo → luật → chặn) chạy xong mà không mở kết nối ra ngoài nào (LLM mock, embedding từ seed).
+
+    Loopback được phép: event loop trên Windows tự tạo socketpair bằng kết nối tới 127.0.0.1.
+    """
     attempts = []
+    real = {"create_connection": socket.create_connection, "getaddrinfo": socket.getaddrinfo,
+            "connect": socket.socket.connect, "connect_ex": socket.socket.connect_ex}
 
-    def deny(*a, **k):
-        attempts.append(a[:2])
-        raise OSError("INV-01: kết nối mạng bị cấm trong test")
+    def host(args: tuple, kwargs: dict, pos: int, kw: str):
+        x = args[pos] if len(args) > pos else kwargs.get(kw)
+        return x[0] if isinstance(x, tuple) else x
 
-    monkeypatch.setattr(socket, "create_connection", deny)
-    monkeypatch.setattr(socket, "getaddrinfo", deny)
-    monkeypatch.setattr(socket.socket, "connect", deny)
+    def guard(name, pos, kw):
+        def wrapped(*a, **k):
+            h = host(a, k, pos, kw)
+            if h in LOOPBACK_HOSTS:
+                return real[name](*a, **k)
+            attempts.append((name, h))
+            raise OSError("INV-01: kết nối mạng bị cấm trong test")
+        return wrapped
+
+    monkeypatch.setattr(socket, "create_connection", guard("create_connection", 0, "address"))
+    monkeypatch.setattr(socket, "getaddrinfo", guard("getaddrinfo", 0, "host"))
+    monkeypatch.setattr(socket.socket, "connect", guard("connect", 1, "address"))       # a[0] là self
+    monkeypatch.setattr(socket.socket, "connect_ex", guard("connect_ex", 1, "address"))
     with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429")) as c:
         h = login(c)
         rid = live_rule(c, h)
@@ -361,3 +377,90 @@ def test_enforce_requires_corroboration_and_ask_only(tmp_path, monkeypatch):
         assert r.status_code == 200, r.text
         assert r.json()["rule"]["stage"] == "ENFORCE_HOLD"
         assert r.json()["rule"]["rule"]["lifecycle"]["corroboration_count"] >= 2
+
+
+def test_rule_view_reports_current_corroboration(tmp_path, monkeypatch):
+    """Báo cáo độc lập thứ hai đến SAU lần duyệt ASK_ONLY: chi tiết luật phải trả số hiện tại (cùng cách approve
+    kiểm), để /ops mở được ENFORCE_HOLD. `rule.lifecycle` vẫn giữ số lúc dựng phiên bản đó."""
+    with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429"), HKD_ANALYSIS, HKD_ANALYSIS) as c:
+        h = login(c)
+        rid = live_rule(c, h)                                       # báo cáo 1 (theo phiên)
+        view = c.get(f"/v1/fraudops/rules/{rid}", headers=h).json()
+        assert view["stage"] == "ASK_ONLY" and view["corroboration_count"] == 1
+
+        # báo cáo 2: chưa đồng ý chia sẻ → không tính
+        c.post("/v1/incidents/analyze", headers=h, json={"text": LAN_CHAT, "protect_wallet_id": "W-HUNG"})
+        assert c.get(f"/v1/fraudops/rules/{rid}", headers=h).json()["corroboration_count"] == 1
+        # báo cáo 2 có đồng ý, từ ví khác → 2
+        c.post("/v1/incidents/analyze", headers=h, json={
+            "text": LAN_CHAT, "consent_handoff": True, "protect_wallet_id": "W-HUNG"})
+        view = c.get(f"/v1/fraudops/rules/{rid}", headers=h).json()
+        assert view["corroboration_count"] == 2
+        assert view["rule"]["lifecycle"]["corroboration_count"] == 1        # bản đã dựng không bị sửa
+        assert [r["rule_id"] for r in c.get("/v1/fraudops/rules", headers=h).json()] == [rid]
+
+        body = {"stage": "ENFORCE_HOLD"}
+        if view["regression"] and view["regression"]["benign_flagged"]:
+            body["override_reason"] = "Test bất biến: chấp nhận khớp nhầm đã biết"
+        r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json=body)
+        assert r.status_code == 200, r.text
+        assert r.json()["rule"]["stage"] == "ENFORCE_HOLD" and r.json()["rule"]["corroboration_count"] == 2
+
+
+# ---- INV-14: cổng Approve (tên test theo SPEC §10) ----
+
+def _compiled(c, h) -> dict:
+    inc = c.post("/v1/incidents/analyze", headers=h, json={"text": LAN_CHAT, "consent_handoff": True}).json()
+    return c.post("/v1/fraudops/rules/compile", headers=h, json={"incident_id": inc["incident_id"]}).json()
+
+
+def test_approve_locked_when_flagged(tmp_path, monkeypatch):
+    """flagged > 0: không lý do hoặc lý do < 15 ký tự (kể cả toàn khoảng trắng) → APPROVE_LOCKED; đủ lý do → duyệt,
+    lý do được lưu trong approvals."""
+    with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429")) as c:
+        h = login(c)
+        rid = _compiled(c, h)["rule_id"]
+        reg = c.post(f"/v1/fraudops/rules/{rid}/regression-test", headers=h).json()
+        assert reg["benign_flagged"] >= 1                     # anchor rộng của output đã lưu bắt nhầm mẫu sạch
+        for reason in (None, "ngắn quá", " " * 30, "x" * (config.OVERRIDE_REASON_MIN_LEN - 1)):
+            body = {"stage": "ASK_ONLY"} | ({} if reason is None else {"override_reason": reason})
+            r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json=body)
+            assert r.status_code == 409 and r.json()["error"]["code"] == "APPROVE_LOCKED", reason
+        assert c.get(f"/v1/fraudops/rules/{rid}", headers=h).json()["stage"] == "SHADOW_LOG"
+        reason = "Đã xem các mẫu khớp nhầm, chấp nhận trong demo"
+        r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json={"stage": "ASK_ONLY", "override_reason": reason})
+        assert r.status_code == 200, r.text
+        assert r.json()["rule"]["rule"]["lifecycle"]["approvals"][-1]["override_reason"] == reason
+
+
+def test_approve_requires_current_regression(tmp_path, monkeypatch):
+    """Chưa chạy regression → REGRESSION_REQUIRED, kể cả khi có lý do ghi đè (lý do không thay được kiểm thử)."""
+    with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429")) as c:
+        h = login(c)
+        rid = _compiled(c, h)["rule_id"]
+        for body in ({"stage": "ASK_ONLY"}, {"stage": "ASK_ONLY", "override_reason": "Lý do ghi đè đủ dài để thử"}):
+            r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json=body)
+            assert r.status_code == 409 and r.json()["error"]["code"] == "REGRESSION_REQUIRED"
+
+
+def test_edit_invalidates_regression(tmp_path, monkeypatch):
+    """Sửa bản nháp (thêm cụm loại trừ) → version mới, regression của version cũ không còn dùng được để duyệt."""
+    with make_client(tmp_path, monkeypatch, HKD_ANALYSIS, LLMRateLimited("429")) as c:
+        h = login(c)
+        rule = _compiled(c, h)
+        rid = rule["rule_id"]
+        reg = c.post(f"/v1/fraudops/rules/{rid}/regression-test", headers=h).json()
+        assert reg["rule_version"] == 1
+        draft = copy.deepcopy(rule["draft"])
+        draft["conditions"] = [x for x in draft["conditions"] if x["op"] != "NOT_CONTAINS_ANY"] + [
+            {"field": "transfer_note", "op": "NOT_CONTAINS_ANY", "value_str_list": ["dich vu ke toan"]}]
+        edited = c.put(f"/v1/fraudops/rules/{rid}/draft", headers=h, json=draft)
+        assert edited.status_code == 200, edited.text
+        assert edited.json()["version"] == 2 and edited.json()["regression"] is None
+        r = c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h,
+                   json={"stage": "ASK_ONLY", "override_reason": "Lý do ghi đè đủ dài để thử"})
+        assert r.status_code == 409 and r.json()["error"]["code"] == "REGRESSION_REQUIRED"
+        reg2 = c.post(f"/v1/fraudops/rules/{rid}/regression-test", headers=h).json()
+        assert reg2["rule_version"] == 2
+        body = {"stage": "ASK_ONLY"} | ({"override_reason": "Lý do ghi đè đủ dài để thử"} if reg2["benign_flagged"] else {})
+        assert c.post(f"/v1/fraudops/rules/{rid}/approve", headers=h, json=body).status_code == 200

@@ -5,7 +5,7 @@ Một báo cáo từ người bị lừa hôm nay trở thành câu hỏi chặn
 Ba luồng trong sandbox **VietWallet** (thương hiệu trung tính, dữ liệu tổng hợp, không có tiền thật):
 
 1. **Khoanh vùng** (`/help`): nạn nhân hoặc người thân dán đoạn chat. Hệ thống đưa ra 3 việc cần làm và tạm giữ bảo vệ ví ở đúng mức: bị thao túng hay đã lộ OTP.
-2. **Tiếp sức** (`/ops`): chuyên viên FraudOps cho AI biên dịch thủ đoạn thành bản nháp luật, kiểm thử hồi quy trên tập giao dịch sạch, sửa câu mẫu gây khớp nhầm, rồi duyệt.
+2. **Tiếp sức** (`/ops`): chuyên viên FraudOps cho AI biên dịch thủ đoạn thành bản nháp luật, kiểm thử hồi quy trên tập giao dịch sạch, thêm cụm loại trừ hoặc sửa câu mẫu gây khớp nhầm, rồi duyệt.
 3. **Chặn đúng** (`/wallet`): người tiếp theo chuyển tiền với nội dung khớp thủ đoạn thì được hỏi mục đích. Câu trả lời đi qua StagePolicy, và kết quả không bao giờ yếu hơn lớp chống gian lận của đối tác.
 
 ## Cách chạy
@@ -23,6 +23,7 @@ set -a; . ./.env; set +a      # app đọc biến môi trường, không tự n�
 
 - Tài liệu API: `http://localhost:8000/docs`; kiểm tra sức khỏe: `GET /healthz`.
 - Dev dùng SQLite (`DATABASE_URL=sqlite:///./dev.db`), deploy dùng Neon Postgres; chỉ khác `DATABASE_URL`.
+- Nhiều key (từ nhiều project): `GEMINI_API_KEYS=key1,key2` thay cho `GEMINI_API_KEY`; LLM và embedding xoay vòng, key nào bị 429 thì chuyển key sau.
 - Không có `GEMINI_API_KEY` thì vẫn chạy được ở chế độ dự phòng: phân tích bằng từ khóa, biên dịch bằng output thật đã lưu, so khớp bằng embedding tính sẵn và trigram (`degraded: true`).
 - Đăng nhập tài khoản giám khảo: `POST /v1/auth/login` với một cặp trong `JUDGE_ACCOUNTS`. Mỗi tài khoản có workspace riêng và nút Reset (`POST /v1/demo/reset`).
 
@@ -34,16 +35,36 @@ cd backend && .venv/bin/pytest -q      # LLM và embedding luôn được mock, 
 
 CI (GitHub Actions) chạy cùng bộ test kèm Postgres khi push lên `main`.
 
-### Frontend
+### Frontend (Node ≥ 20.19)
+
+**Cách 1: một server, giống bản deploy.** Build giao diện rồi để backend phục vụ luôn:
 
 ```bash
-cd frontend && npm ci && npm run dev
-npm run gen:types          # sinh lại type từ /openapi.json mỗi khi schema backend đổi
+cd frontend && npm ci && npm run build      # typecheck + build ra frontend/dist
+cd ../backend
+set -a; . ./.env; set +a
+STATIC_DIR=../frontend/dist .venv/bin/uvicorn app.main:app --port 8000
 ```
+
+Mở `http://localhost:8000/`: trang chủ có lối vào ba luồng `/help`, `/ops`, `/wallet`. Đăng nhập bằng một tài khoản trong `JUDGE_ACCOUNTS`.
+
+**Cách 2: dev, tự tải lại khi sửa code.** Chạy backend ở cổng 8000 như phần Backend, rồi:
+
+```bash
+cd frontend && npm ci && npm run dev        # http://localhost:5173, Vite chuyển /v1, /docs, /healthz sang cổng 8000
+npm run gen:types                           # sinh lại type từ /openapi.json (cần backend ở cổng 8000) mỗi khi schema đổi
+```
+
+Chạy trên Windows (PowerShell): xem `docs/frontend-review/README.md`.
 
 ### Deploy
 
-Một image Docker (build frontend rồi phục vụ API và SPA tĩnh) lên Cloud Run, chạy tay bằng `scripts/deploy.sh` từ `main`; sau đó `scripts/smoke.sh <URL>`. Secret (`GEMINI_API_KEY`, `DATABASE_URL`, `JWT_SECRET`, `JUDGE_ACCOUNTS`) nằm trong Secret Manager, không bao giờ commit.
+Bản chạy thử: **https://scamrelay.onrender.com** (tài khoản giám khảo gửi kèm bài nộp).
+
+- **Hosting:** Render gói Free (Singapore), chạy một image Docker build từ `Dockerfile` ở gốc repo: build frontend bằng Node 22 rồi để FastAPI phục vụ cả API lẫn giao diện tĩnh. CSDL là Neon Postgres gói miễn phí (Singapore), vì đĩa của Render Free không giữ dữ liệu qua các lần khởi động lại. Lý do chọn và cấu hình chi tiết: SPEC §14.
+- **Deploy:** linh chạy tay `scripts/deploy.sh` từ `main` đã push. Script kiểm tra nhánh và working tree rồi gọi Deploy Hook của Render; URL hook có chứa key nên chỉ để trong env `RENDER_DEPLOY_HOOK` hoặc file `scripts/.deploy-hook` (đã gitignore). Khi service chạy: `SMOKE_PASSWORD=... scripts/smoke.sh https://scamrelay.onrender.com`.
+- **Secret:** `GEMINI_API_KEY`, `DATABASE_URL`, `JWT_SECRET`, `JUDGE_ACCOUNTS` đặt trong mục Environment của Render, không bao giờ commit.
+- **Giữ thức:** Render Free cho service ngủ sau 15 phút không có request, lần mở lại mất khoảng 30–60 giây. Một dịch vụ ping ngoài (cron-job.org) gọi `/healthz` mỗi 10 phút để giữ service thức tới hết 11/12.
 
 ## Công nghệ và thư viện
 
@@ -55,7 +76,7 @@ Một image Docker (build frontend rồi phục vụ API và SPA tĩnh) lên Clo
 | Tính toán | `numpy` (cosine, chuẩn hóa L2, cache vector) |
 | Xác thực, giới hạn | `PyJWT` (tài khoản giám khảo), `limits`/`slowapi` (rate limit endpoint gọi LLM) |
 | Frontend | React, Vite, TypeScript, Tailwind; type sinh bằng `openapi-typescript` |
-| Hạ tầng | Docker, Google Cloud Run, Secret Manager, GitHub Actions (chỉ chạy test) |
+| Hạ tầng | Docker, Render (gói Free), Neon Postgres, GitHub Actions (chỉ chạy test), cron-job.org (ping giữ thức) |
 | Test, đo lường | `pytest`, `httpx` (TestClient), `python-dotenv` (chỉ script `bench/`) |
 
 Không dùng model chạy cục bộ hay thư viện ML nặng. Ứng dụng chỉ gọi ra ngoài tới Gemini (có test INV-01).
@@ -68,7 +89,7 @@ Mã nguồn trong repo do nhóm viết trong thời gian cuộc thi; lịch sử
 |---|---|---|
 | Thư viện mã nguồn mở (backend) | FastAPI, Pydantic, SQLModel (MIT); Uvicorn, httpx, python-dotenv (BSD-3-Clause); NumPy (BSD-3-Clause, phần đóng gói kèm có thêm 0BSD/MIT/Zlib); `google-genai` (Apache-2.0); PyJWT, slowapi, limits, pytest (MIT); psycopg (LGPL-3.0, chỉ dùng như thư viện) | Cài từ PyPI theo `backend/requirements*.txt`, không sửa mã thư viện; license đối chiếu với metadata gói ngày 28/11 |
 | Thư viện mã nguồn mở (frontend) | React, Vite, Tailwind CSS, openapi-typescript (MIT); TypeScript (Apache-2.0) | Danh sách đầy đủ trong `frontend/package.json` |
-| Dịch vụ | Google Gemini API (gói miễn phí): `gemini-3.5-flash-lite`, `gemini-embedding-001`; Google Cloud Run; Neon Postgres | Chỉ gọi qua API, không dùng mô hình hay dữ liệu huấn luyện riêng |
+| Dịch vụ | Google Gemini API (gói miễn phí): `gemini-3.5-flash-lite`, `gemini-embedding-001`; Render (gói Free); Neon Postgres (gói miễn phí); cron-job.org | Chỉ gọi qua API, không dùng mô hình hay dữ liệu huấn luyện riêng |
 | Dữ liệu | Không dùng bộ dữ liệu bên ngoài | Mọi ca, giao dịch, ví và nhân vật đều là dữ liệu tổng hợp do nhóm viết hoặc sinh bằng script (xem mục Dữ liệu) |
 | Thương hiệu | Không dùng tên, logo hay màu của MoMo | Ví tham chiếu mang tên trung tính VietWallet Sandbox |
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Deploy lên Cloud Run (SPEC §14.4). Chỉ linh chạy, chỉ từ main, chạy tay.
-# Cần trước: gcloud đã đăng nhập + chọn project; 4 secret trong Secret Manager:
-#   gemini-api-key, database-url, jwt-secret, judge-accounts
+# Deploy lên Render (SPEC §14.4). Chỉ linh chạy, chỉ từ main, chạy tay.
+#
+# Render build Dockerfile từ GitHub (repo public, nhánh main), nên commit phải được push trước.
+# Cần Deploy Hook (Render → service → Settings → Deploy Hook). URL có chứa key: KHÔNG commit, KHÔNG in ra.
+#   Đặt trong env RENDER_DEPLOY_HOOK, hoặc ghi vào file scripts/.deploy-hook (đã gitignore).
 set -euo pipefail
 
-REGION="${REGION:-asia-southeast1}"
-SERVICE="${SERVICE:-scamrelay}"
-MIN_INSTANCES="${MIN_INSTANCES:-0}"     # 03/12 → 11/12: MIN_INSTANCES=1
+cd "$(dirname "$0")/.."
+SERVICE_URL="${SERVICE_URL:-https://scamrelay.onrender.com}"
 
 branch="$(git rev-parse --abbrev-ref HEAD)"
 if [[ "$branch" != "main" ]]; then
@@ -17,13 +18,22 @@ if [[ -n "$(git status --porcelain)" ]]; then
   echo "Working tree chưa sạch; commit hoặc stash trước khi deploy." >&2
   exit 1
 fi
+git fetch -q origin main
+if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
+  echo "main ở máy khác origin/main. Render build từ GitHub: pull/push cho khớp rồi chạy lại." >&2
+  exit 1
+fi
 
-echo "Deploy $(git rev-parse --short HEAD) → $SERVICE ($REGION), min-instances=$MIN_INSTANCES"
-gcloud run deploy "$SERVICE" --source . --region "$REGION" --allow-unauthenticated \
-  --max-instances=2 --min-instances="$MIN_INSTANCES" --memory=512Mi --cpu=1 --concurrency=40 --timeout=60 \
-  --set-env-vars=LLM_MODEL=gemini-3.5-flash-lite,SEMANTIC_THRESHOLD=0.90,TRIGRAM_THRESHOLD=0.60 \
-  --set-secrets=GEMINI_API_KEY=gemini-api-key:latest,DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,JUDGE_ACCOUNTS=judge-accounts:latest
+hook="${RENDER_DEPLOY_HOOK:-}"
+if [[ -z "$hook" && -f scripts/.deploy-hook ]]; then
+  hook="$(tr -d '[:space:]' < scripts/.deploy-hook)"
+fi
+if [[ -z "$hook" ]]; then
+  echo "Thiếu Deploy Hook: đặt RENDER_DEPLOY_HOOK hoặc tạo scripts/.deploy-hook." >&2
+  exit 1
+fi
 
-URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
-echo "URL: $URL"
-echo "Chạy smoke: SMOKE_PASSWORD=... scripts/smoke.sh $URL"
+echo "Yêu cầu Render deploy $(git rev-parse --short HEAD) (origin/main)…"
+curl -fsS -X POST "$hook" -o /dev/null || { echo "Gọi Deploy Hook thất bại (không in URL vì có key)." >&2; exit 1; }
+echo "Đã gửi. Theo dõi build ở dashboard Render (Events, Logs); lần đầu khoảng 5–10 phút."
+echo "Khi service Live: SMOKE_PASSWORD=... scripts/smoke.sh $SERVICE_URL"

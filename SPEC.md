@@ -34,7 +34,7 @@
 | # | Quyết định | Lý do |
 |---|---|---|
 | D1 | **1 repo, 1 service, 1 Docker image.** FastAPI phục vụ cả API lẫn bản build tĩnh của frontend (`/` → SPA, `/v1/*` → API, `/docs` → Swagger) | Không CORS, một lần deploy, một URL cho giám khảo |
-| D2 | **Postgres miễn phí trên Neon + SQLModel**; dev local dùng SQLite, chỉ đổi `DATABASE_URL` | Cloud Run không có ổ đĩa bền |
+| D2 | **Postgres miễn phí trên Neon + SQLModel**; dev local dùng SQLite, chỉ đổi `DATABASE_URL` | Render Free không có ổ đĩa bền |
 | D3 | **Gemini API cho cả LLM và embedding** (`gemini-embedding-001`), một API key | Không cần GPU, image nhỏ |
 | D4 | **LLM chỉ sinh nội dung và nhãn ý nghĩa, không sinh quyền.** `threshold`, điều kiện sàn, hành động, `stage` và `option_id` đều do server gán | Separation of Authority thật sự |
 | D5 | **Không có message queue hay worker nền.** Mọi request chạy đồng bộ, có timeout | Ít thành phần, ít điểm hỏng |
@@ -47,7 +47,7 @@
 **Đã chốt (27/11):**
 1. **LLM:** `gemini-3.5-flash-lite` (bao chốt 28/11: đêm 27/11 các bản Flash thường 503/timeout, `gemini-2.5-flash` không còn mở cho người dùng mới; flash-lite: compile P50 2,90 giây, analyze P50 1,32 giây trên 12 ca dev, `bench/results/latency_20261128T0044Z.md`). Bản ổn định, có structured output; không dùng bản preview hoặc experimental. Gọi qua lớp `LLMClient`; đổi model thì chạy lại `compile_dev` → `calibrate` → `save_fallback`.
 2. **Embedding:** `gemini-embedding-001`, dùng chung API key.
-3. **Hosting:** Cloud Run (`asia-southeast1`) + Neon Postgres (Singapore). CI chỉ chạy `pytest`; deploy tay bằng `scripts/deploy.sh`.
+3. **Hosting:** Render Free (Singapore, Docker) + Neon Postgres (Singapore). CI chỉ chạy `pytest`; deploy tay bằng `scripts/deploy.sh` (gọi Deploy Hook của Render). Chốt 29/11, xem §14.1.
 
 ---
 
@@ -201,7 +201,7 @@ Danh sách id này **chốt cùng Contract Drop**; quynh dùng nó khi viết he
 
 `recipient_is_new` = người nhận **không** nằm trong `known_contacts` của ví **và** ví chưa có giao dịch `COMMITTED` nào tới người nhận đó.
 
-`corroboration_count` được tính lúc compile và lúc approve: là số sự cố **đã đồng ý chia sẻ**, cùng `tactic_family`, đến từ các ví hoặc phiên khác nhau trong workspace. Seed demo **không** có sẵn sự cố HKD nào khác, nên luật của cô Lan có `corroboration_count = 1`. Nhờ vậy cổng `ENFORCE_HOLD` hiện ở trạng thái bị khóa kèm lý do (§7.2f). Muốn minh họa trường hợp mở khóa thì gửi thêm một sự cố HKD từ phiên khác.
+`corroboration_count` được tính lúc compile và lúc approve, và **tính lại mỗi lần API trả `RuleView`** (chi tiết luật, sửa bản nháp, duyệt, thu hồi) để UI biết ngay khi đủ điều kiện mở `ENFORCE_HOLD`; `rule.lifecycle.corroboration_count` giữ số lúc dựng phiên bản đó. Đây là số sự cố **đã đồng ý chia sẻ**, cùng `tactic_family`, đến từ các ví hoặc phiên khác nhau trong workspace. Seed demo **không** có sẵn sự cố HKD nào khác, nên luật của cô Lan có `corroboration_count = 1`. Nhờ vậy cổng `ENFORCE_HOLD` hiện ở trạng thái bị khóa kèm lý do (§7.2f). Muốn minh họa trường hợp mở khóa thì gửi thêm một sự cố HKD từ phiên khác.
 
 ---
 
@@ -770,7 +770,7 @@ as_final = PARTNER_MAP[decision]        # WARN → HOLD_15M, mô phỏng "khoả
 - Với gói miễn phí, Google được dùng nội dung gửi lên để cải thiện sản phẩm, và có thể có người đọc duyệt. Mà `/help` là luồng cho người dùng thật dán đoạn chat thật.
 - **bao chốt 28/11: giữ gói miễn phí.** Hệ quả bắt buộc:
   - `/help` hiện thông báo rõ **trước khi gửi**: *"Nội dung sẽ được xử lý bởi Google Gemini; vui lòng che thông tin cá nhân"*. README và slide ghi đúng như vậy.
-  - Key Gemini của bản deploy lấy từ project **không** gắn billing (gắn billing là thành gói trả phí). Cloud Run vẫn cần billing nhưng nằm ở project khác.
+  - Key Gemini của bản deploy lấy từ project **không** gắn billing (gắn billing là thành gói trả phí). Hosting (Render Free) không cần billing.
   - Hết quota thì đi đường dự phòng (`degraded`). Nếu đo thấy thiếu, bao chốt 28/11: **được bổ sung key từ nhiều project** và xoay vòng (key cùng một project không thêm quota). Nhóm đã biết rủi ro điều khoản Google APIs về việc vượt giới hạn.
 - Lớp che PII bằng regex luôn chạy, dù chọn cách nào. Chân trang `/help` có dòng: dành cho người dùng từ 18 tuổi.
 
@@ -911,27 +911,29 @@ Báo cáo riêng: các ca `COACHED` (x/2) và `EMPTY_NOTE` (x/1), ghi rõ đây 
 
 ### 14.1 Lựa chọn
 
-Cloud Run (`asia-southeast1`) + Neon Postgres (Singapore):
-- Cloud Run có 2 triệu request miễn phí mỗi tháng và scale về 0. Neon miễn phí, không cần thẻ.
-- Đã loại GitHub Pages (chỉ phục vụ file tĩnh), Hugging Face Docker Space (cần gói trả phí) và Render Free (ngủ sau 15 phút, đĩa không bền). Render chỉ giữ làm phương án dự phòng.
-- Cloud Run cần liên kết billing: đặt **budget alert $5** ngay khi tạo project.
+**Render Free (Singapore, Docker) + Neon Postgres (Singapore)** (linh chốt 29/11, thay Cloud Run):
+- Không cần thẻ, không cần billing. Render build thẳng `Dockerfile` từ repo GitHub public, nhánh `main`; Neon miễn phí.
+- Đã loại: Cloud Run (phải gắn thẻ vào tài khoản cá nhân), GitHub Pages (chỉ file tĩnh), Hugging Face Docker Space (đã thành gói trả phí), Vercel (serverless: tác vụ nền lúc khởi động và cache trong bộ nhớ không giữ được, giới hạn thời gian request).
+- Render Free ngủ sau 15 phút không có request (mở lại mất khoảng 30–60 giây): dùng dịch vụ ping ngoài (cron-job.org) gọi `/healthz` mỗi 10 phút để giữ thức. 750 giờ miễn phí/tháng đủ chạy 1 service liên tục.
+- Đĩa của Render Free không bền (mất khi deploy, khởi động lại) nên DB phải là Neon. Neon sự cố thì xóa `DATABASE_URL` trên Render là app tự chạy SQLite tạm (dữ liệu demo mất khi khởi động lại).
 
-### 14.2 Cấu hình Cloud Run
+### 14.2 Cấu hình Render
 
 | Thiết lập | Giá trị |
 |---|---|
-| CPU / RAM | 1 vCPU / 512 MiB |
-| `min-instances` | `0` khi dev; `1` từ 03/12 đến 11/12 |
-| `max-instances` | `2` |
-| `concurrency` / `timeout` | `40` / `60s` |
-| Cổng | `8080` (đọc từ biến `PORT`) |
+| Instance | Free (512 MB RAM), 1 instance |
+| Region | Singapore |
+| Runtime | Docker, `Dockerfile` ở gốc repo, nhánh `main` |
+| Health check | `/healthz` |
+| Cổng | đọc từ biến `PORT` do Render cấp |
+| Auto-deploy | Không (repo public kết nối bằng URL): chỉ deploy qua Deploy Hook |
 
 Giảm cold start: dùng `python:3.12-slim`, không cài thư viện ML nặng, khởi tạo client Gemini kiểu lazy, và seed cache embedding vào Postgres (không tính lại mỗi lần khởi động). Landing hiện "Đang khởi động máy chủ…" nếu `/healthz` chậm.
 
 ### 14.3 Dockerfile và kết nối Neon
 
 ```dockerfile
-FROM node:20-slim AS fe
+FROM node:22-slim AS fe     # Vite 7 cần Node ≥ 20.19
 WORKDIR /fe
 COPY frontend/ .
 RUN npm ci && npm run build
@@ -958,23 +960,18 @@ engine = create_engine(
 ### 14.4 CI và deploy
 
 - `.github/workflows/test.yml`: chạy `pytest` khi push lên `main`, kèm service `postgres:16` cho test race (`TEST_DATABASE_URL`). Workflow này không deploy.
-- `scripts/deploy.sh` do **linh** chạy tay, chỉ từ `main`:
-  ```bash
-  gcloud run deploy scamrelay --source . --region asia-southeast1 --allow-unauthenticated \
-    --max-instances=2 --memory=512Mi --timeout=60 \
-    --set-secrets=GEMINI_API_KEY=gemini-api-key:latest,DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,JUDGE_ACCOUNTS=judge-accounts:latest
-  ```
+- `scripts/deploy.sh` do **linh** chạy tay, chỉ từ `main`: kiểm tra đang ở `main`, tree sạch, `HEAD == origin/main`, rồi `POST` tới Deploy Hook của Render. URL hook có chứa key nên đặt trong env `RENDER_DEPLOY_HOOK` hoặc file `scripts/.deploy-hook` (đã gitignore), không bao giờ commit hay in ra.
 - `scripts/smoke.sh` chạy sau mỗi lần deploy: đăng nhập `smoke` → healthz → analyze (có `consent_handoff`) → compile → regression → approve → evaluate → submit → `reset`.
 
 ### 14.5 Biến môi trường
 
 | Biến | Giá trị / ghi chú |
 |---|---|
-| `GEMINI_API_KEY` | Secret Manager |
+| `GEMINI_API_KEY` | Render → Environment (nhiều key: `k1,k2`) |
 | `LLM_MODEL` | `gemini-3.5-flash-lite` (§0) |
 | `EMBED_MODEL`, `EMBED_DIM` | `gemini-embedding-001`, `768` |
 | `DATABASE_URL` | Neon, **dùng host có hậu tố `-pooler`**, `?sslmode=require`; khi dev: `sqlite:///./dev.db` |
-| `JWT_SECRET`, `JUDGE_ACCOUNTS` | Secret Manager; `judge_01:pass1,…` |
+| `JWT_SECRET`, `JUDGE_ACCOUNTS` | Render → Environment; `judge_01:pass1,…` |
 | `SEMANTIC_THRESHOLD`, `TRIGRAM_THRESHOLD` | Lấy từ `calibrate.py` (chỉ trên dev) |
 | `MIN_ASK_AMOUNT_VND` | `200000` |
 | `PARTNER_WARN_SCORE` | `50` |
@@ -996,7 +993,8 @@ engine = create_engine(
 - `/healthz` kiểm tra DB (đồng thời đánh thức Neon), Gemini (có cache 60 giây) và trạng thái registry.
 - Log JSON có `request_id`. Không log nội dung bằng chứng, chỉ log độ dài và hash.
 - Neon có point-in-time restore; workspace seed tạo lại được bất cứ lúc nào.
-- **Chế độ chung kết:** trước 11/12, reset mọi workspace giám khảo, đặt `min-instances=1`, rồi kiểm tra lại bằng trình duyệt ẩn danh.
+- **Giữ thức:** cron-job.org gọi `/healthz` mỗi 10 phút (từ ngày deploy tới 11/12).
+- **Chế độ chung kết:** trước 11/12, reset mọi workspace giám khảo, kiểm tra ping còn chạy, rồi kiểm tra lại bằng trình duyệt ẩn danh.
 
 ---
 
