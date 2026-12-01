@@ -1,0 +1,481 @@
+{
+  "date": "2026-12-01",
+  "frontendBuild": "PASS: tsc --noEmit && vite build",
+  "environment": {
+    "origin": "http://127.0.0.1:8011",
+    "database": "ui-priority-qa.db",
+    "realGeminiCalls": false,
+    "production": false
+  },
+  "uiRefactor": {
+    "result": "PASS",
+    "layouts": [
+      {
+        "name": "/",
+        "width": 320
+      },
+      {
+        "name": "/help?view=messages",
+        "width": 320
+      },
+      {
+        "name": "/help",
+        "width": 320
+      },
+      {
+        "name": "/wallet",
+        "width": 320
+      },
+      {
+        "name": "/ops",
+        "width": 320
+      },
+      {
+        "name": "/",
+        "width": 360
+      },
+      {
+        "name": "/help?view=messages",
+        "width": 360
+      },
+      {
+        "name": "/help",
+        "width": 360
+      },
+      {
+        "name": "/wallet",
+        "width": 360
+      },
+      {
+        "name": "/ops",
+        "width": 360
+      },
+      {
+        "name": "/",
+        "width": 390
+      },
+      {
+        "name": "/help?view=messages",
+        "width": 390
+      },
+      {
+        "name": "/help",
+        "width": 390
+      },
+      {
+        "name": "/wallet",
+        "width": 390
+      },
+      {
+        "name": "/ops",
+        "width": 390
+      },
+      {
+        "name": "/",
+        "width": 430
+      },
+      {
+        "name": "/help?view=messages",
+        "width": 430
+      },
+      {
+        "name": "/help",
+        "width": 430
+      },
+      {
+        "name": "/wallet",
+        "width": 430
+      },
+      {
+        "name": "/ops",
+        "width": 430
+      },
+      {
+        "name": "/",
+        "width": 1024
+      },
+      {
+        "name": "/help?view=messages",
+        "width": 1024
+      },
+      {
+        "name": "/help",
+        "width": 1024
+      },
+      {
+        "name": "/wallet",
+        "width": 1024
+      },
+      {
+        "name": "/ops",
+        "width": 1024
+      },
+      {
+        "name": "/",
+        "width": 1280
+      },
+      {
+        "name": "/help?view=messages",
+        "width": 1280
+      },
+      {
+        "name": "/help",
+        "width": 1280
+      },
+      {
+        "name": "/wallet",
+        "width": 1280
+      },
+      {
+        "name": "/ops",
+        "width": 1280
+      },
+      {
+        "name": "/",
+        "width": 1440
+      },
+      {
+        "name": "/help?view=messages",
+        "width": 1440
+      },
+      {
+        "name": "/help",
+        "width": 1440
+      },
+      {
+        "name": "/wallet",
+        "width": 1440
+      },
+      {
+        "name": "/ops",
+        "width": 1440
+      },
+      {
+        "name": "ops-populated",
+        "width": 320
+      },
+      {
+        "name": "ops-populated",
+        "width": 360
+      },
+      {
+        "name": "ops-populated",
+        "width": 390
+      },
+      {
+        "name": "ops-populated",
+        "width": 430
+      },
+      {
+        "name": "ops-populated",
+        "width": 1024
+      },
+      {
+        "name": "ops-populated",
+        "width": 1280
+      },
+      {
+        "name": "ops-populated",
+        "width": 1440
+      },
+      {
+        "name": "wallet-challenge",
+        "width": 320
+      },
+      {
+        "name": "wallet-challenge",
+        "width": 360
+      },
+      {
+        "name": "wallet-challenge",
+        "width": 390
+      },
+      {
+        "name": "wallet-challenge",
+        "width": 430
+      },
+      {
+        "name": "wallet-challenge",
+        "width": 1024
+      },
+      {
+        "name": "wallet-challenge",
+        "width": 1280
+      },
+      {
+        "name": "wallet-challenge",
+        "width": 1440
+      },
+      {
+        "name": "large-text-wallet-challenge",
+        "width": 320
+      },
+      {
+        "name": "large-text-help-result",
+        "width": 390
+      },
+      {
+        "name": "large-text-/",
+        "width": 320
+      },
+      {
+        "name": "large-text-/help?view=messages",
+        "width": 320
+      },
+      {
+        "name": "large-text-/help",
+        "width": 320
+      },
+      {
+        "name": "large-text-/wallet",
+        "width": 320
+      },
+      {
+        "name": "large-text-/ops",
+        "width": 320
+      }
+    ],
+    "contrasts": [
+      {
+        "state": "/",
+        "count": 12,
+        "minText": 4.71,
+        "minControl": 5.08
+      },
+      {
+        "state": "/help?view=messages",
+        "count": 15,
+        "minText": 4.71,
+        "minControl": 5.43
+      },
+      {
+        "state": "/help",
+        "count": 20,
+        "minText": 4.71,
+        "minControl": 3.6
+      },
+      {
+        "state": "/wallet",
+        "count": 22,
+        "minText": 4.71,
+        "minControl": 3.6
+      },
+      {
+        "state": "/ops",
+        "count": 19,
+        "minText": 4.71,
+        "minControl": 5.08
+      },
+      {
+        "state": "help-result",
+        "count": 29,
+        "minText": 4.71,
+        "minControl": 3.6
+      },
+      {
+        "state": "ops-flagged",
+        "count": 94,
+        "minText": 4.71,
+        "minControl": 3.6
+      },
+      {
+        "state": "wallet-selected",
+        "count": 16,
+        "minText": 5.43,
+        "minControl": 3.6
+      },
+      {
+        "state": "wallet-error",
+        "count": 17,
+        "minText": 5.43,
+        "minControl": 3.6
+      },
+      {
+        "state": "help-unclear-without-protection",
+        "count": 34,
+        "minText": 4.71,
+        "minControl": 3.6
+      }
+    ],
+    "targets": [
+      {
+        "state": "/",
+        "count": 6
+      },
+      {
+        "state": "/help?view=messages",
+        "count": 8
+      },
+      {
+        "state": "/help",
+        "count": 10
+      },
+      {
+        "state": "/wallet",
+        "count": 11
+      },
+      {
+        "state": "/ops",
+        "count": 5
+      },
+      {
+        "state": "ops-flagged",
+        "count": 37
+      },
+      {
+        "state": "wallet-selected",
+        "count": 18
+      }
+    ],
+    "contrastFailures": [],
+    "checks": [
+      "demo separation",
+      "empty and current conversation",
+      "export and followup",
+      "short viewport composer",
+      "approval override and stale regression",
+      "challenge no preselection",
+      "scroll and focus trap",
+      "Escape/close/backdrop/Back do not submit",
+      "challenge request error",
+      "rollback confirmation",
+      "200% root text",
+      "44px independent targets",
+      "reduced motion"
+    ],
+    "incidentCreated": true
+  },
+  "guidedDemo": {
+    "result": "PASS",
+    "flow": "anonymous login and guided fallback demo",
+    "transfer": {
+      "wallet_id": "W-HUNG",
+      "to_account_id": "ACC-OLD-7731",
+      "amount_vnd": 1200000,
+      "transfer_note": "xac thuc ho so cap nhat thue HKD"
+    },
+    "decision": "STOP_AND_EXPLAIN",
+    "balanceBefore": "6.800.000 ₫",
+    "balanceAfter": "6.800.000 ₫",
+    "stats": {
+      "asked": 1,
+      "tacticMatch": 1
+    }
+  },
+  "edgeCases": {
+    "result": "PASS",
+    "checks": [
+      "reload preserves workspace",
+      "stats match API",
+      "late response isolation",
+      "stats retry and empty state",
+      "focus and visibility refresh",
+      "upgrade is informational",
+      "reset failure",
+      "offline retry",
+      "duplicate submit",
+      "sharing refusal",
+      "pending navigation guard",
+      "reset clears progress",
+      "logout clears progress",
+      "expired session clears progress"
+    ],
+    "viewports": [
+      320,
+      390,
+      768,
+      1365
+    ]
+  },
+  "authentication": {
+    "result": "PASS",
+    "checks": [
+      "successful login preserves draft",
+      "navigation preserves draft",
+      "login never auto-shares",
+      "local expiry clears guide",
+      "late response cannot revive expired report"
+    ],
+    "layouts": [
+      {
+        "path": "/",
+        "width": 320
+      },
+      {
+        "path": "/help",
+        "width": 320
+      },
+      {
+        "path": "/wallet",
+        "width": 320
+      },
+      {
+        "path": "/ops",
+        "width": 320
+      },
+      {
+        "path": "/",
+        "width": 390
+      },
+      {
+        "path": "/help",
+        "width": 390
+      },
+      {
+        "path": "/wallet",
+        "width": 390
+      },
+      {
+        "path": "/ops",
+        "width": 390
+      },
+      {
+        "path": "/",
+        "width": 768
+      },
+      {
+        "path": "/help",
+        "width": 768
+      },
+      {
+        "path": "/wallet",
+        "width": 768
+      },
+      {
+        "path": "/ops",
+        "width": 768
+      },
+      {
+        "path": "/",
+        "width": 1365
+      },
+      {
+        "path": "/help",
+        "width": 1365
+      },
+      {
+        "path": "/wallet",
+        "width": 1365
+      },
+      {
+        "path": "/ops",
+        "width": 1365
+      }
+    ]
+  },
+  "additionalAssertions": [
+    "First recommended action is visible at 390x844 without scrolling",
+    "Actions precede the confirmed protective measure",
+    "Original evidence is collapsed and remains accessible",
+    "Useful fallback summaries remain as titles",
+    "Generic fallback becomes a neutral title with separate quality metadata",
+    "Sticky section navigation does not cover the test section at seven viewport widths",
+    "Navigating sections preserves pending phrases and approval gating"
+  ],
+  "backendTests": "Not rerun in this UI-only follow-up; no backend code changed",
+  "limitations": [
+    "Physical mobile keyboard and non-zero safe area not tested",
+    "Native browser zoom not tested; root text size 200% tested",
+    "Postgres CI and live Gemini not tested"
+  ]
+}

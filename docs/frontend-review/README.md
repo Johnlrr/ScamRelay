@@ -1,8 +1,10 @@
 # ScamRelay · Bản review frontend
 
-ScamRelay mô phỏng một tính năng nằm trong VietWallet Sandbox. Trên mobile, thanh điều hướng của ví chạy xuyên suốt giữa Trang chủ, Tin nhắn và Chuyển tiền. Từ trang chủ của ví, mở **Tin nhắn → Trợ lí → Trò chuyện mới** để báo cáo. Thẻ **Kiểm tra tin nhắn đáng ngờ** cũng dẫn thẳng tới tab Trợ lí. Hai màn Tin nhắn và Trợ lí dùng tham số `view` của `/help`. Có thể mở thẳng `/help` để bắt đầu báo cáo.
+ScamRelay mô phỏng một tính năng nằm trong VietWallet Sandbox. Trên mobile, thanh điều hướng của ví chạy xuyên suốt giữa Trang chủ, Tin nhắn và Chuyển tiền. Từ trang chủ, bấm **Kiểm tra tin nhắn** để mở trực tiếp trợ lí; hoặc vào **Tin nhắn** rồi mở cuộc trò chuyện hiện có/bắt đầu kiểm tra. Các deep link `/help?view=messages`, `/help?view=assistant` và `/help` vẫn hoạt động.
 
-Theme dùng thẻ trắng, nền hồng sữa và nút chính hồng `#C62173`. Giao diện dùng San Francisco qua font hệ thống trên thiết bị Apple, Segoe UI trên Windows và font hệ thống trên các thiết bị khác.
+Theme dùng nền neutral `#F7F7F9`, bề mặt trắng và nút chính hồng `#C62173`. Cảnh báo amber, lỗi/chặn đỏ, thành công xanh lá, “Chưa rõ” neutral. Giữ system font và tiếng Việt. Palette là đề xuất cho prototype, không phải design system chính thức của MoMo.
+
+Chi tiết bản hiện tại: [chỉnh UX ưu tiên trước freeze](ux-priority-20261201.md). Bộ token và biên bản refactor nền: [refactor UI ngày 01/12](ui-refactor-20261201.md).
 
 ## Ảnh giao diện mới
 
@@ -10,18 +12,19 @@ Theme dùng thẻ trắng, nền hồng sữa và nút chính hồng `#C62173`. 
 
 | Mobile 390 px | Desktop 1365 px |
 |---|---|
-| [Trang chủ](landing-mobile.png) | [Trang chủ](landing-desktop.png) |
-| [Tin nhắn · tab Trợ lí](messages-mobile.png) | [FraudOps · kiểm thử luật](ops-desktop.png) |
-| [Hội thoại · kết quả phân tích](help-mobile.png) | |
-| [Ví · câu hỏi mở từ cạnh dưới](wallet-mobile.png) | |
+| [Trang chủ](ui-refactor-20261201/landing-mobile.png) | [Trang chủ](ui-refactor-20261201/landing-desktop.png) |
+| [Tin nhắn trống](ui-refactor-20261201/messages-mobile.png) | [FraudOps · kiểm thử luật](ux-priority-20261201/ops-desktop.png) |
+| [Tin nhắn có hồ sơ](ux-priority-20261201/messages-with-report.png) | |
+| [Hội thoại · kết quả phân tích](ux-priority-20261201/help-mobile.png) | |
+| [Ví · câu hỏi mở từ cạnh dưới](ui-refactor-20261201/wallet-mobile.png) | |
 
-Phần bổ sung ngày 01/12: [thanh demo trên điện thoại](guided-demo-mobile.png) và [thống kê luật đang bật](rule-stats-desktop.png). Xem [biên bản kiểm tra và hướng dẫn chạy lại](guided-demo-20261201.md).
+Ảnh và biên bản trước đợt refactor được giữ để đối chiếu: [demo và thống kê ngày 01/12](guided-demo-20261201.md), [review trước freeze](pre-freeze-20261130.md).
 
 | Luồng | Phần đã triển khai |
 |---|---|
-| Khoanh vùng | Hội thoại báo cáo và bổ sung tình tiết, kích hoạt hộ, đồng ý chia sẻ, ba thẻ hướng dẫn, tải hồ sơ Markdown và banner dự phòng. |
+| Khoanh vùng | Hội thoại báo cáo và bổ sung thông tin, kích hoạt hộ, đồng ý chia sẻ, danh sách ba việc nên làm, tải tóm tắt Markdown và banner dự phòng. |
 | Tiếp sức | Hàng đợi và hồ sơ hai cột trên desktop, xem trước câu hỏi, sửa cụm từ và cụm loại trừ, kiểm thử lại đúng phiên bản, chọn giai đoạn duyệt và thu hồi. |
-| Chặn đúng | Chọn ví và người nhận, xem số dư và thông báo bảo vệ, chuyển tiền, câu hỏi bốn phương án, biên lai, so sánh hai quyết định và chạy lại giao dịch. |
+| Chặn đứng | Chọn ví và người nhận, xem số dư và thông báo bảo vệ, chuyển tiền, câu hỏi bốn phương án, biên lai, so sánh hai quyết định và chạy lại giao dịch. |
 
 ## Chạy trên Windows
 
@@ -42,18 +45,17 @@ Mở PowerShell thứ hai từ thư mục gốc.
 ```powershell
 Set-Location frontend
 npm.cmd ci
-npm.cmd run gen:types
 npm.cmd run build
 npm.cmd run dev
 ```
 
-Mở [bản dev](http://127.0.0.1:5173/) hoặc [bản build do FastAPI phục vụ](http://127.0.0.1:8000/). Mục `gen:types` cần backend chạy ở cổng 8000. Khởi động lại backend sau khi chỉnh registry để nạp dữ liệu mới.
+Mở [bản dev](http://127.0.0.1:5173/) hoặc [bản build do FastAPI phục vụ](http://127.0.0.1:8000/). Chỉ chạy `npm.cmd run gen:types` khi schema backend đổi; lệnh này cần backend ở cổng 8000. Khởi động lại backend sau khi chỉnh registry để nạp dữ liệu mới.
 
 ## Demo để review
 
 Trang chủ có sẵn nguyên văn báo cáo cô Lan và giao dịch chú Hùng từ kịch bản công khai. Khi chưa đăng nhập ở `/help`, chọn **Đăng nhập để chia sẻ báo cáo với FraudOps** để mở form ngay trong cuộc trò chuyện. Nội dung đang nhập và các tình tiết đã gửi được giữ trong bộ nhớ khi đăng nhập hoặc đổi trang; không lưu nội dung vào trình duyệt. Báo cáo ẩn danh cần bật đồng ý rồi bấm **Gửi báo cáo vào workspace** để tạo hồ sơ mới trong workspace đăng nhập. Không tự chia sẻ khi đăng nhập; vẫn có thể nhận hướng dẫn ẩn danh.
 
-Sau đăng nhập, chọn **Bắt đầu demo có hướng dẫn**, đọc thông báo xóa dữ liệu rồi **Xác nhận đặt lại**. Thanh bước giữ đúng ID báo cáo và luật vừa tạo khi đổi trang:
+Mở **Kịch bản demo** ở trang chủ hoặc **Công cụ demo** ở trang khác. Sau đăng nhập, chọn **Bắt đầu demo có hướng dẫn**, đọc thông báo xóa dữ liệu rồi **Xác nhận đặt lại**. Mẫu báo cáo/giao dịch và hướng dẫn năm bước ở khu vực demo của trang chủ. Thanh bước giữ đúng ID báo cáo và luật vừa tạo khi đổi trang:
 
 1. Mẫu cô Lan, kích hoạt hộ và ví cô Lan được điền sẵn; tự bật đồng ý rồi gửi.
 2. Bấm chuyển giao dịch chú Hùng đã điền sẵn; xem kết quả thực tế trước khi có luật.
@@ -66,7 +68,7 @@ Mỗi bước chỉ hoàn thành từ phản hồi API thành công. Gửi lỗi
 Ở FraudOps, mở luật đang hiệu lực để xem **Sau khi bật**: số lần hỏi, lựa chọn khớp thủ đoạn, mục đích lành, mục đích khác, báo nhầm và lần khớp gần nhất. Thẻ tự tải lại khi mở luật, sau duyệt và khi quay lại tab; có **Làm mới** và **Thử lại thống kê**. Số lựa chọn khớp thủ đoạn không phải số giao dịch đã chặn. Gợi ý nâng giai đoạn chỉ để chuyên viên xem xét.
 
 1. Đăng nhập ở **Ví sandbox** và đặt lại workspace nếu muốn bắt đầu từ dữ liệu mẫu.
-2. Về trang chủ. Mở **Tin nhắn**, chọn **Trợ lí** rồi **Trò chuyện mới**. Gửi báo cáo demo, chọn bảo vệ ví cô Lan và bật đồng ý chia sẻ. Xem ba thẻ hướng dẫn và tải hồ sơ.
+2. Về trang chủ, bấm **Kiểm tra tin nhắn**. Gửi báo cáo demo, chọn bảo vệ ví cô Lan và bật đồng ý chia sẻ. Xem danh sách việc nên làm và tải bản tóm tắt.
 3. Trong ví chú Hùng, chuyển 1.200.000 đ tới tài khoản cá nhân …7731 với nội dung mẫu `xac thuc ho so cap nhat thue HKD`. Bật so sánh hai quyết định.
 4. Vào **FraudOps**, mở hồ sơ, biên dịch và xem mẫu sạch khớp nhầm. Thêm cụm loại trừ phù hợp, lưu, chạy lại kiểm thử, chọn **Hỏi mục đích** rồi duyệt luật. Nếu còn khớp nhầm, lần duyệt cần lý do ghi đè theo SPEC.
 5. Về ví, **Chạy lại giao dịch vừa rồi**. Xem bốn phương án và chọn mục đích khớp thủ đoạn để kiểm tra trạng thái dừng, biên lai và số dư.
