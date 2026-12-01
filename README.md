@@ -146,7 +146,7 @@ scripts/       deploy.sh, smoke.sh
 
 ### Ngưỡng (hiệu chỉnh chỉ trên tập dev)
 
-`bench/calibrate.py` quét ngưỡng từ 0,60 đến 0,95 trên 12 luật dev do LLM thật biên dịch × 265 mẫu sạch, cộng các giao dịch hợp lệ của dev (tổng 3.191 cặp). Trích từ `bench/results/calibration_20261128T0933Z.md`:
+`bench/calibrate.py` quét ngưỡng từ 0,60 đến 0,95 trên 12 luật dev do LLM thật biên dịch × 265 mẫu sạch (tập sạch lúc hiệu chỉnh 28/11, trước khi thêm mẫu lộn xộn), cộng các giao dịch hợp lệ của dev (tổng 3.191 cặp). Trích từ `bench/results/calibration_20261128T0933Z.md`:
 
 | Ngưỡng | Biến thể dev bật câu hỏi | Cặp sạch bị khớp nhầm |
 |---|---|---|
@@ -182,11 +182,14 @@ Assembler luôn chạy lại validator; phương án "Mục đích khác" (`UNCL
 
 | Tập | Nội dung | Nguồn |
 |---|---|---|
-| Tập sạch (`backend/data/benign_corpus.json`) | 240 mẫu sinh từ template (tiền nhà, tiền hàng, học phí, mừng cưới, đặt cọc…) + 25 ca bẫy viết tay (nhóm "thuê", phí kế toán, hoàn tiền, cập nhật phần mềm bán hàng, nộp thuế qua kênh chính thức) | `bench/gen_benign.py`, seed cố định |
+| Tập sạch (`backend/data/benign_corpus.json`) | 1.265 mẫu: 240 mẫu sinh từ template (tiền nhà, tiền hàng, học phí, mừng cưới, đặt cọc…) + 25 ca bẫy viết tay (nhóm "thuê", phí kế toán, hoàn tiền, cập nhật phần mềm bán hàng, nộp thuế qua kênh chính thức) + 1.000 mẫu "lộn xộn" (bỏ dấu, teencode, mã đơn, tên người kiểu ngân hàng tự điền, nội dung rất ngắn, phí dịch vụ hợp lệ dễ nhầm; thêm 01/12) | `bench/gen_benign.py`, seed cố định |
+| Tập đánh giá khớp nhầm (`bench/data/benign_eval.json`) | 800 mẫu lộn xộn, seed khác, không trùng tập sạch; chỉ dùng để đo luật **sau khi** đã sửa (`bench/benign_fp.py`), không dùng để sửa luật | `bench/gen_benign.py` |
 | Tập dev (`bench/cases/dev/`) | 12 ca: 4 biến thể thủ đoạn mới, 1 "dịch vụ thu hồi tiền", 1 lộ OTP, 2 bị dặn trước, 1 nội dung trống, 3 giao dịch hợp lệ dễ nhầm | Viết tay, dữ liệu tổng hợp |
 | Held-out | 10–12 ca do thành viên **không** tinh chỉnh prompt viết; người tinh chỉnh không xem; chạy đúng 1 lượt sau freeze | `bench/heldout.*` (commit sau lượt chạy) |
-| Output dự phòng (`backend/data/fallback_tactics.json`) | Output biên dịch **thật** của LLM cho 3 thủ đoạn (thuế HKD, thu hồi tiền, giả danh cơ quan chức năng), chép nguyên văn kèm model và thời điểm | `bench/save_fallback.py` |
-| Embedding tính sẵn (`backend/data/embeddings_seed.npz`) | 320 vector: tập sạch, nội dung giao dịch dev, anchor và biến thể dự phòng; khởi động server không tốn quota | `bench/build_seed.py` |
+| Output dự phòng (`backend/data/fallback_tactics.json`) | Output biên dịch **thật** của LLM cho 3 thủ đoạn (thuế HKD, thu hồi tiền, giả danh cơ quan chức năng), chép nguyên văn kèm model và thời điểm. Thuế HKD lấy từ ca D-09 (01/12; bản D-01 cũ có câu mẫu dính chữ do LLM viết) | `bench/save_fallback.py` |
+| Embedding tính sẵn (`backend/data/embeddings_seed.npz`) | 1.317 vector: tập sạch, nội dung giao dịch dev, anchor và biến thể dự phòng; khởi động server không tốn quota | `bench/build_seed.py` |
+
+**Khớp nhầm sau khi chuyên viên sửa luật** (`bench/benign_fp.py`, `bench/results/benign_fp_20261201T1427Z.md`). 12 luật dev do Gemini biên dịch, mỗi luật được sửa bằng phương án "Đề xuất cách sửa" theo tập sạch (1 vòng là đủ cho mọi luật), rồi đo trên tập đánh giá riêng 800 mẫu chưa từng dùng để sửa, giả định mọi người nhận là người lạ: **2/9.600 cặp (luật, giao dịch) khớp nhầm, cận trên Wilson 95% là 0,08%**; luật tệ nhất 1/800 (cận trên 0,70%). Đây là dữ liệu tổng hợp; ở đối tác thật, cổng kiểm thử chạy trên nội dung giao dịch lịch sử của chính họ.
 
 Toàn bộ là dữ liệu tổng hợp: không có PII, số tài khoản, CCCD hay OTP thật.
 

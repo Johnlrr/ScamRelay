@@ -16,6 +16,7 @@ from app.ai.rule_ai import compile_rule
 from app.config import SEMANTIC_THRESHOLD
 from app.core.assembler import assemble_rule, rule_to_draft
 from app.core.baseline import baseline_score
+from app.core.preprocess import norm_match
 from app.core.layer1 import layer1_match, semantic_phrases
 from app.core.regression import run_regression
 from app.core.semantic import InMemoryEmbeddingCache, SemanticMatcher, preload_seed
@@ -63,11 +64,11 @@ def test_demo_flow2_real_output(matcher):
     r1 = run(run_regression(rule, anchors, matcher=matcher))
     assert not r1.degraded and r1.benign_checked >= 220
     assert r1.benign_flagged >= 1
-    broad = max(r1.flags_by_anchor, key=r1.flags_by_anchor.get)
+    broad = set(r1.flags_by_anchor)          # UI tô đậm MỌI anchor tự nó vượt ngưỡng (28/11)
 
-    # 5) chuyên viên xóa anchor gây khớp nhầm → bản nháp qua lại validator → version 2
+    # 5) chuyên viên xóa các anchor được tô đậm → bản nháp qua lại validator → version 2
     draft = rule_to_draft(rule)
-    draft.conditions[0].anchor_phrases = [x for x in draft.conditions[0].anchor_phrases if x != broad]
+    draft.conditions[0].anchor_phrases = [x for x in draft.conditions[0].anchor_phrases if norm_match(x) not in broad]
     v2 = validate_llm_output(draft.model_dump())
     assert v2.ok, v2.errors
     rule2 = assemble_rule(v2.sanitized_draft, rule_id="RL-DEMO", version=2, source_incident_id="INC-LAN",

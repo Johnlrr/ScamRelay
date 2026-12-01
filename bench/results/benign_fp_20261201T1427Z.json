@@ -1,0 +1,219 @@
+[
+ {
+  "case": "D-01",
+  "family": "FAKE_HKD_TAX_VERIFICATION",
+  "product_first": 1,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 1,
+  "changes": [
+   "+dich vu ke toan"
+  ],
+  "variants": "6/6",
+  "eval_before_new": 0,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": true,
+  "degraded": false
+ },
+ {
+  "case": "D-02",
+  "family": "FAKE_HKD_TAX_VERIFICATION",
+  "product_first": 0,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 0,
+  "changes": [],
+  "variants": "5/6",
+  "eval_before_new": 0,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": true,
+  "degraded": false
+ },
+ {
+  "case": "D-03",
+  "family": "FAKE_HKD_TAX_VERIFICATION",
+  "product_first": 1,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 1,
+  "changes": [
+   "+dich vu ke toan"
+  ],
+  "variants": "5/6",
+  "eval_before_new": 0,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": true,
+  "degraded": false
+ },
+ {
+  "case": "D-04",
+  "family": "FAKE_HKD_TAX_VERIFICATION",
+  "product_first": 3,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 1,
+  "changes": [
+   "+gia han hop dong thue",
+   "+hoc phi lop ke toan",
+   "+dich vu ke toan"
+  ],
+  "variants": "6/6",
+  "eval_before_new": 0,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": true,
+  "degraded": false
+ },
+ {
+  "case": "D-05",
+  "family": "RECOVERY_FEE_SCAM",
+  "product_first": 0,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 0,
+  "changes": [],
+  "variants": "5/6",
+  "eval_before_new": 0,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": false,
+  "degraded": false
+ },
+ {
+  "case": "D-06",
+  "family": "FAKE_SUPPORT_REMOTE_APP",
+  "product_first": 0,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 0,
+  "changes": [],
+  "variants": "4/6",
+  "eval_before_new": 0,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": false,
+  "degraded": false
+ },
+ {
+  "case": "D-07",
+  "family": "FAKE_HKD_TAX_VERIFICATION",
+  "product_first": 1,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 1,
+  "changes": [
+   "+dich vu ke toan"
+  ],
+  "variants": "6/6",
+  "eval_before_new": 0,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": true,
+  "degraded": false
+ },
+ {
+  "case": "D-08",
+  "family": "FAKE_HKD_TAX_VERIFICATION",
+  "product_first": 7,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 1,
+  "changes": [
+   "-phi xac minh thue ho kinh doanh",
+   "-thanh toan tien xac nhan thue",
+   "-phi tham dinh ho so thue hkd"
+  ],
+  "variants": "6/6",
+  "eval_before_new": 3,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": true,
+  "degraded": false
+ },
+ {
+  "case": "D-09",
+  "family": "FAKE_HKD_TAX_VERIFICATION",
+  "product_first": 1,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 1,
+  "changes": [
+   "+dich vu ke toan"
+  ],
+  "variants": "6/6",
+  "eval_before_new": 0,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": true,
+  "degraded": false
+ },
+ {
+  "case": "D-10",
+  "family": "FAKE_HKD_TAX_VERIFICATION",
+  "product_first": 0,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 0,
+  "changes": [],
+  "variants": "6/6",
+  "eval_before_new": 1,
+  "eval_after_new": 1,
+  "eval_after_known": 1,
+  "eval_after_examples": [
+   "thanh toan hoa don nhap giay"
+  ],
+  "hung": true,
+  "degraded": false
+ },
+ {
+  "case": "D-11",
+  "family": "IMPERSONATE_AUTHORITY",
+  "product_first": 0,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 0,
+  "changes": [],
+  "variants": "6/6",
+  "eval_before_new": 0,
+  "eval_after_new": 0,
+  "eval_after_known": 0,
+  "eval_after_examples": [],
+  "hung": false,
+  "degraded": false
+ },
+ {
+  "case": "D-12",
+  "family": "FAKE_HKD_TAX_VERIFICATION",
+  "product_first": 4,
+  "product_after": 0,
+  "product_n": 1265,
+  "rounds": 1,
+  "changes": [
+   "+hoc phi lop ke toan",
+   "+cong chung hop dong",
+   "+dich vu ke toan",
+   "+phi chuyen nha tro"
+  ],
+  "variants": "5/6",
+  "eval_before_new": 1,
+  "eval_after_new": 1,
+  "eval_after_known": 1,
+  "eval_after_examples": [
+   "hoc phi ve th 2"
+  ],
+  "hung": true,
+  "degraded": false
+ }
+]

@@ -10,6 +10,28 @@ from app import config, db, ratelimit
 from app.ai import llm_client
 
 
+class FakeClock:
+    """Đồng hồ đứng yên cho bộ đếm. Dùng time.time() thật thì test chập chờn trên WSL2: đồng hồ hệ thống nhảy
+    khi máy ngủ/thức hoặc đồng bộ giờ với Windows (nhảy tới ≥ 60s → lượt 11 lọt; lùi → retry-after > 60)."""
+
+    def __init__(self) -> None:
+        self.now = 1_800_000_000.0
+
+    def time(self) -> float:
+        return self.now
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch) -> FakeClock:
+    import limits.storage.memory
+    import limits.strategies
+
+    c = FakeClock()
+    for mod in (limits.storage.memory, limits.strategies, ratelimit):
+        monkeypatch.setattr(mod, "time", c)
+    return c
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)          # không có LLM → classifier từ khóa, không gọi mạng
@@ -37,10 +59,21 @@ def test_session_limit_10_per_minute(client):
     r = analyze(client, h1)
     assert r.status_code == 429
     assert r.json()["error"]["code"] == "RATE_LIMITED" and "thử lại sau" in r.json()["error"]["message_vi"]
-    assert 1 <= int(r.headers["retry-after"]) <= 60
+    assert int(r.headers["retry-after"]) == 60                    # đồng hồ đứng yên: còn đúng 60 giây
     assert analyze(client, h2).status_code == 200                   # phiên khác không bị ảnh hưởng
     # compile dùng chung hạn mức phiên (cũng gọi LLM)
     assert client.post("/v1/fraudops/rules/compile", headers=h1, json={"incident_id": "x"}).status_code == 429
+
+
+def test_session_window_slides(client, clock):
+    h = login(client, "judge_01", "pw1")
+    for _ in range(10):
+        assert analyze(client, h).status_code == 200
+    clock.now += 30
+    r = analyze(client, h)
+    assert r.status_code == 429 and int(r.headers["retry-after"]) == 30
+    clock.now += 31                                                  # lượt đầu đã ra khỏi cửa sổ 60 giây
+    assert analyze(client, h).status_code == 200
 
 
 def test_ip_limit_per_day(client, monkeypatch):
