@@ -1,16 +1,32 @@
-import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction, type FormEvent, type ReactNode } from 'react';
 import { ApiError, messageOf, request, type Schema, type Session } from './api';
 
 type Workspace = {
   session: Session | null;
   sessionExpired: boolean;
   revision: number;
+  report: ReportState;
+  setReport: Dispatch<SetStateAction<ReportState>>;
   lastTransfer: Schema<'TransferRequest'> | null;
   rememberTransfer: (transfer: Schema<'TransferRequest'>) => void;
   signIn: (values: Schema<'LoginRequest'>) => Promise<void>;
   signOut: () => void;
   reset: () => Promise<void>;
   call: <T>(path: string, options?: { method?: 'POST' | 'PUT'; body?: unknown }) => Promise<T>;
+};
+
+type ReportState = {
+  evidence: string;
+  followup: string;
+  messages: string[];
+  proxy: boolean;
+  wallet: string;
+  consent: boolean;
+  result: Schema<'AnalyzeResponse'> | null;
+  workspaceId: string | null;
+};
+export const emptyReport: ReportState = {
+  evidence: '', followup: '', messages: [], proxy: false, wallet: '', consent: false, result: null, workspaceId: null,
 };
 
 const Context = createContext<Workspace | null>(null);
@@ -29,6 +45,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState(readSession);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [report, setReport] = useState<ReportState>(emptyReport);
   const [lastTransfer, setLastTransfer] = useState<Schema<'TransferRequest'> | null>(null);
   useEffect(() => {
     if (session) sessionStorage.setItem(sessionKey, JSON.stringify(session));
@@ -39,10 +56,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     session,
     sessionExpired,
     revision,
+    report, setReport,
     lastTransfer,
     rememberTransfer: setLastTransfer,
     async signIn(body) {
       setSession(await request<Session>('/v1/auth/login', { method: 'POST', body }));
+      setReport((current) => ({ ...current, consent: false }));
       setSessionExpired(false);
       setRevision((current) => current + 1);
     },
@@ -50,11 +69,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setSession(null);
       setSessionExpired(false);
       setLastTransfer(null);
+      setReport(emptyReport);
       setRevision((current) => current + 1);
     },
     async reset() {
       await value.call('/v1/demo/reset', { method: 'POST' });
       setLastTransfer(null);
+      setReport(emptyReport);
       setRevision((current) => current + 1);
     },
     async call(path, options) {

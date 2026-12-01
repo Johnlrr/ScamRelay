@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { messageOf, modeLabels, money, provenanceLabels, type Schema } from './api';
-import { contactHref, ErrorNotice, Notice, useWorkspace } from './workspace';
+import { contactHref, emptyReport, ErrorNotice, LoginForm, Notice, useWorkspace } from './workspace';
 
 const demoWallets = [
   { id: 'W-LAN', label: 'Ví cô Lan' },
@@ -61,44 +61,40 @@ function exportReport(result: Schema<'AnalyzeResponse'>) {
 }
 
 export function HelpPage() {
-  const { call, session } = useWorkspace();
+  const { call, session, report, setReport } = useWorkspace();
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const view = search.get('view');
   const inMessages = view === 'messages' || view === 'assistant';
   const assistantTab = view === 'assistant';
-  const [evidence, setEvidence] = useState('');
-  const [followup, setFollowup] = useState('');
-  const [lastMessage, setLastMessage] = useState('');
-  const [proxy, setProxy] = useState(false);
-  const [wallet, setWallet] = useState('');
-  const [consent, setConsent] = useState(false);
-  const [result, setResult] = useState<Schema<'AnalyzeResponse'> | null>(null);
+  const { evidence, followup, messages, proxy, wallet, consent, result } = report;
+  const update = (patch: Partial<typeof report>) => setReport((current) => ({ ...current, ...patch }));
+  const [showLogin, setShowLogin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const evidenceField = useRef<HTMLTextAreaElement>(null);
   const submitting = useRef(false);
+  const sameWorkspace = report.workspaceId === (session?.workspace_id ?? null);
 
   useEffect(() => { pageHeading.current?.focus({ preventScroll: true }); }, [view]);
 
-  async function analyze(event: FormEvent<HTMLFormElement>) {
+  async function analyze(event: FormEvent<HTMLFormElement>, reshare = false) {
     event.preventDefault();
-    const message = (result ? followup : evidence).trim();
+    const message = (reshare ? messages.join('\n') : result ? followup : evidence).trim();
     if (submitting.current || !message) return;
     const share = Boolean(session && consent);
-    const body: Schema<'AnalyzeRequest'> = result
+    const body: Schema<'AnalyzeRequest'> = result && sameWorkspace && !reshare
       ? { text: '', is_proxy: proxy, incident_id: result.incident_id, followup_text: message, consent_handoff: share }
-      : { text: message, is_proxy: proxy, protect_wallet_id: session && wallet ? wallet : null, consent_handoff: share };
+      : { text: result && !reshare ? [...messages, message].join('\n') : message, is_proxy: proxy, protect_wallet_id: session && wallet ? wallet : null, consent_handoff: share };
     submitting.current = true;
     setBusy(true);
     setError('');
     try {
-      setResult(await call<Schema<'AnalyzeResponse'>>('/v1/incidents/analyze', { method: 'POST', body }));
-      setLastMessage(message);
-      setFollowup('');
-      setEvidence('');
+      const value = await call<Schema<'AnalyzeResponse'>>('/v1/incidents/analyze', { method: 'POST', body });
+      update({ result: value, workspaceId: session?.workspace_id ?? null,
+        messages: reshare ? messages : [...messages, message], followup: '', evidence: '' });
       window.requestAnimationFrame(() => resultHeading.current?.focus());
     } catch (cause) {
       setError(messageOf(cause));
@@ -109,13 +105,7 @@ export function HelpPage() {
   }
 
   function restart() {
-    setEvidence('');
-    setLastMessage('');
-    setResult(null);
-    setWallet('');
-    setProxy(false);
-    setConsent(false);
-    setFollowup('');
+    setReport(emptyReport);
     setError('');
     if (inMessages) navigate('/help');
     else window.requestAnimationFrame(() => evidenceField.current?.focus());
@@ -150,19 +140,24 @@ export function HelpPage() {
       <div><p className="eyebrow">Khoanh vùng</p><h1 ref={pageHeading} tabIndex={-1}>Trợ lí ScamRelay</h1></div>
     </div>
     <div className="phone-body stack">
+      {!session && <div className="stack">
+        <button type="button" className="button secondary" disabled={busy} onClick={() => setShowLogin((value) => !value)}
+          aria-expanded={showLogin}>Đăng nhập để chia sẻ báo cáo với FraudOps</button>
+        {showLogin && <LoginForm title="Đăng nhập để chia sẻ" />}
+      </div>}
       {!result && <>
         <p className="chat-message chat-message--assistant">Bạn đang thấy điều gì đáng ngờ? Hãy dán đoạn chat hoặc kể ngắn gọn chuyện đã xảy ra.</p>
         <form onSubmit={analyze} className="panel stack chat-composer">
-          <label>Đoạn chat hoặc mô tả<textarea ref={evidenceField} name="evidence" autoComplete="off" value={evidence} onChange={(event) => setEvidence(event.target.value)}
+          <label>Đoạn chat hoặc mô tả<textarea ref={evidenceField} name="evidence" autoComplete="off" value={evidence} onChange={(event) => update({ evidence: event.target.value })}
             placeholder="Nhập hoặc dán nội dung cần kiểm tra" rows={4} maxLength={6000} required disabled={busy} /></label>
-          <label className="check"><input type="checkbox" checked={proxy} onChange={(event) => setProxy(event.target.checked)} disabled={busy} />
+          <label className="check"><input type="checkbox" checked={proxy} onChange={(event) => update({ proxy: event.target.checked })} disabled={busy} />
             Tôi là người thân kích hoạt hộ</label>
-          {session && <label>Yêu cầu tạm giữ bảo vệ ví<select value={wallet} onChange={(event) => setWallet(event.target.value)} disabled={busy}>
+          {session && <label>Yêu cầu tạm giữ bảo vệ ví<select value={wallet} onChange={(event) => update({ wallet: event.target.value })} disabled={busy}>
             <option value="">Chỉ nhận hướng dẫn</option>
             {demoWallets.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
           </select></label>}
           {proxy && <p className="muted">Bạn có thể yêu cầu bảo vệ ví sandbox. Chỉ chủ ví xem được số dư và lịch sử giao dịch trong luồng ví.</p>}
-          {session && <Consent checked={consent} onChange={setConsent} disabled={busy} />}
+          {session && <Consent checked={consent} onChange={(value) => update({ consent: value })} disabled={busy} />}
           <p className="privacy">Nội dung sẽ được xử lý bởi Google Gemini; vui lòng che thông tin cá nhân.</p>
           <ErrorNotice error={error} />
           <button className="button primary" disabled={!evidence.trim() || busy}>{busy ? 'Đang phân tích…' : 'Gửi để kiểm tra'}</button>
@@ -170,7 +165,7 @@ export function HelpPage() {
       </>}
       {busy && <div className="panel stack loading" role="status"><p>Đang đọc đoạn chat… (tối đa 30 giây)</p><div /><div /></div>}
       {result && <>
-        <div className="chat-message"><strong>Bạn đã gửi</strong><p>{lastMessage}</p></div>
+        <div className="chat-message"><strong>Bạn đã gửi</strong><p>{messages.at(-1)}</p></div>
         {result.degraded && <Notice tone="warning">Đang dùng chế độ dự phòng. Hướng dẫn dựa trên dấu hiệu nhận diện sẵn có.</Notice>}
         <section className="panel stack help-result" data-mode={result.mode} aria-labelledby="help-result">
           <p className="eyebrow">Kết quả phân tích</p>
@@ -188,13 +183,25 @@ export function HelpPage() {
           })}</ol>
           <button type="button" className="button secondary" onClick={() => exportReport(result)}>Kể 1 lần, dùng mọi nơi · Tải .md</button>
         </section>
+        {session && !sameWorkspace && <form onSubmit={(event) => void analyze(event, true)} className="panel stack">
+          <h2>Chia sẻ báo cáo vừa nhận hướng dẫn</h2>
+          <p>Gửi lại nội dung đã nhập vào workspace đang đăng nhập. Chọn đồng ý rồi bấm gửi để chuyển hồ sơ cho FraudOps.</p>
+          <label>Yêu cầu tạm giữ bảo vệ ví<select value={wallet} onChange={(event) => update({ wallet: event.target.value })} disabled={busy}>
+            <option value="">Chỉ chia sẻ báo cáo</option>
+            {demoWallets.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
+          </select></label>
+          <Consent checked={consent} onChange={(value) => update({ consent: value })} disabled={busy} />
+          <p className="privacy">Nội dung sẽ được xử lý bởi Google Gemini; vui lòng che thông tin cá nhân.</p>
+          <ErrorNotice error={error} />
+          <button className="button primary" disabled={!consent || busy}>{busy ? 'Đang chia sẻ…' : 'Gửi báo cáo vào workspace'}</button>
+        </form>}
         <form onSubmit={analyze} className="panel stack chat-composer">
           <h2>Thêm tình tiết</h2>
-          <label>Thông tin mới<textarea name="followup" autoComplete="off" value={followup} onChange={(event) => setFollowup(event.target.value)} required rows={3}
+          <label>Thông tin mới<textarea name="followup" autoComplete="off" value={followup} onChange={(event) => update({ followup: event.target.value })} required rows={3}
             maxLength={6000} disabled={busy} /></label>
-          {result.consent_handoff
+          {result.consent_handoff && sameWorkspace
             ? <Notice tone="success">Đã chia sẻ hồ sơ với đội chống gian lận trong workspace demo.</Notice>
-            : session && <Consent checked={consent} onChange={setConsent} disabled={busy} />}
+            : session && sameWorkspace && <Consent checked={consent} onChange={(value) => update({ consent: value })} disabled={busy} />}
           <p className="privacy">Nội dung sẽ được xử lý bởi Google Gemini; vui lòng che thông tin cá nhân.</p>
           <ErrorNotice error={error} />
           <button className="button primary" disabled={!followup.trim() || busy}>{busy ? 'Đang cập nhật…' : 'Cập nhật hồ sơ'}</button>

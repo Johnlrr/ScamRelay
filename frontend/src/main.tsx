@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { messageOf } from './api';
+import { messageOf, money } from './api';
+import { demoReport, demoTransfer } from './demo-data';
 import { HelpPage } from './help';
 import { OpsPage } from './ops';
 import { WalletPage } from './wallet';
@@ -54,6 +55,13 @@ function Home() {
           <li>Tại <Link to="/ops">FraudOps</Link>, biên dịch, sửa cụm loại trừ, chạy lại kiểm thử và duyệt.</li>
           <li>Về Ví sandbox, chạy lại giao dịch và trả lời câu hỏi mục đích.</li>
         </ol>
+        <div className="stack demo-samples">
+          <h3>Mẫu báo cáo cô Lan</h3><p>{demoReport}</p>
+          <h3>Giao dịch chú Hùng</h3>
+          <p>{money(demoTransfer.amount_vnd)} · người nhận {demoTransfer.to_account_id}</p>
+          <p>Nội dung: <code>{demoTransfer.transfer_note}</code></p>
+          <p className="muted">Dùng đúng giao dịch này trước và sau khi duyệt luật. Đây là dữ liệu tổng hợp.</p>
+        </div>
         <a href="/docs">Tài liệu API</a>
       </section>
     </section>
