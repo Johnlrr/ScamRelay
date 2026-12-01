@@ -118,10 +118,13 @@ export function LoginForm({ title = 'Đăng nhập sandbox' }: { title?: string 
 }
 
 export function ContactLinks({ channels }: { channels: Schema<'OfficialChannel'>[] }) {
-  return channels.length > 0 && <ul className="clean-list contact-list">{channels.map((channel) => {
+  const contacts = channels.flatMap((channel) => {
     const href = contactHref(channel);
-    return <li key={channel.id}>{href ? <a href={href} rel="noreferrer">{channel.title_vi}</a> : channel.title_vi}</li>;
-  })}</ul>;
+    return href ? [{ channel, href }] : [];
+  });
+  return contacts.length > 0 && <ul className="clean-list contact-list">{contacts.map(({ channel, href }) =>
+    <li key={channel.id}><a href={href} rel="noreferrer">{channel.title_vi}</a></li>,
+  )}</ul>;
 }
 
 export function contactHref(contact: Pick<Schema<'OfficialChannel'>, 'contact_type' | 'contact_value' | 'source_url'>) {

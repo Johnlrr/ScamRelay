@@ -73,4 +73,26 @@ Khi báo cáo độc lập thứ hai đến sau lần duyệt đầu, API đọc
 
 - **Giao diện và câu chữ.** Xem cảnh báo trước khi gửi báo cáo, ba thẻ hướng dẫn và cách ví nói rõ chuyển, giữ hay dừng tiền.
 - **Nhịp demo FraudOps.** Xem vị trí mẫu khớp nhầm, ô thêm cụm loại trừ, lý do khóa duyệt và đồng hồ sau khi duyệt.
-- **Kênh hỗ trợ.** Registry có bốn mục chờ nguồn chính thức và ngày kiểm chứng. Hiện các thẻ tương ứng hiển thị hướng dẫn chung. Quỳnh xác nhận thông tin trước khi bật nút gọi hoặc mở link.
+- **Kênh hỗ trợ.** Ngày 01/12/2026, Quỳnh chốt danh mục liên hệ chỉ gồm tổng đài MoMo và trang báo cáo lừa đảo cho MoMo. Registry đã có số gọi, link, nguồn chính thức và ngày kiểm chứng. Không còn mục ngân hàng hoặc thuế chờ xác nhận. Xem [bản cập nhật kênh hỗ trợ](pre-freeze-20261130.md).
+
+## Thử bản public
+
+URL: [ScamRelay public](https://scamrelay.onrender.com). Dùng tài khoản workspace thử nghiệm mà Linh cấp; mọi dữ liệu nhập và giao dịch trong hướng dẫn này là dữ liệu tổng hợp. Các bước dưới dùng tình huống demo đã công khai, tách khỏi lượt chạy held-out chính thức.
+
+Linh cần deploy thay đổi trên nhánh `quynh` trước khi kiểm tra hai kênh MoMo mới. Chưa deploy thì bản public có thể vẫn hiện giao diện và registry cũ.
+
+| Bước | Thao tác | Kết quả cần thấy |
+|---|---|---|
+| 1 | Mở URL trên máy tính và điện thoại; vào `/wallet`, đăng nhập, chọn **Đặt lại demo** và xác nhận trong workspace thử nghiệm. | Trang mở được; ví có dữ liệu mẫu; không tràn ngang. |
+| 2 | Ở ví chú Hùng, chọn người nhận cá nhân có đuôi **7731**, số tiền **1.200.000**, nội dung `xac thuc ho so cap nhat thue HKD`; bật so sánh rồi **Kiểm tra và chuyển**. | Trước khi có luật, giao dịch demo được cho qua. |
+| 3 | Vào `/help`, chọn kích hoạt hộ, bảo vệ ví cô Lan, bật đồng ý chia sẻ. Nhập mô tả demo ngắn: “Có người tự xưng cán bộ thuế yêu cầu đóng 1,8 triệu phí xác minh hộ kinh doanh.” | Có 3 việc cần làm, thông báo bảo vệ ví, nút gọi MoMo. Tải hồ sơ `.md` mở và đọc được. |
+| 4 | Vào `/ops`, mở báo cáo vừa gửi, biên dịch và chạy kiểm thử. | Có bản nháp, xem trước câu hỏi, kết quả khớp nhầm và biến thể. Nếu còn khớp nhầm mà chưa ghi lý do ghi đè, nút duyệt bị khóa và giải thích rõ. |
+| 5 | Dùng ví dụ khớp nhầm để thêm cụm loại trừ, lưu và kiểm thử lại; khi không còn khớp nhầm, chọn **Hỏi mục đích** rồi duyệt. | Sau khi sửa phải kiểm thử lại đúng phiên bản; duyệt thành công có hai mốc thời gian. Không ghi đè chỉ để ép ca thử đạt. |
+| 6 | Quay lại `/wallet`, **Chạy lại giao dịch vừa rồi**, chọn mục đích phù hợp yêu cầu của người tự xưng cán bộ thuế. | Hiện câu hỏi và dòng cảnh báo chống dặn trước; sau xác nhận, giao dịch dừng, có biên lai và số dư không giảm so với trước lượt chạy lại. |
+| 7 | Tại kết quả dừng, kiểm tra danh sách liên hệ; mở link báo cáo và bấm nút gọi trên điện thoại. | Chỉ có tổng đài MoMo và **Báo cáo lừa đảo cho MoMo**; link mở đúng trang, nút gọi điền `1900545441`. Chỉ kiểm tra màn hình, không gọi hoặc gửi báo cáo thử ra hệ thống thật. |
+| 8 | Vào `/help`, tạo báo cáo demo mới và chọn bảo vệ ví cô Lan; ngay màn kết quả, bổ sung “Tôi đã lỡ tiết lộ OTP”, không nhập mã thật. Sau đó thử thanh toán điện từ ví cô Lan tới biller điện có sẵn. | Mức bảo vệ nâng lên nghi xâm phạm; hóa đơn điện cũng bị chặn. |
+| 9 | Ở `/ops`, thu hồi luật; vào `/docs` xem tài liệu; kiểm tra thêm khi thu hẹp màn hình hoặc mất mạng rồi kết nối lại. | Luật hiện đã thu hồi; `/docs` mở được; nút và thông báo lỗi đọc được, dữ liệu đã nhập không mất khi gửi lỗi. |
+
+Với ca chọn mục đích lành, dùng giao dịch mới hoặc đặt lại workspace và dựng lại luật: một giao dịch đã dừng có thể đang trong thời gian chờ, nên chạy lại ngay không phải lượt thử độc lập. Ở giai đoạn Hỏi mục đích và khi lớp đối tác không yêu cầu giữ, lựa chọn lành được đi tiếp kèm cảnh báo.
+
+Khi thấy lỗi, ghi: URL, máy tính/điện thoại và trình duyệt, thao tác tái hiện, kết quả mong đợi, kết quả thực tế và ảnh màn hình. Che thông tin đăng nhập. Ghi riêng trường hợp có banner dự phòng để đánh giá đúng chế độ đang chạy.

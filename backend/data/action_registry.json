@@ -2,34 +2,20 @@
   "actions": [
     {
       "id": "CALL_WALLET_HOTLINE_LOCK",
-      "title_vi": "Gọi tổng đài ví để tạm khóa tài khoản",
-      "contact": null,
-      "source_url": null,
-      "verified_at": null,
-      "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
-    },
-    {
-      "id": "CALL_BANK_HOTLINE",
-      "title_vi": "Gọi ngân hàng liên kết để khóa thẻ và tài khoản",
-      "contact": null,
-      "source_url": null,
-      "verified_at": null,
-      "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
-    },
-    {
-      "id": "VERIFY_TAX_OFFICIAL",
-      "title_vi": "Tự kiểm tra với cơ quan thuế qua kênh chính thức",
-      "contact": null,
-      "source_url": null,
-      "verified_at": null,
+      "title_vi": "Gọi tổng đài MoMo để tạm khóa tài khoản",
+      "detail_vi": "Gọi 1900 54 54 41, bấm phím 1 để báo khóa tài khoản khẩn cấp. Cước gọi 1.000đ/phút.",
+      "contact": { "type": "tel", "value": "1900545441" },
+      "source_url": "https://www.momo.vn/hoi-dap/cac-buoc-tam-khoa-tai-khoan-tu-dong-qua-tong-dai",
+      "verified_at": "2026-12-01",
       "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
     },
     {
       "id": "REPORT_SCAM_PORTAL",
-      "title_vi": "Báo cáo lừa đảo lên cổng cảnh báo chính thức",
-      "contact": null,
-      "source_url": null,
-      "verified_at": null,
+      "title_vi": "Báo cáo lừa đảo cho MoMo",
+      "detail_vi": "Gửi thông tin nghi vấn để MoMo kiểm tra và cảnh báo cộng đồng.",
+      "contact": { "type": "url", "value": "https://www.momo.vn/an-toan-bao-mat/bao-cao-lua-dao" },
+      "source_url": "https://www.momo.vn/an-toan-bao-mat/bao-cao-lua-dao",
+      "verified_at": "2026-12-01",
       "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
     }
   ]
