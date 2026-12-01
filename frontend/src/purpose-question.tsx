@@ -1,3 +1,4 @@
+import { Icon } from './icon';
 import type { ReactNode, Ref } from 'react';
 import type { Schema } from './api';
 
@@ -9,7 +10,7 @@ export function PurposeChoices({ question, description, selection }: {
   selection?: { value: string; onChange: (value: string) => void; disabled: boolean; firstOption: Ref<HTMLInputElement> };
 }) {
   return <>
-    {description ? description(question.anti_coaching_notice_vi) : <p className="dialog-notice">{question.anti_coaching_notice_vi}</p>}
+    {description ? description(question.anti_coaching_notice_vi) : <p className="dialog-notice"><Icon name="warning" />{question.anti_coaching_notice_vi}</p>}
     {selection ? <fieldset className="option-list" disabled={selection.disabled}>
       <legend className="sr-only">Chọn mục đích chuyển tiền</legend>
       {question.options.map((item, index) => <label key={item.id} className="check option">
