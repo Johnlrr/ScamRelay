@@ -169,6 +169,7 @@ scripts/       deploy.sh, smoke.sh
 | V3 | Lớp 1 chỉ gồm điều kiện **nội dung** trên `transfer_note`. Điều kiện hành vi do LLM đề xuất bị chuyển sang `behavior_hints` (chỉ để tham khảo), để luật rút từ vụ cô Lan không làm lọt vụ của chú Hùng |
 | V3b | Giới hạn số cụm và độ dài cho `CONTAINS_ANY` / `NOT_CONTAINS_ANY` |
 | V4 | Anchor: 3–12 câu, không trùng nhau, **cấm số ≥ 6 chữ số, SĐT, URL, email** (luật không nhắm vào tài khoản hay cá nhân) |
+| V4b | Tự tách từ dính chữ trong anchor do LLM viết ("hokinhdoanh" → "ho kinh doanh"), chỉ cảnh báo; không đổi ngưỡng |
 | V5 | Đúng một trường giá trị, nằm trong khoảng hợp lệ |
 | V6 | Đúng 3 phương án (2 `BENIGN` + 1 `TACTIC_MATCH`); câu hỏi trung lập, không chứa từ cấm như "lừa", "kẻ gian", "nghi ngờ"… |
 | V6b | Chỉ cảnh báo: phương án `TACTIC_MATCH` nêu nguyên văn câu mẫu (dễ bị dò đáp án) |

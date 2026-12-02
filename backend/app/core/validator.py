@@ -20,7 +20,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.schemas.rule import Condition, RelayRuleDraft, ValidationResult
-from app.core.preprocess import _PHONE, missing_vi_diacritics, norm, norm_match
+from app.core.preprocess import _PHONE, missing_vi_diacritics, norm, norm_match, split_glued
 
 # ---------------------------------------------------------------- hằng số
 
@@ -192,6 +192,24 @@ def _check_phrase_list(c: Condition, where: str, errors: list[str]) -> None:
             errors.append(f"V4: {where}.value_str_list[{i}] chứa {bad}")
 
 
+def _unglue_anchors(c: Condition, where: str, warnings: list[str]) -> Condition:
+    """V4b (tự sửa, chỉ cảnh báo): tách chữ dính trong anchor ("hokinhdoanh" → "ho kinh doanh"). Tất định, không
+    đổi ngưỡng; chỉ áp khi bản tách vẫn hợp lệ theo V4 và không trùng anchor khác."""
+    if c.op != "SEMANTIC_MATCH" or not c.anchor_phrases:
+        return c
+    seen = {norm_match(a) for a in c.anchor_phrases}
+    out: list[str] = []
+    for i, a in enumerate(c.anchor_phrases):
+        fixed = split_glued(a)
+        if fixed and ANCHOR_LEN[0] <= len(fixed) <= ANCHOR_LEN[1] and norm_match(fixed) not in seen:
+            warnings.append(f"V4b: {where}.anchor_phrases[{i}] dính chữ, tách '{a}' → '{fixed}'")
+            seen.add(norm_match(fixed))
+            out.append(fixed)
+        else:
+            out.append(a)
+    return c.model_copy(update={"anchor_phrases": out}) if out != c.anchor_phrases else c
+
+
 def _drop_empty(c: Condition) -> Condition:
     return c.model_copy(update={s: None for s in VALUE_SLOTS if not _present(getattr(c, s))})
 
@@ -283,6 +301,7 @@ def validate_rule(draft: RelayRuleDraft) -> ValidationResult:
 
     if errors:
         return ValidationResult(ok=False, errors=errors, warnings=warnings)
+    filters = [_unglue_anchors(c, f"conditions[{i}]", warnings) for i, c in enumerate(filters)]
     sanitized = draft.model_copy(
         update={"conditions": [_drop_empty(c) for c in filters], "behavior_hints": [_drop_empty(c) for c in hints]},
         deep=True,
