@@ -521,21 +521,22 @@ Cơ cấu gợi ý của tập held-out:
 ## Phụ lục B. Việc đội phải tự kiểm chứng trước khi nộp
 
 *Cập nhật 28/11 (bao): đã mở bản gốc của từng nguồn dưới đây. Số liệu do MoMo tự công bố thì ghi rõ là tự công bố.*
+*Kiểm lại 02/12 (bao): mở lại cả 11 nguồn bên dưới và 2 nguồn của registry (`action_registry.json`); tất cả còn truy cập được và còn đúng câu trích. Chỉnh diễn đạt ở ba chỗ cho sát bản gốc (nhãn cảnh báo, bảo hiểm, GASA).*
 
 - [x] **Tính năng MoMo ở mục 2.2.** Có nguồn chính thức cho 5/6 ý; chỉ ý "khoảng dừng giao dịch" phải hiểu là "tạm chặn":
   - **Chấm điểm rủi ro thời gian thực và hợp tác với Bộ Công an:** "AI phân tích và chấm điểm rủi ro theo thời gian thực, phát hiện khoảng 29.000 giao dịch bất thường mỗi ngày"; "phối hợp cùng Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao (A05) - Bộ Công an". Nguồn: [MoMo, 09/07/2026](https://www.momo.vn/tin-tuc/thong-bao/momo-va-bo-cong-an-dong-hop-tac-day-lui-lua-dao-8893). Số 29.000 là MoMo tự công bố.
-  - **Cảnh báo tài khoản nhận:** nhãn Xanh/Vàng/Đỏ ở màn hình chuyển tiền, có mô hình AI phân tích hành vi. Nguồn: [MoMo, 10/07/2025](https://www.momo.vn/tin-tuc/thong-bao/an-tam-giao-dich-voi-2-tinh-nang-an-toan-bao-mat-7646), lúc đăng ghi là "thử nghiệm"; [blog MoMo, không ghi ngày](https://www.momo.vn/blog/momo-co-an-toan-khong-giai-dap-tu-a-z-thong-tin-c198dt2342).
+  - **Cảnh báo tài khoản nhận:** nhãn Xanh/Vàng/Đỏ ở màn hình chuyển tiền tới ngân hàng, dựa trên danh sách của cơ quan nhà nước, báo cáo của cộng đồng và mô hình AI phân tích hành vi bất thường. Nguồn: [MoMo, 10/07/2025](https://www.momo.vn/tin-tuc/thong-bao/an-tam-giao-dich-voi-2-tinh-nang-an-toan-bao-mat-7646), lúc đăng ghi là "thử nghiệm"; [blog MoMo, không ghi ngày](https://www.momo.vn/blog/momo-co-an-toan-khong-giai-dap-tu-a-z-thong-tin-c198dt2342).
   - **"Khoảng dừng giao dịch":** MoMo mô tả là **tạm chặn** giao dịch nghi ngờ trước khi xác nhận, kèm cảnh báo và hướng dẫn gọi tổng đài. Nguồn: [MoMo, 12/05/2026](https://www.momo.vn/tin-tuc/thong-bao/momo-co-chuc-nang-chan-giao-dich-bat-thuong-bao-8059). Trên slide dùng chữ "tạm chặn giao dịch bất thường", không dùng "khoảng dừng".
   - **Hạn mức theo ứng dụng liên kết:** hạn mức theo giao dịch và theo ngày, đặt trong mục Liên Kết Thanh Toán; vượt hạn mức thì MoMo chặn giao dịch. Nguồn: [MoMo, 09/11/2026](https://www.momo.vn/tin-tuc/thong-bao/dat-han-muc-thanh-toan-cho-tung-ung-dung-khong-so-9112).
   - **Bảo hiểm An toàn chuyển tiền:**
     - Áp dụng cho giao dịch 10.000đ–2.000.000đ, phí 1.000đ/giao dịch, bồi thường tối đa 2.000.000đ/giao dịch.
     - Áp dụng cho chuyển MoMo→MoMo và MoMo→ngân hàng khi mua hàng hoặc thanh toán dịch vụ.
-    - Không áp dụng cho cho vay mượn, trả nợ, tặng cho, góp vốn, đầu tư.
+    - Không áp dụng cho cho vay mượn, trả nợ, tặng cho, góp vốn, đầu tư (và một số loại giao dịch khác MoMo liệt kê trong bài).
     - MoMo ghi rõ "Việc mua bảo hiểm không đồng nghĩa với mọi trường hợp bị lừa đảo đều được bồi thường."
     - Nguồn: [MoMo, 09/11/2026](https://www.momo.vn/tin-tuc/thong-bao/momo-ra-mat-bao-hiem-an-toan-chuyen-tien-boi-9119).
   - **Lưu ý định vị:** MoMo đã có tạm chặn và cảnh báo tài khoản nhận. ScamRelay không nói MoMo "thiếu" các tính năng này. Điểm khác là mang ngữ cảnh ngoài app của nạn nhân đầu tiên thành luật và câu hỏi cho người tiếp theo.
 - [x] **Số liệu thống kê lừa đảo.**
-  - GASA × Chongluadao ước tính thiệt hại tại Việt Nam là 391,8 nghìn tỷ đồng (16,23 tỷ USD), bằng 3,6% GDP. Có 1.063 người tham gia khảo sát. Nguồn: [GASA, 06/12/2023](https://gasa.org/knowledge-base/reports/state-of-scams-in-vietnam-report-2023).
+  - Theo nghiên cứu của GASA và Chongluadao, thiệt hại do lừa đảo tại Việt Nam là 391,8 nghìn tỷ đồng (16,23 tỷ USD), bằng 3,6% GDP. Nghiên cứu có 1.063 người tại Việt Nam chia sẻ trải nghiệm (bản gốc ghi "1,063 voices"). Nguồn: [GASA, 06/12/2023](https://gasa.org/knowledge-base/reports/state-of-scams-in-vietnam-report-2023).
   - Các tỷ lệ chi tiết (% mất tiền, % lấy lại được, % không trình báo) chỉ có trong bản đầy đủ dành cho hội viên GASA. Đội chưa đọc được bản này nên **không dùng** các tỷ lệ đó.
   - Chưa có số liệu của cơ quan chức năng Việt Nam đã đọc bản gốc, nên slide không dùng.
 - [x] **Cảnh báo chính thức cho hai thủ đoạn.**

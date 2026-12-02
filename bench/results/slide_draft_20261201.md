@@ -54,7 +54,8 @@ Không viết "0% báo nhầm".
 
 **Tốc độ** (`demo_rehearsal_20261201T131940Z.md`, bản deploy, Gemini thật): AI biên dịch + kiểm thử 7,5 giây;
 từ báo cáo tới khi luật có hiệu lực 14,8 giây (script tự bấm; trên video là thời gian thật của chuyên viên).
-Dự phòng khi Gemini lỗi: tập dượt 20/20 bước (`demo_rehearsal_20261201T043401Z.md`).
+Dự phòng khi Gemini lỗi: tập dượt 20/20 bước (`demo_rehearsal_20261202T030304Z.md`, code `main` 02/12, server local không có key Gemini: phân tích bằng từ khóa, biên dịch bằng output thật đã lưu từ ca D-09).
+Cùng code với Gemini thật (`demo_rehearsal_20261202T030244Z.md`, local): 20/20; luật demo khớp nhầm 2/1.265 → chọn phương án đề xuất 1 vòng → 0/1.265, biến thể 6/6. Số tốc độ trên slide vẫn lấy từ bản deploy (ở trên).
 
 ## Slide C. Q&A (chuẩn bị sẵn, mỗi câu 1–2 câu trả lời)
 
@@ -66,8 +67,8 @@ Dự phòng khi Gemini lỗi: tập dượt 20/20 bước (`demo_rehearsal_20261
    [HELD-OUT]; chỉ hỏi giao dịch giống thủ đoạn vừa được báo cáo.
 3. **"Mẫu sạch sinh từ template có đại diện không?"** — Đã thêm 1.000 mẫu lộn xộn (bỏ dấu, teencode, mã đơn, tên
    người kiểu ngân hàng tự điền) và đo trên một tập đánh giá riêng không dùng để sửa luật: sau khi sửa, 2/9.600 cặp khớp nhầm (cận trên 95%
-   0,08%; luật tệ nhất 1/800). Vẫn là dữ liệu tổng hợp: ở đối tác thật, cổng chạy trên nội dung giao dịch lịch sử. Ở đối tác thật, cổng kiểm thử chạy
-   trên hàng triệu nội dung giao dịch lịch sử của chính họ; nút Duyệt vẫn khóa theo cùng quy tắc.
+   0,08%; luật tệ nhất 1/800). Vẫn là dữ liệu tổng hợp. Ở đối tác thật, cổng kiểm thử chạy trên nội dung giao dịch lịch sử của chính họ; nút
+   Duyệt vẫn khóa theo cùng quy tắc.
 4. **"Baseline lọt 7/10 là baseline nào?"** — Baseline mô phỏng tín hiệu hành vi do nhóm viết. ScamRelay là lớp
    cộng thêm: quyết định cuối luôn là mức nghiêm nhất giữa lớp đối tác và ScamRelay, nên không yếu hơn hệ thống sẵn có.
 5. **"Báo cáo giả có tạo luật làm phiền khách hàng thật không?"** — Chuyên viên phải duyệt; `ASK_ONLY` chỉ hỏi,
