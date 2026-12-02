@@ -1,5 +1,21 @@
 async (page) => {
+  page.setDefaultTimeout(15000);
   const base = new URL(page.url()).origin;
+  if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('QA requires the isolated local server');
+  const openDetail = async (label) => {
+    const trigger = page.getByRole('button', { name: label, exact: true });
+    if (await trigger.isVisible().catch(() => false)) await trigger.click();
+  };
+  const nav = async (name) => {
+    const direct = page.getByRole('link', { name, exact: true });
+    if (await direct.isVisible().catch(() => false)) return direct.click();
+    await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
+    await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
+  };
+  const openQueue = async () => {
+    if (!await page.locator('.ops-sidebar').isVisible()) await openDetail('Mở hàng đợi và luật');
+  };
+
   const checks = [];
   const decisions = [];
   const check = (value, message) => { if (!value) throw new Error(message); };
@@ -57,6 +73,7 @@ async (page) => {
   await page.goto(base+'/ops');
   await page.locator('.ops-sidebar .list-item').first().click();
   const rule = await requestResult('/compile',() => page.getByRole('button',{name:'Biên dịch luật',exact:true}).click());
+  await page.getByText('Chỉnh câu mẫu', {exact:true}).click();
   const anchors = page.locator('.phrase-list').filter({has:page.getByRole('heading',{name:'Câu mẫu nhận diện',exact:true})});
   const count = await anchors.getByRole('button',{name:/^Xóa /}).count();
   check(count > 0,'Compiled anchors missing');
@@ -157,6 +174,6 @@ async (page) => {
   check(await balance('W-LAN') === protectedBalance,'Blocked transfer debited wallet');
   checks.push('proxy protection, OTP followup and blocked outgoing transfer');
   await page.getByRole('heading',{name:'Giao dịch bị chặn',exact:true}).waitFor();
-  await page.screenshot({path:'output/playwright/full-feature-blocked-wallet.png',fullPage:true});
+  await page.screenshot({path:'frontend/qa/artifacts/full-feature-blocked-wallet.png',fullPage:true});
   return {result:'PASS',checks,decisions,initialBalance,finalBalance:await balance('W-HUNG')};
 }
