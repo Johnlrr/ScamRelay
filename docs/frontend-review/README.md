@@ -96,7 +96,7 @@ Khi báo cáo độc lập thứ hai đến sau lần duyệt đầu, API đọc
 
 ## Thử bản public
 
-URL: [ScamRelay public](https://scamrelay.onrender.com). Dùng tài khoản workspace thử nghiệm mà Linh cấp; mọi dữ liệu nhập và giao dịch trong hướng dẫn này là dữ liệu tổng hợp. Các bước dưới dùng tình huống demo đã công khai, tách khỏi lượt chạy held-out chính thức.
+URL: [ScamRelay public](https://scamrelay-1.onrender.com). Dùng tài khoản workspace thử nghiệm mà Linh cấp; mọi dữ liệu nhập và giao dịch trong hướng dẫn này là dữ liệu tổng hợp. Các bước dưới dùng tình huống demo đã công khai, tách khỏi lượt chạy held-out chính thức.
 
 Linh cần deploy thay đổi trên nhánh `quynh` trước khi kiểm tra hai kênh MoMo mới. Chưa deploy thì bản public có thể vẫn hiện giao diện và registry cũ.
 

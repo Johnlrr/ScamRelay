@@ -59,10 +59,10 @@ Chạy trên Windows (PowerShell): xem `docs/frontend-review/README.md`.
 
 ### Deploy
 
-Bản chạy thử: **https://scamrelay.onrender.com** (tài khoản giám khảo gửi kèm bài nộp).
+Bản chạy thử: **https://scamrelay-1.onrender.com** (tài khoản giám khảo gửi kèm bài nộp).
 
 - **Hosting:** Render gói Free (Singapore), chạy một image Docker build từ `Dockerfile` ở gốc repo: build frontend bằng Node 22 rồi để FastAPI phục vụ cả API lẫn giao diện tĩnh. CSDL là Neon Postgres gói miễn phí (Singapore), vì đĩa của Render Free không giữ dữ liệu qua các lần khởi động lại. Lý do chọn và cấu hình chi tiết: SPEC §14.
-- **Deploy:** linh chạy tay `scripts/deploy.sh` từ `main` đã push. Script kiểm tra nhánh và working tree rồi gọi Deploy Hook của Render; URL hook có chứa key nên chỉ để trong env `RENDER_DEPLOY_HOOK` hoặc file `scripts/.deploy-hook` (đã gitignore). Khi service chạy: `SMOKE_PASSWORD=... scripts/smoke.sh https://scamrelay.onrender.com`.
+- **Deploy:** linh chạy tay `scripts/deploy.sh` từ `main` đã push. Script kiểm tra nhánh và working tree rồi gọi Deploy Hook của Render; URL hook có chứa key nên chỉ để trong env `RENDER_DEPLOY_HOOK` hoặc file `scripts/.deploy-hook` (đã gitignore). Khi service chạy: `SMOKE_PASSWORD=... scripts/smoke.sh https://scamrelay-1.onrender.com`.
 - **Secret:** `GEMINI_API_KEY`, `DATABASE_URL`, `JWT_SECRET`, `JUDGE_ACCOUNTS` đặt trong mục Environment của Render, không bao giờ commit.
 - **Giữ thức:** Render Free cho service ngủ sau 15 phút không có request, lần mở lại mất khoảng 30–60 giây. Một dịch vụ ping ngoài (cron-job.org) gọi `/healthz` mỗi 10 phút để giữ service thức tới hết 11/12.
 
