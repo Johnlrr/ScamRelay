@@ -20,7 +20,7 @@ from string import Template
 
 from pydantic import ValidationError
 
-from app.ai.llm_client import LLMError, get_llm
+from app.ai.llm_client import LLMError, get_llm, log_gemini_failure
 from app.config import IMAGE_UNREAD_FACT_VI, IMAGE_UNREAD_SUMMARY_VI
 from app.schemas.incident import AnalyzeResult, Fact, IncidentAnalysis
 from app.schemas.llm_incident import IncidentAnalysisLLM
@@ -214,11 +214,15 @@ async def analyze_incident(masked_text: str, image_b64: str | None, otp_mentione
                                                                 retry.otp_or_password_disclosed),
                             "remote_app_installed": _raise(analysis.remote_app_installed, retry.remote_app_installed),
                         })
-                except (LLMError, ValidationError, ValueError):
+                except (LLMError, ValidationError, ValueError) as error:
+                    log_gemini_failure("incident_diacritics_retry_failed", error)
                     pass                                   # giữ bản đầu: vẫn đúng nội dung, chỉ thiếu dấu
-        except (LLMError, ValidationError, ValueError):
+        except (LLMError, ValidationError, ValueError) as error:
+            log_gemini_failure("incident_fallback", error)
             analysis = None
     if analysis is None:
+        if llm is None:
+            log_gemini_failure("incident_fallback")
         analysis, degraded = keyword_fallback(masked_text, otp_mentioned), True
         if image_b64 and not masked_text.strip():
             analysis = image_unread(analysis)

@@ -18,7 +18,7 @@ from pathlib import Path
 from string import Template
 
 from app.ai.incident_ai import load_fallback_tactics
-from app.ai.llm_client import LLMError, get_llm
+from app.ai.llm_client import LLMError, get_llm, log_gemini_failure
 from app.schemas.incident import IncidentAnalysis
 from app.schemas.llm_rule import RelayRuleDraftLLM
 from app.schemas.rule import CompileResult
@@ -82,10 +82,14 @@ async def compile_rule(analysis: IncidentAnalysis) -> CompileResult:
                     # (DRAFT_INVALID, chuyên viên sửa nhãn hoặc bấm "Biên dịch lại")
                     cached = cached_compile_output(family)
                     if cached is not None:
+                        log_gemini_failure("compile_fallback", ValueError("missing_diacritics"))
                         return CompileResult(raw=cached, source="CACHED_FALLBACK", degraded=True, llm_seconds=seconds)
             return CompileResult(raw=raw, source="LLM", degraded=False, llm_seconds=seconds)
-        except LLMError:
+        except LLMError as error:
+            log_gemini_failure("compile_fallback", error)
             pass
+    else:
+        log_gemini_failure("compile_fallback")
     cached = cached_compile_output(family)
     if cached is None:
         raise CompileUnavailable(f"LLM không phản hồi và chưa có kết quả đã lưu cho {family}")
