@@ -38,7 +38,7 @@ ScamRelay không dừng ở chatbot tư vấn hay danh sách đen tài khoản. 
 **Hai sản phẩm dùng được trực tuyến ngay, không phải bản mẫu tĩnh:**
 - **ScamRelay Incident-to-Policy REST API**, có tài liệu Swagger/OpenAPI chạy thật.
   - Ví điện tử hoặc ngân hàng tích hợp API này để biên dịch báo cáo thành luật phòng vệ và chấm quyết định giao dịch.
-  - Đi kèm một ví tích hợp tham chiếu mang thương hiệu trung tính là **VietWallet Sandbox**, không dùng nhận diện hay màu sắc của MoMo.
+  - Đi kèm một ví tích hợp tham chiếu mang thương hiệu trung tính là **VietWallet Sandbox**, không dùng logo MoMo (tên MoMo chỉ xuất hiện ở kênh hỗ trợ chính thức lấy từ registry).
 - **ScamRelay Web App** cho người dùng cuối và FraudOps.
   - Nạn nhân, hoặc người thân kích hoạt hộ, nhận hướng dẫn kèm kênh liên hệ chính thức đã xác minh và xuất bộ hồ sơ.
   - Chuyên viên FraudOps đăng nhập để duyệt, sửa và theo dõi vòng đời luật.
