@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider, Link, NavLink, Navigate, Route, Routes, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { messageOf } from './api';
+import { Surface } from './responsive-surface';
+import { Icon } from './icon';
 import { DemoGuide, demoSteps } from './demo-guide';
 import { DemoLanding } from './demo-landing';
 import { HelpPage } from './help';
@@ -49,7 +51,7 @@ function App() {
   const main = useRef<HTMLElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
   const resetLock = useRef(false);
-  const mobileMenu = useRef<HTMLDetailsElement>(null);
+  const [mobileMenu, setMobileMenu] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const blockRef = useRef(false);
@@ -71,7 +73,7 @@ function App() {
   }, [resetting]);
   useEffect(() => {
     setConfirm(false); setError(''); setNavigationError('');
-    if (mobileMenu.current) mobileMenu.current.open = false;
+    setMobileMenu(false);
     window.scrollTo(0, 0);
     main.current?.querySelector<HTMLHeadingElement>('h1')?.focus({ preventScroll: true });
   }, [location.pathname, location.search]);
@@ -122,9 +124,14 @@ function App() {
           <NavLink to="/wallet">Ví thử nghiệm</NavLink>
         </nav>
         <nav aria-label="Không gian làm việc và tài khoản" className="secondary-nav">{secondaryNavigation}</nav>
-        <details className="mobile-menu" ref={mobileMenu}>
-          <summary>Menu</summary><nav aria-label="Các mục khác">{secondaryNavigation}</nav>
-        </details></>}
+        <div className="mobile-menu">
+          <button type="button" className="button secondary" aria-label="Mở điều hướng" onClick={() => setMobileMenu(true)}><Icon name="menu" /></button>
+          <Surface title="Bạn muốn đến đâu?" open={mobileMenu} onOpenChange={setMobileMenu}>
+            <nav className="mobile-navigation" aria-label="Điều hướng sản phẩm" onClick={(event) => { if ((event.target as Element).closest('a,button')) setMobileMenu(false); }}>
+              <NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink>{secondaryNavigation}
+            </nav>
+          </Surface>
+        </div></>}
       </div>
     </header>
     <main id="main" ref={main} className="site-main website-main" tabIndex={-1}>
@@ -137,15 +144,15 @@ function App() {
           <Link className="support-link" to="/app">Thoát demo</Link>
         </div>
       </div>}
-      {inDemo && session && confirm && <section className="panel stack reset-panel" aria-labelledby="reset-heading">
-        <h2 id="reset-heading">Bắt đầu lượt demo mới</h2>
+      {inDemo && session && <Surface title="Bắt đầu lượt demo mới" open={confirm} onOpenChange={setConfirm} busy={resetting} className="reset-panel"
+        onOpenAutoFocus={(event) => { event.preventDefault(); confirmButton.current?.focus(); }}>
         <p>Bắt đầu demo sẽ xóa báo cáo, luật và giao dịch trong workspace đang dùng, kể cả dữ liệu từ phần sử dụng thông thường.</p>
         <ErrorNotice error={error} />
         <div className="actions">
           <button ref={confirmButton} type="button" className="button danger" onClick={beginDemo} disabled={resetting || Boolean(workBlock)}>{resetting ? 'Đang đặt lại…' : 'Xác nhận đặt lại'}</button>
           <button type="button" className="button secondary" onClick={() => { setConfirm(false); setError(''); }} disabled={resetting}>Quay lại</button>
         </div>
-      </section>}
+      </Surface>}
       {inDemo && <DemoGuide />}
       <Routes key={revision}>
         <Route path="/" element={<Home loginRequest={loginRequest} onSignedIn={() => setLandingSignedIn(true)} />} />

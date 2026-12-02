@@ -5,6 +5,7 @@ import { demoSteps } from './demo-guide';
 import { money } from './api';
 import { Icon } from './icon';
 import { LoginForm, useWorkspace } from './workspace';
+import { ResponsiveDetail } from './responsive-surface';
 
 const people = [
   { actor: 'Cô Lan và Tuấn', icon: 'message' as const, text: 'Tuấn báo cáo hộ mẹ để nhận hướng dẫn và yêu cầu bảo vệ ví.' },
@@ -50,11 +51,11 @@ export function DemoLanding({ onStart, disabled, loginRequest }: { onStart: () =
         <p className="privacy">Demo dùng chung workspace với các chức năng khác. Chỉ xác nhận bắt đầu lượt mới mới đặt lại dữ liệu.</p>
       </div>
     </section>
-    <details className="panel stack"><summary>5 bước và dữ liệu mẫu</summary><div className="stack demo-content">
+    <ResponsiveDetail title="Câu chuyện 5 bước" trigger="Câu chuyện 5 bước" className="demo-story"><details className="panel stack"><summary>5 bước và dữ liệu mẫu</summary><div className="stack demo-content">
       <ol className="judge-steps">{demoSteps.map(step => <li key={step.title}>{step.title}</li>)}</ol>
       <h3>Mẫu báo cáo cô Lan</h3><p>{demoReport}</p>
       <h3>Giao dịch chú Hùng</h3><p>{money(demoTransfer.amount_vnd)} · người nhận {demoTransfer.to_account_id}</p>
       <p>Nội dung: <code>{demoTransfer.transfer_note}</code></p>
-    </div></details>
+    </div></details></ResponsiveDetail>
   </div>;
 }

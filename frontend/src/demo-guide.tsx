@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useWorkspace } from './workspace';
+import { ResponsiveDetail } from './responsive-surface';
 
 export const demoSteps = [
   { title: 'Giúp cô Lan', path: '/demo/help', scene: 'Theo Tuấn giúp mẹ trước khi chuyển tiền.',
@@ -30,12 +31,14 @@ export function DemoGuide() {
   const navigate = useNavigate();
   const location = useLocation();
   const heading = useRef<HTMLHeadingElement>(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [demo?.step]);
   if (!demo) return null;
   const current = demoSteps[demo.step - 1];
   const completed = demo.completed >= demo.step;
   function go(step: number) {
     if (!demo || workBlock || step > demo.completed + 1) return;
+    setOpen(false);
     setDemo({ ...demo, step });
     navigate(demoSteps[step - 1].path);
   }
@@ -43,16 +46,18 @@ export function DemoGuide() {
     <div className="demo-current"><span className="demo-step-count">Bước {demo.step}/5</span><div className="stack">
     <h2 id="demo-guide-title" tabIndex={-1} ref={heading}>{current.scene}</h2>
     <p className="muted">{current.brief}</p></div></div>
-    <details className="demo-outline"><summary>Xem 5 bước và hướng dẫn</summary><div className="stack">
+    <ResponsiveDetail title="5 bước và hướng dẫn" trigger="Xem 5 bước và hướng dẫn" className="demo-outline" open={open} onOpenChange={setOpen}><div className="stack">
     <nav aria-label="Các bước demo"><ol className="clean-list demo-steps">{demoSteps.map((step, index) => <li key={step.title}>
       <button type="button" aria-current={demo.step === index + 1 ? 'step' : undefined}
         disabled={Boolean(workBlock) || index + 1 > demo.completed + 1} onClick={() => go(index + 1)}>
         <span aria-hidden="true">{index + 1}</span>{step.title}{demo.completed > index && <small>Đã xong</small>}
       </button>
     </li>)}</ol></nav>
-    <p>{completed ? current.done : current.text}</p>
-    <small className="muted">Thoát hoặc tải lại sẽ kết thúc hướng dẫn nhưng giữ dữ liệu trong workspace.</small>
+    <details><summary>Hướng dẫn bước này</summary><div className="stack">
+      <p>{completed ? current.done : current.text}</p>
+      <small className="muted">Thoát hoặc tải lại sẽ kết thúc hướng dẫn nhưng giữ dữ liệu trong workspace.</small>
     </div></details>
+    </div></ResponsiveDetail>
     {workBlock && <p className="muted" role="status">{workBlock}</p>}
     {location.pathname !== current.path && <button type="button" className="button secondary" disabled={Boolean(workBlock)} onClick={() => go(demo.step)}>Mở bước hiện tại</button>}
   </section>;
