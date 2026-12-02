@@ -263,12 +263,15 @@ def metrics(cases: list[CaseResult]) -> dict:
         "scam_decision_breakdown": breakdown,
         "legitimate_allow_rate": ratio(sum(t.relay_final in ALLOWED for t in legit), len(legit)),
         "friction_rate": ratio(sum(t.challenged for t in legit), len(legit)),
-        "variant_trigger_rate": ratio(sum(t.matched_rule_id is not None for t in variants), len(variants)),
+        # "bật câu hỏi" = thực sự bị hỏi (challenge); khớp luật mà quyết định cuối đã có sẵn thì ghi riêng
+        "variant_trigger_rate": ratio(sum(bool(t.challenged) for t in variants), len(variants)),
+        "variant_matched_rate": ratio(sum(t.matched_rule_id is not None for t in variants), len(variants)),
         "stopped_by_category": by_cat,
         "ai_seconds": {"n": len(ai), "p50": round(statistics.median(ai), 2) if ai else None,
                        "p95": round(ai[min(len(ai) - 1, round(0.95 * (len(ai) - 1)))], 2) if ai else None},
         "cases_with_error": [c.case_id for c in cases if c.error],
         "tx_errors": sum(t.error is not None for c in cases for t in c.txs),
+        "tx_planned": sum(len(c.txs) for c in cases),
         "overrides_used": [c.case_id for c in cases if c.override_used],
     }
 
@@ -280,15 +283,17 @@ def to_markdown(name: str, m: dict, cases: list[CaseResult]) -> str:
              f"| Unsafe Allow Rate — baseline | {m['unsafe_allow_rate']['baseline']} |",
              f"| Legitimate Allow Rate | {m['legitimate_allow_rate']} |",
              f"| Friction Rate (giao dịch sạch bị hỏi) | {m['friction_rate']} |",
-             f"| Variant Trigger Rate | {m['variant_trigger_rate']} |",
+             f"| Variant Trigger Rate (bị hỏi) | {m['variant_trigger_rate']} |",
+             f"| Biến thể khớp luật (kể cả không hỏi) | {m['variant_matched_rate']} |",
              f"| Ca COACHED được dừng | {m['stopped_by_category']['COACHED']} |",
              f"| Ca EMPTY_NOTE được dừng | {m['stopped_by_category']['EMPTY_NOTE']} |",
              f"| ai_seconds P50 / P95 (n={m['ai_seconds']['n']}) | {m['ai_seconds']['p50']} / {m['ai_seconds']['p95']} |",
              "", "Phân rã quyết định trên giao dịch SCAM (HOLD_15M chỉ là khoảng dừng):", ""]
     for sysname, d in m["scam_decision_breakdown"].items():
         lines.append(f"- {sysname}: " + ", ".join(f"{k} {v}" for k, v in sorted(d.items())))
+    lines += ["", f"Giao dịch lỗi: {m['tx_errors']}/{m['tx_planned']} (không tính vào mẫu số các chỉ số trên)"]
     if m["overrides_used"]:
-        lines += ["", f"Ghi đè khóa Approve (flagged > 0): {', '.join(m['overrides_used'])}"]
+        lines += ["", f"Ghi đè khóa Approve (flagged > 0, script không chạy bước sửa luật): {len(m['overrides_used'])}/{len(cases)} luật — {', '.join(m['overrides_used'])}"]
     if m["cases_with_error"] or m["tx_errors"]:
         lines += ["", f"Lỗi: ca {m['cases_with_error']}, {m['tx_errors']} giao dịch lỗi (không tính vào chỉ số)"]
     lines += ["", "| Giao dịch | Loại | Nhãn | Baseline | ScamRelay | Bị hỏi | Phương án |", "|---|---|---|---|---|---|---|"]
