@@ -7,7 +7,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-SERVICE_URL="${SERVICE_URL:-https://scamrelay.onrender.com}"
+SERVICE_URL="${SERVICE_URL:-https://scamrelay-1.onrender.com}"
 
 branch="$(git rev-parse --abbrev-ref HEAD)"
 if [[ "$branch" != "main" ]]; then

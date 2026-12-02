@@ -4,7 +4,7 @@
 # Dùng: SMOKE_PASSWORD=... scripts/smoke.sh https://<url>
 set -euo pipefail
 
-BASE="${1:?Cần URL, ví dụ: scripts/smoke.sh https://scamrelay.onrender.com}"
+BASE="${1:?Cần URL, ví dụ: scripts/smoke.sh https://scamrelay-1.onrender.com}"
 USER_NAME="${SMOKE_USER:-smoke}"
 PASS="${SMOKE_PASSWORD:?Đặt biến SMOKE_PASSWORD}"
 
