@@ -127,5 +127,3 @@ Không được ghi tên của AI, agent, model hay công cụ AI (ví dụ Clau
 - **Author hoặc committer** của commit: luôn dùng git identity sẵn có của thành viên; không đổi `user.name` hay `user.email`.
 - **Mô tả pull request**, tên nhánh, tag, release note.
 - **Danh sách contributors hoặc authors** ở mọi nơi: `README.md`, `package.json`, `pyproject.toml`, `CONTRIBUTORS`, header license, comment đầu file.
-
-Mục "Công cụ AI đã sử dụng" trong `README.md`, viết theo Điều 11–12 thể lệ cuộc thi, **không** phải là ghi danh: mục này do thành viên tự viết. Agent chỉ sửa mục này khi được yêu cầu trực tiếp, và không ghi tên AI vào đó như một contributor hay tác giả.

@@ -467,7 +467,7 @@ Cơ cấu gợi ý của tập held-out:
 | **30/11** | Cập nhật đủ tính năng lên bản public. Kiểm thử ca biên: prompt injection, LLM lỗi hoặc chậm (dùng kết quả lưu sẵn), cô lập phiên người dùng. Đặt **giới hạn chi phí API LLM** đủ dùng tới 11/12. Member 3 viết held-out. Bảng theo dõi luật nếu kịp. |
 | **01/12 (Feature Freeze 18:00)** | Mở held-out, chạy **đúng 1 lượt** đo thật. Không tinh chỉnh prompt sau khi đã mở. Chạy ablation từ khóa nếu kịp. |
 | **02/12** | Kiểm chứng mọi số liệu đưa lên slide. Hoàn thiện slide PDF tối đa 10 trang (lưu ý *không được sửa sau khi nộp*), quay video MP4 tối đa 3 phút trên bản live, viết hướng dẫn 1 trang A4 kèm link sản phẩm và tài khoản giám khảo. |
-| **03/12 (trước 18:00)** | Rà `README.md`: khai báo thư viện, công cụ AI và nguồn dữ liệu giả lập hợp pháp theo Điều 11–12 thể lệ. Đóng gói mã nguồn `.zip`. Kiểm thử link public bằng trình duyệt ẩn danh. **Nộp sớm.** |
+| **03/12 (trước 18:00)** | Rà `README.md`: khai báo thư viện và nguồn dữ liệu giả lập. Đóng gói mã nguồn `.zip` (không kèm tài liệu làm việc nội bộ, xem PLAN 03/12). Kiểm thử link public bằng trình duyệt ẩn danh. **Nộp sớm.** |
 | **04/12 – 11/12** | Không thêm tính năng. Mỗi ngày kiểm tra health-check, quota API và đăng nhập tài khoản giám khảo một lần. |
 
 ---
@@ -548,6 +548,7 @@ Cơ cấu gợi ý của tập held-out:
     - Cục An ninh mạng và Phòng, chống tội phạm công nghệ cao, Bộ Công an: "Bộ Công an và các đơn vị liên quan không ủy quyền cho bất kỳ đơn vị nào để tiếp nhận hồ sơ". Nguồn: [Nhân Dân, 28/04/2025](https://nhandan.vn/can-trong-bay-thu-hoi-tien-bi-lua-dao-post875719.html).
     - Công an TP. Đà Nẵng cảnh báo "lừa đảo lần hai" với lời hứa hỗ trợ thu hồi tiền, đòi đóng phí trước. Nguồn: [CafeF theo Thời báo Ngân hàng, 31/08/2026](https://cafef.vn/canh-giac-voi-lua-dao-lan-hai-sau-khi-mat-tien-188260831155826124.chn).
 - [ ] **Điều 11–12 thể lệ** (công cụ AI, dữ liệu, mã nguồn) và quy định về nhận diện thương hiệu MoMo. Thể lệ không có trên web công khai (đã tìm 28/11), nên cần đội đối chiếu với bản thể lệ nhận từ ban tổ chức.
+  - *02/12 (bao):* thể lệ và tiêu chí chấm **không yêu cầu nêu công cụ AI đã sử dụng**, nên README không có mục này. Phần dữ liệu, mã nguồn và nhận diện thương hiệu chưa ghi kết quả đối chiếu.
 - [ ] **Tiêu chí chấm chính thức:** cũng không tìm thấy công khai. Đối chiếu với bản của ban tổ chức, đảm bảo mỗi tiêu chí có ít nhất 1 slide trả lời trực tiếp.
 - [x] **Câu demo vượt ngưỡng `SEMANTIC_MATCH` sau khi chuẩn hóa.**
   - Câu demo vượt 0,90 ở 9/9 luật HKD dev (cosine 0,911–0,951).

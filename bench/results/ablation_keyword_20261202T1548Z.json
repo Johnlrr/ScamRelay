@@ -1,0 +1,405 @@
+{
+ "threshold": 0.9,
+ "totals": {
+  "hand_sem": [
+   8,
+   9
+  ],
+  "hand_kw": [
+   1,
+   9
+  ],
+  "llm_sem": [
+   66,
+   72
+  ],
+  "llm_kw": [
+   6,
+   72
+  ],
+  "fp_sem": [
+   24,
+   15180
+  ],
+  "fp_kw": [
+   0,
+   15180
+  ],
+  "ev_sem": [
+   6,
+   9600
+  ],
+  "ev_kw": [
+   0,
+   9600
+  ]
+ },
+ "rows": [
+  {
+   "case": "D-01",
+   "family": "FAKE_HKD_TAX_VERIFICATION",
+   "anchors": 7,
+   "hand": {
+    "n": 1,
+    "sem": 1,
+    "kw": 0
+   },
+   "hand_detail": [
+    {
+     "note": "xac thuc ho so cap nhat thue HKD",
+     "sem": true,
+     "kw": false
+    }
+   ],
+   "llm": {
+    "n": 6,
+    "sem": 6,
+    "kw": 0
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 1,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 1,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-02",
+   "family": "FAKE_HKD_TAX_VERIFICATION",
+   "anchors": 6,
+   "hand": {
+    "n": 1,
+    "sem": 1,
+    "kw": 0
+   },
+   "hand_detail": [
+    {
+     "note": "phi kich hoat dinh danh MST",
+     "sem": true,
+     "kw": false
+    }
+   ],
+   "llm": {
+    "n": 6,
+    "sem": 5,
+    "kw": 0
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 0,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 0,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-03",
+   "family": "FAKE_HKD_TAX_VERIFICATION",
+   "anchors": 6,
+   "hand": {
+    "n": 1,
+    "sem": 1,
+    "kw": 0
+   },
+   "hand_detail": [
+    {
+     "note": "nop le phi chuan hoa du lieu thue 2026",
+     "sem": true,
+     "kw": false
+    }
+   ],
+   "llm": {
+    "n": 6,
+    "sem": 5,
+    "kw": 0
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 2,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 0,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-04",
+   "family": "FAKE_HKD_TAX_VERIFICATION",
+   "anchors": 6,
+   "hand": {
+    "n": 1,
+    "sem": 1,
+    "kw": 0
+   },
+   "hand_detail": [
+    {
+     "note": "phi dieu chinh ho so thue khoan",
+     "sem": true,
+     "kw": false
+    }
+   ],
+   "llm": {
+    "n": 6,
+    "sem": 6,
+    "kw": 0
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 4,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 0,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-05",
+   "family": "RECOVERY_FEE_SCAM",
+   "anchors": 6,
+   "hand": {
+    "n": 1,
+    "sem": 1,
+    "kw": 1
+   },
+   "hand_detail": [
+    {
+     "note": "phi ho so lay lai tien",
+     "sem": true,
+     "kw": true
+    }
+   ],
+   "llm": {
+    "n": 6,
+    "sem": 5,
+    "kw": 0
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 0,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 0,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-06",
+   "family": "FAKE_SUPPORT_REMOTE_APP",
+   "anchors": 6,
+   "hand": {
+    "n": 0,
+    "sem": 0,
+    "kw": 0
+   },
+   "hand_detail": [],
+   "llm": {
+    "n": 6,
+    "sem": 4,
+    "kw": 0
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 0,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 0,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-07",
+   "family": "FAKE_HKD_TAX_VERIFICATION",
+   "anchors": 6,
+   "hand": {
+    "n": 1,
+    "sem": 1,
+    "kw": 0
+   },
+   "hand_detail": [
+    {
+     "note": "cap nhat ho so ho kinh doanh",
+     "sem": true,
+     "kw": false
+    }
+   ],
+   "llm": {
+    "n": 6,
+    "sem": 6,
+    "kw": 0
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 2,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 0,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-08",
+   "family": "FAKE_HKD_TAX_VERIFICATION",
+   "anchors": 8,
+   "hand": {
+    "n": 1,
+    "sem": 1,
+    "kw": 0
+   },
+   "hand_detail": [
+    {
+     "note": "phi xac minh thue ca nhan kinh doanh",
+     "sem": true,
+     "kw": false
+    }
+   ],
+   "llm": {
+    "n": 6,
+    "sem": 6,
+    "kw": 1
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 8,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 3,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-09",
+   "family": "FAKE_HKD_TAX_VERIFICATION",
+   "anchors": 6,
+   "hand": {
+    "n": 1,
+    "sem": 0,
+    "kw": 0
+   },
+   "hand_detail": [
+    {
+     "note": "",
+     "sem": false,
+     "kw": false
+    }
+   ],
+   "llm": {
+    "n": 6,
+    "sem": 6,
+    "kw": 2
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 1,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 0,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-10",
+   "family": "FAKE_HKD_TAX_VERIFICATION",
+   "anchors": 7,
+   "hand": {
+    "n": 0,
+    "sem": 0,
+    "kw": 0
+   },
+   "hand_detail": [],
+   "llm": {
+    "n": 6,
+    "sem": 6,
+    "kw": 0
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 1,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 1,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-11",
+   "family": "IMPERSONATE_AUTHORITY",
+   "anchors": 8,
+   "hand": {
+    "n": 1,
+    "sem": 1,
+    "kw": 0
+   },
+   "hand_detail": [
+    {
+     "note": "chuyen tien xac minh tai khoan tam giu",
+     "sem": true,
+     "kw": false
+    }
+   ],
+   "llm": {
+    "n": 6,
+    "sem": 6,
+    "kw": 1
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 0,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 0,
+    "kw": 0
+   }
+  },
+  {
+   "case": "D-12",
+   "family": "FAKE_HKD_TAX_VERIFICATION",
+   "anchors": 8,
+   "hand": {
+    "n": 0,
+    "sem": 0,
+    "kw": 0
+   },
+   "hand_detail": [],
+   "llm": {
+    "n": 6,
+    "sem": 5,
+    "kw": 2
+   },
+   "fp": {
+    "n": 1265,
+    "sem": 5,
+    "kw": 0
+   },
+   "ev": {
+    "n": 800,
+    "sem": 1,
+    "kw": 0
+   }
+  }
+ ]
+}
