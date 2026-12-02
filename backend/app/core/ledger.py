@@ -9,7 +9,7 @@ from datetime import timedelta
 from sqlmodel import Session, select
 
 from app import config
-from app.models import Challenge, Receipt, Transaction, Wallet, new_id, utcnow
+from app.models import Account, Challenge, Receipt, Transaction, Wallet, new_id, utcnow
 from app.routers.errors import ApiError
 
 ALLOWING = ("ALLOW", "ALLOW_WITH_WARNING")
@@ -68,8 +68,22 @@ def make_receipt(tx: Transaction, policy_refs: list[dict]) -> Receipt:
                    reason_codes=list(tx.reason_codes), policy_refs=policy_refs, hash=digest)
 
 
+def _trusted_recipient(s: Session, workspace_id: str, wallet: Wallet, to_account_id: str) -> bool:
+    """Giống gateway: người nhận quen hoặc biller đã xác minh thì khoanh vùng MANIPULATION không chặn."""
+    if to_account_id in (wallet.known_contacts or []):
+        return True
+    acc = s.get(Account, (workspace_id, to_account_id))
+    return bool(acc and acc.is_verified_biller)
+
+
 def release_holds(s: Session, workspace_id: str, *, force: bool = False) -> int:
-    """Giải phóng HOLD_15M đã tới giờ (force: mọi HOLD_15M, cho nút fast-forward). Trừ tiền lúc giải phóng."""
+    """Giải phóng HOLD_15M đã tới giờ (force: mọi HOLD_15M, cho nút fast-forward). Trừ tiền lúc giải phóng.
+
+    Khoanh vùng đọc lại lúc giải phóng (INV-10, như gateway `_recheck_containment`): người thân bật khoanh vùng
+    trong 15 phút giữ thì khoản tới người lạ được nâng lên HOLD_UNTIL_VERIFIED, không trừ tiền.
+    """
+    from app.core.containment import active_policy
+
     now = utcnow()
     q = select(Transaction).where(Transaction.workspace_id == workspace_id, Transaction.status == "HELD",
                                   Transaction.decision == "HOLD_15M")
@@ -78,9 +92,14 @@ def release_holds(s: Session, workspace_id: str, *, force: bool = False) -> int:
         if not force and (tx.release_at is None or tx.release_at > now):
             continue
         wallet = s.get(Wallet, (workspace_id, tx.wallet_id))
-        if wallet is None or wallet.compromise_locked or wallet.balance_vnd < tx.amount_vnd:
+        pol = active_policy(s, workspace_id, tx.wallet_id) if wallet is not None else None
+        if wallet is None or wallet.compromise_locked or (pol and pol.mode == "COMPROMISE") \
+                or wallet.balance_vnd < tx.amount_vnd:
             tx.status = "EXPIRED"
             tx.reason_codes = [*tx.reason_codes, "RELEASE_FAILED"]
+        elif pol and pol.mode == "MANIPULATION" and not _trusted_recipient(s, workspace_id, wallet, tx.to_account_id):
+            tx.decision = "HOLD_UNTIL_VERIFIED"           # vẫn HELD, release_at = null (SPEC §7.3)
+            tx.reason_codes = [*tx.reason_codes, "CONTAINMENT_MANIPULATION"]
         else:
             wallet.balance_vnd -= tx.amount_vnd
             tx.status = "COMMITTED"
