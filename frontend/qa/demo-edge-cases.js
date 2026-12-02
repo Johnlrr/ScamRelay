@@ -1,10 +1,6 @@
 async (page) => {
+  const base = new URL(page.url()).origin;
   await page.setViewportSize({ width: 1365, height: 900 });
-  const openTools = async () => {
-    const tools = page.locator('.demo-tools');
-    await tools.waitFor();
-    if (!await tools.evaluate((node) => node.open)) await tools.locator('summary').click();
-  };
   const check = (value, message) => { if (!value) throw new Error(message); };
   const api = (path, body) => page.evaluate(async ({ path, body }) => {
     const session = JSON.parse(sessionStorage.getItem('scamrelay-demo-session'));
@@ -17,10 +13,10 @@ async (page) => {
     return response.json();
   }, { path, body });
   const rulesBefore = await api('/v1/fraudops/rules');
+  await page.goto(base + '/ops');
   await page.reload();
   await page.getByRole('heading', { name: 'FraudOps', exact: true }).waitFor();
-  await openTools();
-  check(await page.getByRole('region', { name: 'Demo có hướng dẫn' }).count() === 0, 'Reload retained guide');
+  check(await page.locator('.demo-guide').count() === 0, 'Reload retained guide');
   check((await api('/v1/fraudops/rules')).length === rulesBefore.length, 'Reload reset workspace');
   const firstRule = rulesBefore[0].rule_id;
   await page.locator('.ops-sidebar button').filter({ hasText: firstRule }).click();
@@ -113,24 +109,43 @@ async (page) => {
   await page.setViewportSize({ width: 1365, height: 900 });
 
   const resetPattern = '**/v1/demo/reset';
+  await page.getByRole('link', { name: 'Demo', exact: true }).click();
   await page.route(resetPattern, (route) => route.fulfill({ status: 503, json: { error: { code: 'LOCAL_TEST', message_vi: 'Chưa đặt lại được. Hãy thử lại.' } } }));
-  await page.getByRole('button', { name: 'Bắt đầu demo có hướng dẫn', exact: true }).click();
+  await page.getByRole('button', { name: 'Bắt đầu demo', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận đặt lại', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: 'Chưa đặt lại được' }).waitFor();
-  check(await page.getByRole('region', { name: 'Demo có hướng dẫn' }).count() === 0, 'Guide started after reset failure');
+  check(await page.locator('.demo-guide').count() === 0, 'Guide started after reset failure');
+  check(await page.locator('.reset-panel').isVisible(), 'Reset error discarded confirmation');
+  check((await api('/v1/fraudops/rules')).length === 2, 'Failed reset removed records');
+  await page.unroute(resetPattern);
+  let resetCalls = 0, releaseReset, resetStarted;
+  const resetGate = new Promise(resolve => { releaseReset = resolve; });
+  const resetReady = new Promise(resolve => { resetStarted = resolve; });
+  await page.route(resetPattern, async route => { resetCalls++; resetStarted(); await resetGate; await route.continue(); });
+  await page.getByRole('button', { name: 'Xác nhận đặt lại', exact: true }).evaluate(button => { button.click(); button.click(); });
+  await resetReady;
+  await page.getByRole('link', { name: 'Ví thử nghiệm', exact: true }).click();
+  check(new URL(page.url()).pathname === '/demo', 'Reset allowed navigation');
+  check(resetCalls === 1, 'Duplicate reset submitted');
+  releaseReset();
+  await page.waitForURL(base + '/demo/help');
   await page.unroute(resetPattern);
   const start = async () => {
-    await openTools();
-    await page.getByRole('button', { name: 'Bắt đầu demo có hướng dẫn', exact: true }).click();
+    if (new URL(page.url()).pathname.startsWith('/demo/')) {
+      await page.getByRole('button', { name: 'Bắt đầu lại demo', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Bắt đầu demo', exact: true }).click();
+    }
     await page.getByRole('button', { name: 'Xác nhận đặt lại', exact: true }).click();
+    await page.waitForURL(base + '/demo/help');
     await page.getByRole('textbox', { name: 'Đoạn chat hoặc mô tả' }).waitFor();
   };
   await start();
-  const guide = page.getByRole('region', { name: 'Demo có hướng dẫn' });
+  const guide = page.locator('.demo-guide');
   await page.context().setOffline(true);
-  await page.getByRole('button', { name: 'Gửi để kiểm tra', exact: true }).click();
+  await page.getByRole('button', { name: 'Kiểm tra nội dung', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: 'Không kết nối' }).waitFor();
-  check(await guide.getByRole('button', { name: 'Trước khi có luật', exact: true }).isDisabled(), 'Network failure advanced step');
+  check(await guide.locator('.demo-steps button').nth(1).isDisabled(), 'Network failure advanced step');
   check((await page.getByRole('textbox', { name: 'Đoạn chat hoặc mô tả' }).inputValue()).includes('1,8 triệu'), 'Network failure lost input');
   await page.context().setOffline(false);
   let sendCount = 0;
@@ -139,47 +154,49 @@ async (page) => {
   const sendGate = new Promise((resolve) => { releaseSend = resolve; });
   const sendRequest = new Promise((resolve) => { sendStarted = resolve; });
   await page.route('**/v1/incidents/analyze', async (route) => { sendCount++; sendStarted(); await sendGate; await route.continue(); });
-  await page.getByRole('button', { name: 'Gửi để kiểm tra', exact: true }).evaluate((button) => { button.click(); button.click(); });
+  await page.getByRole('button', { name: 'Kiểm tra nội dung', exact: true }).evaluate((button) => { button.click(); button.click(); });
   await sendRequest;
-  check(await guide.getByRole('button', { name: 'Mở bước hiện tại', exact: true }).isDisabled(), 'Navigation enabled during submission');
-  await page.getByRole('link', { name: 'Ví sandbox', exact: true }).click();
-  check(new URL(page.url()).pathname === '/help', 'Pending request allowed navigation');
+  check(await guide.locator('button:not(:disabled)').count() === 0, 'Navigation enabled during submission');
+  await page.getByRole('link', { name: 'Ví thử nghiệm', exact: true }).click();
+  check(new URL(page.url()).pathname === '/demo/help', 'Pending request allowed navigation');
   releaseSend();
   await page.getByRole('heading', { name: 'Việc nên làm ngay' }).waitFor();
   check(sendCount === 1, 'Duplicate report submitted');
-  check(await guide.getByRole('button', { name: 'Trước khi có luật', exact: true }).isDisabled(), 'Declining sharing advanced step');
+  check(await guide.locator('.demo-steps button').nth(1).isDisabled(), 'Declining sharing advanced step');
   await page.unroute('**/v1/incidents/analyze');
   const share = page.locator('form').filter({ has: page.getByRole('button', { name: 'Gửi báo cáo vào workspace', exact: true }) });
   await share.getByRole('checkbox').check();
   await share.getByRole('button').click();
-  await guide.getByRole('button', { name: 'Tiếp tục: Trước khi có luật', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Thử giao dịch chú Hùng', exact: true }).waitFor();
 
   for (const width of [320, 390, 768, 1365]) {
     await page.setViewportSize({ width, height: 900 });
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Guide overflow at ' + width);
-    const current = guide.locator('[aria-current="step"]');
-    check(await current.isVisible(), 'Current step hidden at ' + width);
-    await guide.getByRole('button', { name: 'Tiếp tục: Trước khi có luật', exact: true }).focus();
-    check(await page.evaluate(() => document.activeElement?.matches('.demo-guide button')), 'Guide keyboard focus missing');
+    check(await guide.locator('#demo-guide-title').isVisible(), 'Current story context hidden at ' + width);
+    await guide.locator('.demo-outline > summary').click();
+    check(await guide.locator('[aria-current="step"]').isVisible(), 'Expanded step navigation hidden at ' + width);
+    await guide.locator('.demo-outline > summary').click();
+    await page.getByRole('button', { name: 'Thử giao dịch chú Hùng', exact: true }).focus();
+    check(await page.evaluate(() => document.activeElement?.matches('.demo-next button')), 'Story continuation keyboard focus missing');
     await page.screenshot({ path: 'output/playwright/guide-' + width + '.png', fullPage: true });
   }
   await page.setViewportSize({ width: 1365, height: 900 });
-  await page.getByRole('button', { name: 'Đặt lại demo', exact: true }).click();
+  await page.getByRole('button', { name: 'Bắt đầu lại demo', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận đặt lại', exact: true }).click();
-  await page.getByRole('button', { name: 'Bắt đầu demo có hướng dẫn', exact: true }).waitFor();
-  check(await guide.count() === 0, 'Reset retained progress');
+  await page.getByRole('textbox', { name: 'Đoạn chat hoặc mô tả' }).waitFor();
+  check(await page.getByRole('button', { name: 'Thử giao dịch chú Hùng', exact: true }).count() === 0, 'Reset retained completion');
   await start();
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
   check(await guide.count() === 0, 'Logout retained progress');
 
-  await page.getByRole('button', { name: 'Đăng nhập để chia sẻ báo cáo với FraudOps', exact: true }).click();
+  await page.waitForURL(base + '/demo');
   await page.getByRole('textbox', { name: 'Tên đăng nhập' }).fill('judge_01');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('local-demo-only');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await start();
   await page.route('**/v1/wallets', (route) => route.fulfill({ status: 401, json: { error: { code: 'INVALID_TOKEN', message_vi: 'Phiên hết hạn.' } } }));
-  await page.getByRole('link', { name: 'Ví sandbox', exact: true }).click();
-  await page.getByText('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại vào workspace demo.', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Ví thử nghiệm', exact: true }).click();
+  await page.getByText('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', { exact: true }).waitFor();
   check(await guide.count() === 0, 'Expired session retained progress');
   await page.unroute('**/v1/wallets');
   return { result: 'PASS', checks: ['reload preserves workspace', 'stats match API', 'late response isolation', 'stats retry and empty state', 'focus and visibility refresh', 'upgrade is informational', 'reset failure', 'offline retry', 'duplicate submit', 'sharing refusal', 'pending navigation guard', 'reset clears progress', 'logout clears progress', 'expired session clears progress'], viewports };

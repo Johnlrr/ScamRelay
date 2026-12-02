@@ -1,7 +1,7 @@
 async (page) => {
   // Chỉ chạy trên backend local với tài khoản tổng hợp; script đặt lại workspace.
   const check = (value, message) => { if (!value) throw new Error(message); };
-  const base = 'http://127.0.0.1:8011';
+  const base = new URL(page.url()).origin;
   const widths = [320, 360, 390, 430, 1024, 1280, 1440];
   const layouts = [];
   const contrasts = [];
@@ -38,7 +38,7 @@ async (page) => {
     layouts.push({ name, width });
   };
   const targetSizes = async (state) => {
-    const measured = await page.evaluate(() => [...document.querySelectorAll('button, .button, .check, .app-back, .wordmark, .inbox-tabs a, .wallet-tabs a, .flow-link, .support-link, .section-nav a, .contact-list a, .site-footer a, summary, .message-entry, input:not([type="checkbox"], [type="radio"]), textarea, select')]
+    const measured = await page.evaluate(() => [...document.querySelectorAll('button, .button, .check, .wordmark, .site-header nav a, .support-link, .section-nav a, .contact-list a, .site-footer a, summary, input:not([type="checkbox"], [type="radio"]), textarea, select')]
       .filter((node) => node.checkVisibility())
       .map((node) => { const rect = node.getBoundingClientRect(); return { tag: node.tagName, text: (node.textContent || node.getAttribute('aria-label') || '').trim().slice(0, 45), width: rect.width, height: rect.height }; }));
     const tooSmall = measured.filter((item) => item.width < 43.9 || item.height < 43.9);
@@ -84,9 +84,20 @@ async (page) => {
     failures.push(...data.filter((item) => !item.pass).map((item) => ({ state, ...item })));
   };
 
-  await page.goto(base + '/wallet');
+  await page.goto(base + '/');
   await page.evaluate(() => sessionStorage.clear());
-  await page.reload();
+  await page.goto(base + '/app');
+  await page.locator('.guest-nav').waitFor();
+  for (const width of [320,390,1365]) {
+    await page.setViewportSize({width,height:844});
+    check(JSON.stringify(await page.locator('header nav a').allTextContents()) === JSON.stringify(['Đăng nhập']), 'Guest navigation is not minimal');
+    check(await page.locator('.mobile-menu').count() === 0, 'Guest has full mobile menu');
+    await overflow('guest-check',width);
+    await contrast('guest-check-' + width);
+    await targetSizes('guest-check-' + width);
+    await screenshot('guest-check-' + width);
+  }
+  await page.goto(base + '/login?next=%2Fwallet');
   await page.getByRole('textbox', { name: 'Tên đăng nhập' }).fill('judge_01');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('local-demo-only');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
@@ -95,18 +106,19 @@ async (page) => {
 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of ['/', '/help?view=messages', '/help', '/wallet', '/ops']) {
+    for (const path of ['/', '/app', '/wallet', '/ops', '/demo']) {
       await page.goto(base + path);
       await page.locator('h1').waitFor();
       if (path === '/wallet') await page.locator('.balance-card strong').waitFor();
       await overflow(path, width);
-      if (path === '/') check(await page.locator('.home-demo').evaluate((node) => node.open) === (width >= 1024), 'Wrong default demo visibility');
+      if (path === '/app') check(await page.getByRole('textbox', { name: 'Đoạn chat hoặc mô tả' }).isVisible(), 'Main function hidden');
       if (width === 390) {
         await page.keyboard.press('Tab');
         await contrast(path);
         await targetSizes(path);
         if (path === '/') await screenshot('landing-mobile');
-        if (path === '/help?view=messages') await screenshot('messages-mobile');
+        if (path === '/app') await screenshot('app-mobile');
+        if (path === '/demo') await screenshot('demo-mobile');
       }
       if (width === 1280 && path === '/') {
         await page.setViewportSize({ width: 1365, height: 936 });
@@ -122,9 +134,8 @@ async (page) => {
   await page.getByRole('textbox', { name: 'Đoạn chat hoặc mô tả' }).fill('Có người tự xưng cán bộ thuế yêu cầu đóng 1,8 triệu phí xác minh hộ kinh doanh.');
   await page.getByRole('checkbox', { name: 'Tôi là người thân kích hoạt hộ' }).check();
   await page.getByRole('combobox', { name: 'Yêu cầu tạm giữ bảo vệ ví', exact: true }).selectOption('W-LAN');
-  await page.getByRole('checkbox', { name: 'Tôi đồng ý chia sẻ' }).check();
   const analysisResponse = page.waitForResponse((response) => response.url().endsWith('/v1/incidents/analyze'));
-  await page.getByRole('button', { name: 'Gửi để kiểm tra', exact: true }).click();
+  await page.getByRole('button', { name: 'Kiểm tra nội dung', exact: true }).click();
   const analysis = await (await analysisResponse).json();
   await page.getByRole('heading', { name: 'Việc nên làm ngay' }).waitFor();
   check(await page.locator('.applied-measure').count() === 1, 'Missing confirmed measure');
@@ -134,9 +145,11 @@ async (page) => {
   check(!await page.locator('.submitted-evidence').evaluate((node) => node.open), 'Original message crowds the result by default');
   await screenshot('help-mobile');
   await contrast('help-result');
-  await page.getByRole('link', { name: 'Tin nhắn', exact: true }).click();
-  check(await page.locator('.conversation-row strong').innerText() === analysis.analysis.tactic_summary_vi, 'A useful fallback summary was lost');
-  await page.locator('.conversation-row').click();
+  check(await page.getByRole('heading', { name: 'Chia sẻ báo cáo', exact: true }).isVisible(), 'Optional sharing missing after result');
+  const share = page.locator('form').filter({ has: page.getByRole('button', { name: 'Gửi báo cáo vào workspace', exact: true }) });
+  await share.getByRole('checkbox').check();
+  await share.getByRole('button').click();
+  await page.getByText('Đã chia sẻ hồ sơ với đội chống gian lận.', { exact: true }).waitFor();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Tải bản tóm tắt', exact: true }).click();
   check((await download).suggestedFilename().endsWith('.md'), 'Export format changed');
@@ -151,11 +164,7 @@ async (page) => {
   await screenshot('help-short-viewport');
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('link', { name: 'Tin nhắn', exact: true }).click();
-  await page.locator('.conversation-row').waitFor();
-  check(await page.locator('.conversation-row').count() === 1, 'Current conversation missing');
-  await screenshot('messages-with-report');
-  await page.locator('.conversation-row').click();
+  await page.getByRole('link', { name: 'Kiểm tra tin nhắn', exact: true }).click();
   await page.getByRole('button', { name: 'Tải bản tóm tắt', exact: true }).waitFor();
   check(await page.getByRole('button', { name: 'Tải bản tóm tắt', exact: true }).count() === 1, 'Conversation lost');
 
@@ -294,19 +303,16 @@ async (page) => {
 
   await page.goto(base + '/help');
   await page.getByRole('textbox', { name: 'Đoạn chat hoặc mô tả' }).fill('Tôi chưa rõ.');
-  await page.getByRole('button', { name: 'Gửi để kiểm tra', exact: true }).click();
+  await page.getByRole('button', { name: 'Kiểm tra nội dung', exact: true }).click();
   await page.locator('.help-result[data-mode="UNCLEAR"]').waitFor();
   check(await page.locator('.applied-measure').count() === 0, 'Advice without protection claimed an applied measure');
   await contrast('help-unclear-without-protection');
-  await page.getByRole('link', { name: 'Tin nhắn', exact: true }).click();
-  check(await page.locator('.conversation-row strong').innerText() === 'Báo cáo chưa phân loại', 'System fallback message is used as the conversation title');
-  check(await page.locator('.conversation-row small').innerText() === 'Phân tích dùng chế độ dự phòng', 'Analysis quality metadata is missing');
-  await page.locator('.conversation-row').click();
+  check(await page.getByText('Phân tích gián đoạn, đang dùng hướng dẫn dự phòng.', { exact: true }).isVisible(), 'Analysis quality metadata is missing');
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   await overflow('large-text-help-result', 390);
   await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
 
-  for (const path of ['/', '/help?view=messages', '/help', '/wallet', '/ops']) {
+  for (const path of ['/', '/app', '/wallet', '/ops', '/demo']) {
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto(base + path);
     if (path === '/ops') await page.locator('.ops-sidebar .list-item').last().click();
@@ -317,6 +323,38 @@ async (page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   check(await page.locator('a').first().evaluate((node) => getComputedStyle(node).transitionDuration === '0s'), 'Reduced motion ignored');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({width:1365,height:900});
+  await page.getByRole('button', {name:'Đăng xuất',exact:true}).click();
+  await page.goto(base + '/');
+  await screenshot('landing-login-desktop');
+  await contrast('landing-login-desktop');
+  await targetSizes('landing-login-desktop');
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('link', {name:'Đăng nhập',exact:true}).click();
+  await page.getByRole('textbox', {name:'Tên đăng nhập'}).waitFor();
+  await screenshot('landing-login-mobile');
+  await contrast('landing-login-mobile');
+  await targetSizes('landing-login-mobile');
+  await page.setViewportSize({width:320,height:844});
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await overflow('large-text-landing-login',320);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await page.goto(base + '/demo');
+  await page.locator('.demo-access .login-form').waitFor();
+  for (const width of [320,390,960,1024,1365]) {
+    await page.setViewportSize({width,height:900});
+    await overflow('demo-login',width);
+    if (width < 960) {
+      const form = await page.locator('.demo-access').boundingBox();
+      const people = await page.locator('.relay-preview').boundingBox();
+      check(form.y + form.height <= people.y, 'Demo login is buried after the characters');
+    }
+    if (width === 390 || width === 1365) {
+      await screenshot('demo-login-' + width);
+      await contrast('demo-login-' + width);
+      await targetSizes('demo-login-' + width);
+    }
+  }
   check(failures.length === 0, 'Contrast failures: ' + JSON.stringify(failures));
   return { result: 'PASS', layouts, contrasts, targets, contrastFailures: failures, checks: ['demo separation', 'empty and current conversation', 'export and followup', 'short viewport composer', 'approval override and stale regression', 'challenge no preselection', 'scroll and focus trap', 'Escape/close/backdrop/Back do not submit', 'challenge request error', 'rollback confirmation', '200% root text', '44px independent targets', 'reduced motion'], incidentCreated: Boolean(analysis.incident_id) };
 }
