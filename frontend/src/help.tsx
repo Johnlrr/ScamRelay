@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { messageOf, modeLabels, money, provenanceLabels, type Schema } from './api';
-import { contactHref, emptyReport, ErrorNotice, LoginForm, Notice, useWorkBlock, useWorkspace } from './workspace';
+import { contactHref, emptyReport, ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
 import { incidentTitle, unclassifiedIncidentTitle } from './incident-title';
+import { DemoNext } from './demo-guide';
 
 const demoWallets = [
   { id: 'W-LAN', label: 'Ví cô Lan' },
@@ -19,6 +19,7 @@ function Consent({ checked, onChange, disabled }: { checked: boolean; onChange: 
       <li>Dùng để tạo luật bảo vệ người khác.</li>
       <li>Trong workspace demo, hồ sơ được xóa khi đặt lại.</li>
     </ul>
+    <p className="privacy">Không chia sẻ vẫn nhận được hướng dẫn.</p>
   </div>;
 }
 
@@ -64,14 +65,8 @@ function exportReport(result: Schema<'AnalyzeResponse'>) {
 
 export function HelpPage() {
   const { call, session, report, setReport, demo, setDemo } = useWorkspace();
-  const [search] = useSearchParams();
-  const navigate = useNavigate();
-  const view = search.get('view');
-  const inMessages = view === 'messages' || view === 'assistant';
-  const assistantTab = view === 'assistant';
   const { evidence, followup, messages, proxy, wallet, consent, result } = report;
   const update = (patch: Partial<typeof report>) => setReport((current) => ({ ...current, ...patch }));
-  const [showLogin, setShowLogin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pageHeading = useRef<HTMLHeadingElement>(null);
@@ -81,13 +76,13 @@ export function HelpPage() {
   const sameWorkspace = report.workspaceId === (session?.workspace_id ?? null);
   useWorkBlock(busy);
 
-  useEffect(() => { pageHeading.current?.focus({ preventScroll: true }); }, [view]);
+  useEffect(() => { pageHeading.current?.focus({ preventScroll: true }); }, []);
 
   async function analyze(event: FormEvent<HTMLFormElement>, reshare = false) {
     event.preventDefault();
     const message = (reshare ? messages.join('\n') : result ? followup : evidence).trim();
     if (submitting.current || !message) return;
-    const share = Boolean(session && consent);
+    const share = Boolean(session && consent && (demo || reshare || result?.consent_handoff));
     if (reshare && !share) return;
     const body: Schema<'AnalyzeRequest'> = result && sameWorkspace && !reshare
       ? { text: '', is_proxy: proxy, incident_id: result.incident_id, followup_text: message, consent_handoff: share }
@@ -114,55 +109,30 @@ export function HelpPage() {
   function restart() {
     setReport(emptyReport);
     setError('');
-    if (inMessages) navigate('/help');
-    else window.requestAnimationFrame(() => evidenceField.current?.focus());
+    window.requestAnimationFrame(() => evidenceField.current?.focus());
   }
 
-  if (inMessages) return <section className="phone-frame inbox">
-    <div className="app-page-heading">
-      <Link className="app-back" to="/" aria-label="Về trang chủ ví" />
-      <div><p className="eyebrow">VietWallet Sandbox</p><h1 ref={pageHeading} tabIndex={-1}>Tin nhắn</h1></div>
+  return <section className="task-page conversation stack">
+    <div className="page-intro">
+      <h1 ref={pageHeading} tabIndex={-1}>Kiểm tra dấu hiệu lừa đảo</h1>
+      <p>Dán tin nhắn hoặc mô tả tình huống để nhận hướng dẫn xử lý.</p>
     </div>
-    <nav className="inbox-tabs" aria-label="Mục tin nhắn">
-      <Link to="/help?view=messages" aria-current={assistantTab ? undefined : 'page'}>Tất cả</Link>
-      <Link to="/help?view=assistant" aria-current={assistantTab ? 'page' : undefined}>Trợ lí</Link>
-    </nav>
-    <div className="phone-body stack">
-      <div className="inbox-assistant"><h2>Trợ lí ScamRelay</h2><p className="muted">Kiểm tra tin nhắn đáng ngờ</p></div>
-      {result || evidence ? <ul className="clean-list conversation-list"><li>
-        <Link className="conversation-row" to="/help"><strong>{result ? incidentTitle(result.analysis.tactic_summary_vi) : 'Bản nháp'}</strong><p>{messages.at(-1) || evidence}</p>{result?.degraded && <small className="muted">Phân tích dùng chế độ dự phòng</small>}<span className="support-link">Mở lại cuộc trò chuyện</span></Link>
-      </li></ul> : <div className="empty-state stack"><h2>Chưa có cuộc trò chuyện</h2><p className="muted">Dán tin nhắn đáng ngờ để nhận hướng dẫn bước tiếp theo.</p></div>}
-      <button type="button" className="button primary" onClick={restart} disabled={busy}>{result || evidence ? 'Trò chuyện mới' : 'Kiểm tra tin nhắn'}</button>
-    </div>
-  </section>;
-
-  return <section className="phone-frame conversation">
-    <div className="app-page-heading">
-      <Link className="app-back" to="/help?view=assistant" aria-label="Về mục Trợ lí trong Tin nhắn" />
-      <div><p className="eyebrow">Kiểm tra tin nhắn</p><h1 ref={pageHeading} tabIndex={-1}>Trợ lí ScamRelay</h1></div>
-    </div>
-    <div className="phone-body stack">
-      {!session && <div className="stack">
-        <button type="button" className="button secondary" disabled={busy} onClick={() => setShowLogin((value) => !value)}
-          aria-expanded={showLogin}>Đăng nhập để chia sẻ báo cáo với FraudOps</button>
-        {showLogin && <LoginForm title="Đăng nhập để chia sẻ" />}
-      </div>}
+    <div className="task-body stack">
       {!result && <>
-        <p className="chat-message chat-message--assistant">Bạn đang thấy điều gì đáng ngờ? Hãy dán đoạn chat hoặc kể ngắn gọn chuyện đã xảy ra.</p>
         <form onSubmit={analyze} className="panel stack chat-composer">
           <label>Đoạn chat hoặc mô tả<textarea ref={evidenceField} name="evidence" autoComplete="off" value={evidence} onChange={(event) => update({ evidence: event.target.value })}
-            placeholder="Nhập hoặc dán nội dung cần kiểm tra" rows={4} maxLength={6000} required disabled={busy} /></label>
+            placeholder="Nhập nội dung cần kiểm tra…" rows={5} maxLength={6000} required disabled={busy} aria-describedby="processing-notice" /></label>
+          <p className="privacy" id="processing-notice">Che thông tin cá nhân trước khi gửi. Nội dung được xử lý bởi Google Gemini.</p>
           <label className="check"><input type="checkbox" checked={proxy} onChange={(event) => update({ proxy: event.target.checked })} disabled={busy} />
             Tôi là người thân kích hoạt hộ</label>
           {session && <label>Yêu cầu tạm giữ bảo vệ ví<select value={wallet} onChange={(event) => update({ wallet: event.target.value })} disabled={busy}>
             <option value="">Chỉ nhận hướng dẫn</option>
             {demoWallets.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
           </select></label>}
-          {proxy && <p className="muted">Bạn có thể yêu cầu bảo vệ ví sandbox. Chỉ chủ ví xem được số dư và lịch sử giao dịch trong luồng ví.</p>}
-          {session && <Consent checked={consent} onChange={(value) => update({ consent: value })} disabled={busy} />}
-          <p className="privacy">Nội dung sẽ được xử lý bởi Google Gemini; vui lòng che thông tin cá nhân.</p>
+          {proxy && <p className="muted">Người thân chỉ yêu cầu bảo vệ ví; không được chuyển tiền, xem số dư/lịch sử hay gỡ bảo vệ.</p>}
+          {session && demo && <Consent checked={consent} onChange={(value) => update({ consent: value })} disabled={busy} />}
           <ErrorNotice error={error} />
-          <button className="button primary" disabled={!evidence.trim() || busy}>{busy ? 'Đang phân tích…' : 'Gửi để kiểm tra'}</button>
+          <button className="button primary" disabled={!evidence.trim() || busy}>{busy ? 'Đang phân tích…' : 'Kiểm tra nội dung'}</button>
         </form>
       </>}
       {busy && <div className="panel stack loading" role="status"><p>Đang đọc đoạn chat… (tối đa 30 giây)</p><div /><div /></div>}
@@ -170,8 +140,8 @@ export function HelpPage() {
         <details className="submitted-evidence"><summary>Nội dung vừa gửi</summary><p>{messages.at(-1)}</p></details>
         <section className="panel stack help-result" data-mode={result.mode} aria-labelledby="help-result">
           <h2 id="help-result" ref={resultHeading} tabIndex={-1}>{modeLabels[result.mode]}</h2>
-          {result.degraded && <Notice tone="warning">Phân tích tự động tạm gián đoạn. Đang dùng hướng dẫn dự phòng.</Notice>}
-          <div className="stack next-actions"><h3>Việc nên làm ngay</h3><p className="muted">Khuyến nghị cần bạn chủ động thực hiện.</p>
+          {result.degraded && <Notice tone="warning">Phân tích gián đoạn, đang dùng hướng dẫn dự phòng.</Notice>}
+          <div className="stack next-actions"><h3>Việc nên làm ngay</h3>
           <ol className="action-list">{result.actions.map((action) => {
             const href = action.verified ? contactHref(action) : null;
             return <li key={action.id}>
@@ -180,32 +150,33 @@ export function HelpPage() {
               {href && <a className="button secondary" href={href} rel="noreferrer">{action.contact_type === 'tel' ? 'Gọi kênh chính thức' : 'Mở kênh chính thức'}</a>}
             </li>;
           })}</ol></div>
-          {result.protective_hold && <div className="applied-measure stack"><h3>Biện pháp đã ghi nhận</h3><Notice tone="warning">
-            Tại lần kiểm tra này: đã áp dụng {result.protective_hold.mode === 'COMPROMISE' ? 'khóa giao dịch đi' : 'chính sách tạm giữ bảo vệ'} cho {result.protective_hold.wallet_label}.
-          </Notice><p className="muted">Thông tin tại lần phản hồi; ví được kiểm tra lại khi chuyển tiền.</p></div>}
+          {result.protective_hold && <div className="applied-measure stack"><h3>Bảo vệ ví</h3><Notice tone="warning">
+            Tại lần kiểm tra: đã {result.protective_hold.mode === 'COMPROMISE' ? 'khóa giao dịch đi' : 'áp dụng tạm giữ bảo vệ'} cho {result.protective_hold.wallet_label}.
+          </Notice><p className="muted">Ví được kiểm tra lại khi chuyển tiền.</p></div>}
           {incidentTitle(result.analysis.tactic_summary_vi) !== unclassifiedIncidentTitle && <details className="analysis-detail"><summary>Chi tiết nhận định</summary><p>{result.analysis.tactic_summary_vi}</p></details>}
           <button type="button" className="button secondary" onClick={() => exportReport(result)}>Tải bản tóm tắt</button>
         </section>
         {session && (!sameWorkspace || !result.consent_handoff) && <form onSubmit={(event) => void analyze(event, true)} className="panel stack">
-          <h2>Chia sẻ báo cáo vừa nhận hướng dẫn</h2>
-          <p>Chia sẻ nội dung đã nhập vào workspace đang đăng nhập. Cần đồng ý trước khi gửi.</p>
+          <h2>Chia sẻ báo cáo</h2>
           <label>Yêu cầu tạm giữ bảo vệ ví<select value={wallet} onChange={(event) => update({ wallet: event.target.value })} disabled={busy}>
             <option value="">Chỉ chia sẻ báo cáo</option>
             {demoWallets.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
           </select></label>
           <Consent checked={consent} onChange={(value) => update({ consent: value })} disabled={busy} />
-          <p className="privacy">Nội dung sẽ được xử lý bởi Google Gemini; vui lòng che thông tin cá nhân.</p>
           <ErrorNotice error={error} />
           <button className="button primary" disabled={!consent || busy}>{busy ? 'Đang chia sẻ…' : 'Gửi báo cáo vào workspace'}</button>
         </form>}
+        {result.consent_handoff && sameWorkspace && <section className="story-handoff stack" aria-label="Báo cáo được tiếp sức">
+          <Notice tone="success">Đã chia sẻ hồ sơ với đội chống gian lận.</Notice>
+          {!demo && <p className="muted">Luật cần được chuyên viên kiểm thử và duyệt trước khi áp dụng.</p>}
+        </section>}
+        <DemoNext step={1} />
         <form onSubmit={analyze} className="panel stack chat-composer">
           <h2>Thêm thông tin</h2>
-          <label>Thông tin mới<textarea name="followup" autoComplete="off" value={followup} onChange={(event) => update({ followup: event.target.value })} required rows={3}
+          <p className="muted">Bổ sung nếu đã lộ OTP, mật khẩu hoặc có tình tiết mới.</p>
+          <p className="privacy">Che thông tin cá nhân trước khi gửi. Nội dung được xử lý bởi Google Gemini.</p>
+          <label><span className="sr-only">Thông tin mới</span><textarea name="followup" autoComplete="off" value={followup} onChange={(event) => update({ followup: event.target.value })} required rows={3}
             maxLength={6000} disabled={busy} /></label>
-          {result.consent_handoff && sameWorkspace
-            ? <Notice tone="success">Đã chia sẻ hồ sơ với đội chống gian lận trong workspace demo.</Notice>
-            : <p className="muted">Bạn vẫn có thể bổ sung tình tiết để nhận hướng dẫn.</p>}
-          <p className="privacy">Nội dung sẽ được xử lý bởi Google Gemini; vui lòng che thông tin cá nhân.</p>
           <ErrorNotice error={error} />
           <button className="button primary" disabled={!followup.trim() || busy}>{busy ? 'Đang cập nhật…' : 'Cập nhật hồ sơ'}</button>
         </form>

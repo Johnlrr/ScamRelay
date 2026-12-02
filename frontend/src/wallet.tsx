@@ -4,19 +4,21 @@ import { Link } from 'react-router-dom';
 import { ApiError, dateTime, decisionLabels, messageOf, money, type Schema } from './api';
 import { PurposeChoices } from './purpose-question';
 import { Icon } from './icon';
-import { ContactLinks, ErrorNotice, LoginForm, Notice, useWorkBlock, useWorkspace } from './workspace';
+import { DemoNext } from './demo-guide';
+import { TransferComparison } from './transfer-comparison';
+import { ContactLinks, ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
 
 type Transfer = Schema<'TransferRequest'>;
 type Result = Schema<'EvaluateResponse'> | Schema<'SubmitChallengeResponse'>;
 
 export function WalletPage() {
   const { session } = useWorkspace();
-  return <section className="phone-frame wallet-page">
-    <div className="app-page-heading">
-      <Link className="app-back" to="/" aria-label="Về trang chủ ví" />
-      <div><p className="eyebrow">VietWallet Sandbox</p><h1>Chuyển tiền</h1></div>
+  return <section className="task-page wallet-page stack">
+    <div className="page-intro">
+      <h1 tabIndex={-1}>Ví thử nghiệm</h1>
+      <p>Thử chuyển tiền và xem cách ScamRelay bảo vệ giao dịch. Số dư và tiền chuyển đều là mô phỏng.</p>
     </div>
-    <div className="phone-body">{session ? <Wallet /> : <LoginForm />}</div>
+    <div className="task-body">{session ? <Wallet /> : <div className="panel stack"><p>Đăng nhập để sử dụng ví thử nghiệm.</p><Link className="button primary self-start" to="/login?next=%2Fwallet">Đăng nhập</Link></div>}</div>
   </section>;
 }
 
@@ -49,7 +51,7 @@ function Wallet() {
   const wallet = wallets?.wallets.find((row) => row.id === walletId);
   const guidedReady = !demo || (demo.step === 2 && demo.completed < 2) || (demo.step === 5 && demo.completed < 5);
   const formLocked = busy || pending || Boolean(demo);
-  useWorkBlock(busy);
+  useWorkBlock(busy, false, pending);
 
   useEffect(() => {
     let active = true;
@@ -197,13 +199,13 @@ function Wallet() {
         {busy ? 'Đang xử lý…' : 'Kiểm tra và chuyển'}
       </button>
     </form>
-    <div className="wallet-tools">
+    <details className="wallet-test-tools"><summary>Công cụ kiểm thử</summary><div className="wallet-tools">
       <label className="check"><input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} /> So sánh Bộ chấm hành vi và ScamRelay</label>
       {lastTransfer && !demo && <button type="button" className="text-button" onClick={replay} disabled={busy || pending}>Chạy lại giao dịch vừa rồi</button>}
-    </div>
+    </div></details>
     {error && <ErrorNotice error={error} />}
     {pending && !open && <Notice tone="warning">Giao dịch đang chờ xác nhận. <button ref={resumeButton} type="button" className="text-button" onClick={() => setOpen(true)}>Mở lại câu hỏi</button></Notice>}
-    {expired && <Notice tone="warning">Câu hỏi đã hết hạn. Bạn có thể kiểm tra lại giao dịch khi sẵn sàng.</Notice>}
+    {expired && <Notice tone="warning">Câu hỏi đã hết hạn. Kiểm tra lại giao dịch để tiếp tục.</Notice>}
     {evaluation?.rule_active_for_seconds != null && <Notice>
       Luật mới có hiệu lực {evaluation.rule_active_for_seconds < 60 ? 'chưa đầy một phút' : Math.floor(evaluation.rule_active_for_seconds / 60) + ' phút'} trước.
     </Notice>}
@@ -216,12 +218,14 @@ function Wallet() {
       <h2 id="outcome-title">{decisionLabels[decision]}</h2>
       {result.message_vi && <p>{result.message_vi}</p>}
       {'tactic_alert_vi' in result && result.tactic_alert_vi && <p>{result.tactic_alert_vi}</p>}
+      <TransferComparison />
       {result.retry_after && <p>Có thể thử lại sau {dateTime(result.retry_after)}.</p>}
       {result.receipt_id && <p className="muted">Biên lai <code>{result.receipt_id}</code></p>}
       <ContactLinks channels={result.official_channels} />
       {evaluation?.matched_rule_id && !reported && <button type="button" className="button secondary" disabled={busy} onClick={feedback}>Báo nhầm</button>}
       {reported && <Notice tone="success">{reported}</Notice>}
     </section>}
+    {result && <DemoNext step={demo?.step === 2 ? 2 : 5} />}
     {challenge && <Dialog.Root open={open} onOpenChange={(next) => { if (!busy) setOpen(next); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
@@ -231,14 +235,14 @@ function Wallet() {
             event.preventDefault();
             window.requestAnimationFrame(() => (statusRef.current ?? resumeButton.current ?? formButton.current)?.focus());
           }}>
-          <div className="section-title"><p className="eyebrow">Xác nhận mục đích</p><Dialog.Close type="button" className="text-button" disabled={busy}>Đóng</Dialog.Close></div>
+          <div className="section-title challenge-heading"><Dialog.Close type="button" className="text-button" disabled={busy}>Đóng</Dialog.Close></div>
           <form onSubmit={answer} className="challenge-form"><div className="challenge-scroll stack">
             <Dialog.Title>{challenge.question_vi}</Dialog.Title>
             <PurposeChoices question={challenge} description={(notice) => <Dialog.Description className="dialog-notice"><Icon name="warning" />{notice}</Dialog.Description>}
               selection={{ value: option, onChange: setOption, disabled: busy || expired, firstOption }} />
             <ErrorNotice error={challengeError} />
-            </div><div className="challenge-footer stack"><p id="challenge-submit-description" className="muted">Xác nhận sẽ gửi lựa chọn để hệ thống quyết định. Nếu được phép, tiền sẽ được chuyển ngay trong bước này.</p>
-            <small className="muted">{expired ? 'Câu hỏi đã hết hạn.' : 'Phiên xác nhận hết hạn lúc ' + dateTime(challenge.expires_at)}</small>
+            </div><div className="challenge-footer stack"><p id="challenge-submit-description" className="muted">Nếu được phép, tiền sẽ được chuyển ngay khi xác nhận.</p>
+            <small className="muted">{expired ? 'Câu hỏi đã hết hạn.' : 'Hết hạn lúc ' + dateTime(challenge.expires_at)}</small>
             <button className="button primary" aria-describedby="challenge-submit-description" disabled={!option || busy || expired}>{busy ? 'Đang xác nhận…' : 'Xác nhận mục đích'}</button>
           </div></form>
         </Dialog.Content>

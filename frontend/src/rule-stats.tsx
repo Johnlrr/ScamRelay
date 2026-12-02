@@ -55,8 +55,8 @@ export function RuleStatsCard({ ruleId }: { ruleId: string }) {
         <div><dt>Báo nhầm</dt><dd>{data.fp_reports}</dd></div>
         <div><dt>Lần khớp gần nhất</dt><dd>{data.last_hit_at ? dateTime(data.last_hit_at) : 'Chưa có'}</dd></div>
       </dl>
-      <p className="muted">Lựa chọn khớp thủ đoạn là tín hiệu từ người trả lời. API chưa cung cấp số giao dịch đã chặn.</p>
-      {data.suggest_upgrade && <Notice>{data.suggest_upgrade_reason_vi ?? 'Có tín hiệu để chuyên viên cân nhắc nâng giai đoạn.'} Gợi ý này không tự thay đổi giai đoạn luật.</Notice>}
+      <p className="muted">Lựa chọn khớp thủ đoạn không đồng nghĩa giao dịch đã bị chặn.</p>
+      {data.suggest_upgrade && <Notice>{data.suggest_upgrade_reason_vi ?? 'Có tín hiệu để cân nhắc nâng giai đoạn.'} Chỉ nâng giai đoạn khi chuyên viên duyệt.</Notice>}
     </>}
   </section>;
 }

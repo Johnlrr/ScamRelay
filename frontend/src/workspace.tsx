@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction, type FormEvent, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ApiError, messageOf, request, type Schema, type Session } from './api';
 import { demoReport, demoTransfer } from './demo-data';
 
@@ -59,6 +60,7 @@ function readSession(): Session | null {
 }
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   const [session, setSession] = useState(readSession);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -67,6 +69,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [workBlock, setWorkBlock] = useState('');
   const [lastTransfer, setLastTransfer] = useState<Schema<'TransferRequest'> | null>(null);
   const epoch = useRef(0);
+  const inDemo = pathname === '/demo' || pathname.startsWith('/demo/');
+  useLayoutEffect(() => {
+    if (demo && !inDemo) {
+      epoch.current++;
+      setDemo(null); setReport(emptyReport); setLastTransfer(null); setWorkBlock('');
+      setRevision((current) => current + 1);
+    }
+  }, [demo, inDemo]);
   useEffect(() => {
     if (session) sessionStorage.setItem(sessionKey, JSON.stringify(session));
     else sessionStorage.removeItem(sessionKey);
@@ -90,7 +100,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     sessionExpired,
     revision,
     report, setReport,
-    demo, setDemo, workBlock, setWorkBlock,
+    demo: inDemo ? demo : null, setDemo, workBlock, setWorkBlock,
     startDemo() {
       setReport({ ...emptyReport, evidence: demoReport, proxy: true, wallet: 'W-LAN' });
       setDemo({ step: 1, completed: 0, incidentId: null, ruleId: null, savedVersion: null,
@@ -148,10 +158,11 @@ export function useWorkspace() {
   return workspace;
 }
 
-export function useWorkBlock(busy: boolean, dirty = false) {
+export function useWorkBlock(busy: boolean, dirty = false, pending = false) {
   const { setWorkBlock } = useWorkspace();
   const reason = busy ? 'Đang gửi yêu cầu. Chờ kết quả trước khi chuyển trang hoặc bước.'
-    : dirty ? 'Có bản nháp chưa lưu. Lưu hoặc bỏ thay đổi trước khi chuyển trang hoặc bước.' : '';
+    : dirty ? 'Có bản nháp chưa lưu. Lưu hoặc bỏ thay đổi trước khi chuyển trang hoặc bước.'
+    : pending ? 'Giao dịch đang chờ xác nhận mục đích. Hoàn tất câu hỏi hoặc chờ hết hạn trước khi chuyển trang.' : '';
   useEffect(() => {
     setWorkBlock(reason);
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
@@ -168,11 +179,12 @@ export function ErrorNotice({ error }: { error: string }) {
   return error ? <Notice tone="error">{error}</Notice> : null;
 }
 
-export function LoginForm({ title = 'Đăng nhập sandbox' }: { title?: string }) {
+export function LoginForm({ title = 'Đăng nhập sandbox', onSuccess }: { title?: string; onSuccess?: () => void }) {
   const { signIn } = useWorkspace();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submitting = useRef(false);
+  useWorkBlock(busy);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -183,6 +195,7 @@ export function LoginForm({ title = 'Đăng nhập sandbox' }: { title?: string 
     setError('');
     try {
       await signIn({ username: String(fields.get('username')).trim(), password: String(fields.get('password')) });
+      onSuccess?.();
     } catch (cause) {
       setError(messageOf(cause));
     } finally {
@@ -193,7 +206,7 @@ export function LoginForm({ title = 'Đăng nhập sandbox' }: { title?: string 
 
   return <form className="panel stack login-form" onSubmit={submit}>
     <h2>{title}</h2>
-    <p className="muted">Dùng tài khoản giám khảo để mở workspace demo riêng.</p>
+    <p className="muted">Dùng tài khoản giám khảo được cấp.</p>
     <label>Tên đăng nhập<input name="username" autoComplete="username" required /></label>
     <label>Mật khẩu<input name="password" type="password" autoComplete="current-password" required /></label>
     <ErrorNotice error={error} />

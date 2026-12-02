@@ -1,49 +1,74 @@
 import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { decisionLabels } from './api';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useWorkspace } from './workspace';
 
-const steps = [
-  { title: 'Báo cáo', path: '/help', text: 'Mẫu cô Lan đã được điền. Xác nhận đồng ý chia sẻ rồi gửi báo cáo.' },
-  { title: 'Trước khi có luật', path: '/wallet', text: 'Chuyển đúng giao dịch mẫu từ ví chú Hùng và xem kết quả ban đầu.' },
-  { title: 'Biên dịch và sửa', path: '/ops', text: 'Biên dịch báo cáo vừa gửi. Dựa vào ví dụ khớp nhầm để sửa, lưu rồi kiểm thử lại đến khi không còn khớp nhầm.' },
-  { title: 'Duyệt', path: '/ops', text: 'Hỏi mục đích và thời hạn 24 giờ đã được chọn sẵn. Kiểm tra rồi bấm Duyệt luật.' },
-  { title: 'Sau khi có luật', path: '/wallet', text: 'Chuyển lại đúng giao dịch trước đó. Tự chọn mục đích và xem quyết định thực tế.' },
+export const demoSteps = [
+  { title: 'Giúp cô Lan', path: '/demo/help', scene: 'Theo Tuấn giúp mẹ trước khi chuyển tiền.',
+    brief: 'Gửi báo cáo hộ mẹ để nhận hướng dẫn và yêu cầu bảo vệ ví.',
+    text: 'Cô Lan bị yêu cầu đóng 1,8 triệu đồng phí xác minh. Tuấn dùng thiết bị khác báo cáo hộ mẹ. Mẫu đã điền sẵn; bạn tự quyết định chia sẻ.',
+    done: 'Mai cần kiểm thử và duyệt trước khi luật bảo vệ người tiếp theo có hiệu lực.', next: 'Thử giao dịch chú Hùng' },
+  { title: 'Trước khi có luật', path: '/demo/wallet', scene: 'Chú Hùng gặp cùng thủ đoạn, với cách nói khác.',
+    brief: 'Thử giao dịch mẫu để ghi nhận kết quả trước khi Mai duyệt luật.',
+    text: 'Chú Hùng chuyển tiền như bình thường, không dán đoạn chat. Kết quả sẽ được so sánh với chính giao dịch này sau khi có luật.',
+    done: 'Đã ghi nhận kết quả ban đầu. Tiếp theo, Mai xử lý báo cáo cô Lan.', next: 'Mở bàn làm việc của Mai' },
+  { title: 'Mai sửa luật', path: '/demo/ops', scene: 'Theo Mai biến báo cáo cô Lan thành luật phòng vệ.',
+    brief: 'Xem điểm khớp nhầm, sửa bản nháp rồi kiểm thử lại.',
+    text: 'AI tạo bản nháp và kiểm thử. Mai sửa câu mẫu hoặc cụm loại trừ dựa trên giao dịch khớp nhầm, rồi lưu và kiểm thử lại.',
+    done: 'Không còn khớp nhầm trong tập đã kiểm thử. Mai xem lại phạm vi áp dụng trước khi duyệt.', next: 'Xem lại và duyệt luật' },
+  { title: 'Mai duyệt', path: '/demo/ops', scene: 'Mai quyết định có đưa luật vào ví.',
+    brief: 'Xem lại bản đã kiểm thử và phạm vi áp dụng trước khi duyệt.',
+    text: 'Kiểm tra kết quả của bản sửa, câu hỏi mục đích và thời hạn 24 giờ. Luật chỉ có hiệu lực sau khi Mai duyệt và hệ thống xác nhận.',
+    done: 'Luật Hỏi mục đích đã có hiệu lực.', next: 'Thử lại giao dịch' },
+  { title: 'Chú Hùng thử lại', path: '/demo/wallet', scene: 'Trở lại chú Hùng, thử đúng giao dịch cũ.',
+    brief: 'Giữ nguyên giao dịch, tự chọn mục đích và xem kết quả thực tế.',
+    text: 'Giữ nguyên người nhận, số tiền và nội dung. Nếu khớp luật, ví hỏi mục đích trước khi quyết định giao dịch.',
+    done: 'Báo cáo cô Lan đã giúp thêm câu hỏi mục đích cho chú Hùng.', next: '' },
 ];
 
 export function DemoGuide() {
   const { demo, setDemo, workBlock } = useWorkspace();
   const navigate = useNavigate();
+  const location = useLocation();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [demo?.step]);
   if (!demo) return null;
+  const current = demoSteps[demo.step - 1];
+  const completed = demo.completed >= demo.step;
   function go(step: number) {
     if (!demo || workBlock || step > demo.completed + 1) return;
     setDemo({ ...demo, step });
-    navigate(steps[step - 1].path);
+    navigate(demoSteps[step - 1].path);
   }
-  return <section className="panel stack demo-guide" aria-labelledby="demo-guide-title">
-    <div className="section-title"><h2 id="demo-guide-title" tabIndex={-1} ref={heading}>Demo có hướng dẫn</h2><span>Bước {demo.step}/5</span></div>
-    <nav aria-label="Các bước demo"><ol className="clean-list demo-steps">{steps.map((step, index) => <li key={step.title}>
+  return <section className="demo-guide" aria-labelledby="demo-guide-title">
+    <div className="demo-current"><span className="demo-step-count">Bước {demo.step}/5</span><div className="stack">
+    <h2 id="demo-guide-title" tabIndex={-1} ref={heading}>{current.scene}</h2>
+    <p className="muted">{current.brief}</p></div></div>
+    <details className="demo-outline"><summary>Xem 5 bước và hướng dẫn</summary><div className="stack">
+    <nav aria-label="Các bước demo"><ol className="clean-list demo-steps">{demoSteps.map((step, index) => <li key={step.title}>
       <button type="button" aria-current={demo.step === index + 1 ? 'step' : undefined}
         disabled={Boolean(workBlock) || index + 1 > demo.completed + 1} onClick={() => go(index + 1)}>
         <span aria-hidden="true">{index + 1}</span>{step.title}{demo.completed > index && <small>Đã xong</small>}
       </button>
     </li>)}</ol></nav>
-    <label className="demo-mobile-select">Đi tới bước đã mở<select value={demo.step} disabled={Boolean(workBlock)} onChange={(event) => go(Number(event.target.value))}>
-      {steps.map((step, index) => <option key={step.title} value={index + 1} disabled={index + 1 > demo.completed + 1}>{index + 1}. {step.title}</option>)}
-    </select></label>
-    <p role="status">{steps[demo.step - 1].text}</p>
+    <p>{completed ? current.done : current.text}</p>
+    <small className="muted">Thoát hoặc tải lại sẽ kết thúc hướng dẫn nhưng giữ dữ liệu trong workspace.</small>
+    </div></details>
     {workBlock && <p className="muted" role="status">{workBlock}</p>}
-    {demo.step === 2 && demo.beforeDecision && <p>Kết quả trước khi có luật: <strong>{decisionLabels[demo.beforeDecision]}</strong>.</p>}
-    {demo.step === 5 && demo.afterDecision && <p>Kết quả sau khi có luật: <strong>{decisionLabels[demo.afterDecision]}</strong>.</p>}
-    <div className="actions">
-      <button type="button" className="button secondary" disabled={Boolean(workBlock)} onClick={() => go(demo.step)}>Mở bước hiện tại</button>
-      {demo.completed >= demo.step && demo.step < 5 && <button type="button" className="button primary" disabled={Boolean(workBlock)} onClick={() => go(demo.step + 1)}>
-        Tiếp tục: {steps[demo.step].title}
-      </button>}
-      {demo.completed === 5 && <strong role="status">Đã hoàn thành 5 bước theo kết quả hệ thống.</strong>}
-    </div>
-    <small className="muted">Tiến trình chỉ giữ trong lần mở trang này. Tải lại sẽ kết thúc hướng dẫn và giữ dữ liệu workspace.</small>
+    {location.pathname !== current.path && <button type="button" className="button secondary" disabled={Boolean(workBlock)} onClick={() => go(demo.step)}>Mở bước hiện tại</button>}
+  </section>;
+}
+
+export function DemoNext({ step }: { step: number }) {
+  const { demo, setDemo, workBlock } = useWorkspace();
+  const navigate = useNavigate();
+  if (!demo || demo.step !== step || demo.completed < step) return null;
+  const current = demoSteps[step - 1];
+  return <section className="demo-next stack" aria-label="Tiếp tục câu chuyện">
+    <p>{current.done}</p>
+    {step < 5 ? <button type="button" className="button primary" disabled={Boolean(workBlock)} onClick={() => {
+      if (workBlock) return;
+      setDemo({ ...demo, step: step + 1 });
+      navigate(demoSteps[step].path);
+    }}>{current.next}</button> : <strong role="status">Đã hoàn thành 5 bước.</strong>}
   </section>;
 }

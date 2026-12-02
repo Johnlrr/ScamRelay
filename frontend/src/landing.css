@@ -1,0 +1,63 @@
+.landing-header .site-header__inner { max-width: 1200px; }
+.landing-header .landing-nav { margin-left: auto; gap: 16px; order: 0; }
+.landing-header .landing-nav a { border-bottom: 0; padding: 8px 12px; }
+.landing-hero { width: min(100%, 1200px); margin: 16px auto 0; padding-block: 24px 48px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 64px; align-items: center; }
+.landing-intro { min-width: 0; }
+.landing-intro h1 { max-width: 22ch; font-size: clamp(2rem, 3.2vw, 3rem); line-height: 1.2; letter-spacing: -.035em; font-weight: 720; }
+.landing-intro h1:focus { outline: none; }
+.landing-intro > p { max-width: 49ch; margin-top: 24px; font-size: 1.0625rem; line-height: 1.65; color: var(--muted); }
+.landing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 28px; }
+.landing-actions .button { padding-inline: 24px; }
+.landing-actions .support-link { color: var(--muted); }
+.landing-relay { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 48px; }
+.landing-relay li { display: grid; gap: 12px; align-content: start; border-top: 1px solid var(--line); padding-top: 16px; font-size: .875rem; }
+.landing-relay .icon { width: 28px; height: 28px; color: var(--muted); }
+.landing-relay li:last-child .icon { color: var(--accent); }
+.landing-relay li:not(:last-child) { position: relative; }
+.landing-relay li:not(:last-child)::after { content: ''; position: absolute; right: -13px; top: -4px; width: 6px; height: 6px; border-top: 1px solid var(--muted); border-right: 1px solid var(--muted); transform: rotate(45deg); }
+.landing-login, .landing-account { min-width: 0; width: 100%; }
+.landing-login { scroll-margin-block: 24px; }
+.landing-login > summary { display: none; }
+.landing-login .login-form, .demo-access .login-form { max-width: none; width: 100%; padding: 32px; gap: 20px; }
+.login-form h2, .demo-start-card h2, .landing-account h2 { font-size: 1.375rem; line-height: 1.35; }
+.landing-login .login-form button, .demo-access .login-form button { margin-top: 4px; }
+.landing-account { padding: 32px; }
+.demo-landing { max-width: 1200px; gap: 32px; }
+.demo-entry { padding-bottom: 0; }
+.demo-narrative { min-width: 0; display: grid; gap: 28px; }
+.demo-narrative .page-intro { margin-bottom: 0; gap: 20px; }
+.demo-narrative h1 { font-size: clamp(2rem, 3vw, 2.5rem); line-height: 1.2; letter-spacing: -.035em; max-width: 24ch; }
+.demo-narrative .page-intro > p { max-width: 49ch; font-size: 1.0625rem; line-height: 1.65; }
+.demo-narrative .relay-preview { background: transparent; border: 0; border-top: 1px solid var(--line); padding: 24px 0 0; }
+.demo-narrative .story-people { margin-top: 0; gap: 20px; }
+.demo-access { min-width: 0; scroll-margin-block: 24px; }
+.demo-start-card { padding: 32px; gap: 20px; }
+.demo-access > .privacy { padding-inline: 4px; }
+@media (max-width: 959px) {
+  .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 8px 24px; max-width: 640px; }
+  .landing-intro h1 { font-size: clamp(2rem, 5vw, 2.75rem); }
+  .landing-intro > p { margin-top: 20px; }
+  .landing-relay { margin-top: 32px; }
+  .landing-login > summary { display: list-item; min-height: 48px; padding: 12px 0; font-weight: 640; }
+  .landing-login { border-top: 1px solid var(--line); }
+  .landing-login .login-form { margin-top: 12px; }
+  .landing-login .login-form, .demo-access .login-form, .demo-start-card { padding: 24px; }
+  .demo-narrative { display: contents; }
+  .demo-entry .page-intro { grid-row: 1; }
+  .demo-entry .demo-access { grid-row: 2; }
+  .demo-entry .relay-preview { grid-row: 3; max-width: none; }
+}
+@media (max-width: 44rem) {
+  .landing-header .site-header__inner { padding-block: 8px; }
+  .landing-header .landing-nav { gap: 4px; margin-left: auto; }
+  .landing-header .landing-nav a { padding: 8px; font-size: .875rem; }
+  .landing-hero { margin-top: 8px; }
+  .landing-intro h1 { font-size: 2rem; }
+  .landing-intro > p { font-size: 1rem; }
+  .landing-actions { align-items: flex-start; flex-direction: column; gap: 8px; margin-top: 24px; }
+  .landing-relay { gap: 16px; }
+  .landing-relay li { font-size: .8125rem; }
+  .landing-login .login-form, .landing-account, .demo-access .login-form, .demo-start-card { padding: 20px; }
+  .landing-login, .landing-intro, .landing-account, .demo-entry { overflow-wrap: anywhere; }
+  .demo-narrative .page-intro > p { font-size: 1rem; }
+}
