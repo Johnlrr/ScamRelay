@@ -137,6 +137,10 @@ _OTP_DIGITS = re.compile(r"(?<!\d)\d{4,8}(?!\d)")
 _OTP_KEYWORD = re.compile(r"otp|mã|ma\s+xac\s+thuc", re.IGNORECASE)
 _OTP_FLAG_KEYWORD = re.compile(r"otp|m[aã]\s+x[aá]c\s+th[uự]c", re.IGNORECASE)
 _STK_LONG = re.compile(r"(?<!\d)\d{9,19}(?!\d)")
+# STK gõ theo nhóm ("1903 5550 1234", "1903-5550-1234"): nhóm 2–6 số, cách nhau bởi 1 dấu cách hoặc gạch ngang,
+# tổng 9–19 chữ số. Không nhận dấu chấm để khỏi nuốt số tiền kiểu "1.800.000.000".
+_STK_GROUPED = re.compile(r"(?<![\d\-])\d{2,6}(?:[ \-]\d{2,6}){1,6}(?![\d])")
+STK_DIGITS = (9, 19)
 _STK_SHORT = re.compile(
     rf"(?:stk|số\s*tài\s*khoản|so\s*tai\s*khoan|{_LETTER_BEHIND}tk)\s*(?:là|la)?\s*[:.]?\s*(\d{{6,8}})(?!\d)",
     re.IGNORECASE,
@@ -242,6 +246,14 @@ def _mask_otp(masker: _Masker) -> int:
     return len(spans)
 
 
+def _label_grouped_stk(masker: _Masker):
+    def _repl(m: re.Match, group: int) -> str | None:
+        digits = sum(ch.isdigit() for ch in m.group(0))
+        return masker._token(LABEL_STK) if STK_DIGITS[0] <= digits <= STK_DIGITS[1] else None
+
+    return _repl
+
+
 def mask_pii(text: str) -> MaskResult:
     """Che PII theo đúng thứ tự SPEC §7.1. Đầu vào nên đã qua `clean_input`."""
     masker = _Masker(clean_input(text))
@@ -253,6 +265,7 @@ def mask_pii(text: str) -> MaskResult:
         "otp": _mask_otp(masker),
     }
     counts["stk"] = masker.sub(_STK_LONG, masker.label(LABEL_STK))
+    counts["stk"] += masker.sub(_STK_GROUPED, _label_grouped_stk(masker))
     counts["stk"] += masker.sub(_STK_SHORT, masker.label(LABEL_STK), group=1)
     result = masker.restore()
     otp_mentioned = counts["otp"] > 0 or bool(_OTP_FLAG_KEYWORD.search(result))

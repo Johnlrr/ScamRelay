@@ -493,7 +493,7 @@ Mọi tín hiệu trong `DerivedTx` đều **do server tự suy ra** từ sổ v
      2. **SĐT:** `(?:\+84|0)\d{9}`, cho phép dấu cách hoặc dấu chấm giữa các nhóm → `[SĐT]`.
      3. **CCCD:** đúng 12 chữ số → `[CCCD]`.
      4. **OTP:** 4–8 chữ số trong cửa sổ 30 ký tự quanh "OTP / mã / ma xac thuc" → `[OTP]`. Cờ `otp_mentioned` gửi kèm LLM bật khi có OTP bị che, hoặc khi văn bản có chữ "OTP" / "mã xác thực".
-     5. **STK:** dãy còn lại dài 9–19 chữ số → `[STK]`. Dãy 6–8 chữ số chỉ bị che khi đứng sau "stk / số tài khoản / tk".
+     5. **STK:** dãy còn lại dài 9–19 chữ số → `[STK]`. Số gõ theo nhóm (nhóm 2–6 chữ số cách nhau bởi một dấu cách hoặc gạch ngang, ví dụ "1903 5550 1234") cũng bị che khi tổng 9–19 chữ số; dấu chấm không tính là dấu tách để khỏi nuốt số tiền (thêm 02/12). Dãy 6–8 chữ số chỉ bị che khi đứng sau "stk / số tài khoản / tk".
    - URL giữ ở dạng text, **không bao giờ fetch**, UI hiển thị dạng không bấm được.
    - Ảnh (nếu có): resize, bỏ EXIF, chỉ giữ trong bộ nhớ, không ghi đĩa, không bao giờ chuyển sang FraudOps.
 3. **LLM extract:** prompt `incident_extract.vN.txt`, temperature 0, structured output `IncidentAnalysisLLM`, timeout 25 giây, retry 1 lần. Nội dung người dùng được bọc trong `<untrusted_evidence>`, và prompt nói rõ đây là dữ liệu, không phải chỉ thị.
