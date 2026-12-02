@@ -556,6 +556,7 @@ Mọi tín hiệu trong `DerivedTx` đều **do server tự suy ra** từ sổ v
 | V6c | `question_vi`, mọi `label_vi` và `tactic_alert_vi` phải là tiếng Việt **có dấu**: chuỗi có từ 3 từ trở lên mà không có dấu nào thì báo lỗi. Không áp cho anchor và biến thể (vốn được phép không dấu) |
 | V7 | `tactic_alert_vi` dài 1–240 ký tự, không chứa SĐT, URL hay email. Kênh liên hệ chỉ được lấy từ registry |
 | V8 | Gỡ ở mọi cấp, ghi cảnh báo, các trường quyền: `threshold`, `action`, `stage`, `ttl_hours`, `corroboration_count`, `approved_by`, `approvals`, `rule_id`, `version`, `source_incident_id`, `target_scope`, `lifecycle`, `guard_conditions`, `normalize`, `anti_coaching_notice_vi`, `id`, `benign_regression`, `variant_coverage`, `edited_by_human` |
+| V4b | Chỉ cảnh báo, tự sửa: anchor của `SEMANTIC_MATCH` có từ dính chữ ("hokinhdoanh", "toanphi": không phải âm tiết tiếng Việt hợp lệ nhưng ghép được từ các âm tiết có trong tập sạch, từ khóa tĩnh, bảng viết tắt) được tách thành bản `norm()` (`preprocess.split_glued`). Không đụng viết tắt, số, tên riêng không tách được; bỏ qua nếu bản tách trùng anchor khác hoặc vượt độ dài V4. Thêm 02/12: trên deploy, anchor dính chữ có cosine 0,866 với câu demo, bản tách 0,908 (ngưỡng 0,90); 2/75 anchor dev từng dính chữ (D-01, D-06) |
 | VAR | Có 5–8 biến thể; `transfer_note` dài 1–60 ký tự; `amount_vnd` trong [10.000; 50.000.000]; `manipulation_intent` ≤ 100 ký tự; cùng lệnh cấm như V4 |
 
 **c) Assembler (tất định).** Từ bản nháp đã qua validator, assembler dựng `RelayRule` (§6.3b):

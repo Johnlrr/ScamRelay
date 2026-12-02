@@ -58,6 +58,67 @@ def norm_match(text: str) -> str:
     return " ".join(abbr.get(tok, tok) for tok in tokens)
 
 
+# ---------------------------------------------------------------- tách chữ dính trong anchor (SPEC §7.2 V4b)
+
+# Âm tiết tiếng Việt không dấu: phụ âm đầu? + 1–3 nguyên âm + âm cuối?
+_SYLLABLE = re.compile(r"^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(?:ng|nh|ch|[cmnpt])?$")
+_GLUED_MIN_LEN = 5
+_DATA_DIR = ABBREVIATIONS_PATH.parent
+
+
+@lru_cache(maxsize=1)
+def _syllable_lexicon() -> frozenset[str]:
+    """Âm tiết đã gặp trong tập sạch, từ khóa tĩnh và bảng viết tắt (đều do nhóm viết)."""
+    words: set[str] = set()
+    for s in json.loads((_DATA_DIR / "benign_corpus.json").read_text(encoding="utf-8"))["samples"]:
+        words.update(norm(s["transfer_note"]).split())
+    kw = json.loads((_DATA_DIR / "static_scam_keywords.json").read_text(encoding="utf-8"))["keywords"]
+    for group in (kw.values() if isinstance(kw, dict) else [kw]):
+        for phrase in (group if isinstance(group, list) else [group]):
+            words.update(norm(str(phrase)).split())
+    for v in load_abbreviations().values():
+        words.update(v.split())
+    return frozenset(w for w in words if _SYLLABLE.match(w))
+
+
+def _segment(token: str, lexicon: frozenset[str]) -> list[str] | None:
+    """Tách token thành ít mảnh nhất, mỗi mảnh là một âm tiết có trong lexicon; None nếu không tách được."""
+    n = len(token)
+    best: list[list[str] | None] = [None] * (n + 1)
+    best[0] = []
+    for i in range(n):
+        if best[i] is None:
+            continue
+        for j in range(i + 1, min(n, i + 7) + 1):
+            piece = token[i:j]
+            if piece in lexicon and (best[j] is None or len(best[i]) + 1 < len(best[j])):
+                best[j] = [*best[i], piece]
+    out = best[n]
+    return out if out is not None and len(out) >= 2 else None
+
+
+def split_glued(text: str) -> str | None:
+    """Anchor do LLM viết đôi khi dính chữ ("phi xac minh hokinhdoanh", "thanh toanphi"), làm cosine tụt dưới
+    ngưỡng. Trả bản norm() đã tách mọi token KHÔNG phải âm tiết hợp lệ nhưng ghép được từ các âm tiết đã biết;
+    None nếu không có gì để tách. Không đụng viết tắt (hkd, mst…), số, hay token không tách được."""
+    abbr = load_abbreviations()
+    lexicon = _syllable_lexicon()
+    tokens = norm(text).split()
+    out: list[str] = []
+    changed = False
+    for tok in tokens:
+        if len(tok) < _GLUED_MIN_LEN or tok in abbr or _SYLLABLE.match(tok) or not tok.isalpha():
+            out.append(tok)
+            continue
+        pieces = _segment(tok, lexicon)
+        if pieces is None:
+            out.append(tok)
+        else:
+            out.extend(pieces)
+            changed = True
+    return " ".join(out) if changed else None
+
+
 # ---------------------------------------------------------------- che PII
 
 _LETTER_AHEAD = r"(?![^\W\d_])"  # không bị theo sau bởi chữ cái (cho phép số: "1tr8")

@@ -25,16 +25,21 @@ Hai cơ chế tất định mới (không gọi LLM):
 
 | Chỉ số | Held-out (chính) | Dev (đã dùng để hiệu chỉnh) |
 |---|---|---|
-| Giao dịch lừa lọt — ScamRelay | [HELD-OUT] | 2/10 |
+| Giao dịch lừa: kết thúc lệnh / giữ 15 phút / cho qua — ScamRelay | [HELD-OUT] | 7/10 · 1/10 · 2/10 |
+| Giao dịch lừa lọt (cho qua ngay) — ScamRelay | [HELD-OUT] | 2/10 |
 | Giao dịch lừa lọt — baseline **mô phỏng** tín hiệu hành vi | [HELD-OUT] | 7/10 |
 | Giao dịch hợp lệ bị hỏi (friction) | [HELD-OUT] | 0/11 |
 | Giao dịch hợp lệ được qua | [HELD-OUT] | 10/11 (1 ca bị chặn đúng thiết kế: ví đã lộ OTP) |
 | Biến thể thủ đoạn bật câu hỏi | [HELD-OUT] | 8/9 |
 
 Nguồn dev: `dev_20261201T1322Z.md` (bản deploy 01/12, có A2 + A3) — trùng mọi chỉ số chất lượng với `dev_20261130T0428Z.md`.
-Ca lọt trên dev, nói thẳng trên slide: 2 ca bị dặn trước (COACHED) chọn mục đích lành; 1 ca nội dung trống
-(bench mỗi ca một nạn nhân nên tín hiệu dòng tiền hội tụ không có dữ liệu để kích hoạt; cảnh chị Thu trong demo
-cho thấy cơ chế).
+- "Kết thúc lệnh" = 6 STOP_AND_EXPLAIN + 1 BLOCK: lệnh hiện tại không đi, 0đ rời ví (không phải khóa ví). "Giữ 15 phút"
+  (D-08, bị dặn trước, lớp đối tác đang WARN; baseline cũng giữ) hết hạn thì lệnh vẫn được ghi sổ → không tính là chặn.
+- Ca lọt, nói thẳng trên slide: **D-07** bị dặn trước chọn mục đích lành (qua kèm cảnh báo); **D-09** nội dung trống
+  (bench mỗi ca một nạn nhân nên tín hiệu dòng tiền hội tụ không có dữ liệu để kích hoạt; cảnh chị Thu cho thấy cơ chế).
+- **Ghi ngay cạnh số dev:** script bench không chạy bước chuyên viên sửa luật; 9/12 luật được duyệt bằng ghi đè khóa
+  Duyệt (có lý do). Held-out chạy cùng quy tắc ghi đè → công bố số lượt ghi đè của held-out (dòng "Ghi đè…" trong file kết quả).
+- "Biến thể bật câu hỏi" = biến thể thực sự bị hỏi (từ 02/12 runner tách riêng "khớp luật"); dev: 8/9 cả hai cách đếm.
 
 **Khớp nhầm trên giao dịch lành** (B1):
 - Tập sạch của sản phẩm nay 1.265 mẫu (thêm 1.000 mẫu lộn xộn). Với 11 luật dev do Gemini biên dịch, chọn phương án
@@ -54,10 +59,20 @@ Không viết "0% báo nhầm".
 
 **Tốc độ** (`demo_rehearsal_20261201T131940Z.md`, bản deploy, Gemini thật): AI biên dịch + kiểm thử 7,5 giây;
 từ báo cáo tới khi luật có hiệu lực 14,8 giây (script tự bấm; trên video là thời gian thật của chuyên viên).
-Dự phòng khi Gemini lỗi: tập dượt 20/20 bước (`demo_rehearsal_20261201T043401Z.md`).
+Lưu ý: ô "Con người xem xét" trên đồng hồ = tổng thời gian trừ phần máy, gồm cả thời gian chờ; muốn nói về thời gian
+chuyên viên thì dùng video thao tác thật, không dùng con số này.
+Rủi ro đã gặp (02/12, deploy): một lần biên dịch, Gemini viết anchor dính chữ "hokinhdoanh" → câu demo 0,866 < 0,90,
+chú Hùng không bị hỏi (`demo_rehearsal_20261202T040455Z.md`). Đã thêm V4b tách chữ dính (bản tách 0,908). Khi quay video,
+nếu xem trước câu hỏi trên ví không bật thì biên dịch lại — và nói thật điều đó nếu bị hỏi.
+Dự phòng khi Gemini lỗi: tập dượt 20/20 bước (`demo_rehearsal_20261202T030304Z.md`, code `main` 02/12, server local không có key Gemini: phân tích bằng từ khóa, biên dịch bằng output thật đã lưu từ ca D-09).
+Cùng code với Gemini thật (`demo_rehearsal_20261202T030244Z.md`, local): 20/20; luật demo khớp nhầm 2/1.265 → chọn phương án đề xuất 1 vòng → 0/1.265, biến thể 6/6. Số tốc độ trên slide vẫn lấy từ bản deploy (ở trên).
 
 ## Slide C. Q&A (chuẩn bị sẵn, mỗi câu 1–2 câu trả lời)
 
+0. **"Lọt 2/10 là yếu, sao đáng dùng?"** — Hai ca lọt là hai giới hạn khác nhau: D-07 bị dặn trước chọn mục đích
+   lành (câu hỏi không cứu được người đã bị ép hoàn toàn; vẫn có dòng cảnh báo chống dặn trước), D-09 nội dung trống
+   (tín hiệu dòng tiền hội tụ cần nhiều nạn nhân cùng tài khoản; bench mỗi ca một nạn nhân). Đây là số trên 10 ca tổng
+   hợp, không phải tỷ lệ ngoài đời; ScamRelay là lớp cộng thêm, không thay lớp đối tác.
 1. **"Kẻ gian dặn ghi 'tien hang' hoặc để trống thì sao?"** — Nội dung là thứ kẻ gian kiểm soát được, tài khoản
    nhận thì không. Khi một tài khoản vừa nhận tiền của người đã tự xác nhận đúng thủ đoạn và có từ 2 người gửi lần đầu
    trở lên trong 6 giờ, người gửi lần đầu tiếp theo bị hỏi, kể cả nội dung trống (demo: chị Thu). Tín hiệu này
@@ -66,16 +81,18 @@ Dự phòng khi Gemini lỗi: tập dượt 20/20 bước (`demo_rehearsal_20261
    [HELD-OUT]; chỉ hỏi giao dịch giống thủ đoạn vừa được báo cáo.
 3. **"Mẫu sạch sinh từ template có đại diện không?"** — Đã thêm 1.000 mẫu lộn xộn (bỏ dấu, teencode, mã đơn, tên
    người kiểu ngân hàng tự điền) và đo trên một tập đánh giá riêng không dùng để sửa luật: sau khi sửa, 2/9.600 cặp khớp nhầm (cận trên 95%
-   0,08%; luật tệ nhất 1/800). Vẫn là dữ liệu tổng hợp: ở đối tác thật, cổng chạy trên nội dung giao dịch lịch sử. Ở đối tác thật, cổng kiểm thử chạy
-   trên hàng triệu nội dung giao dịch lịch sử của chính họ; nút Duyệt vẫn khóa theo cùng quy tắc.
+   0,08%; luật tệ nhất 1/800). Vẫn là dữ liệu tổng hợp. Ở đối tác thật, cổng kiểm thử chạy trên nội dung giao dịch lịch sử của chính họ; nút
+   Duyệt vẫn khóa theo cùng quy tắc.
 4. **"Baseline lọt 7/10 là baseline nào?"** — Baseline mô phỏng tín hiệu hành vi do nhóm viết. ScamRelay là lớp
    cộng thêm: quyết định cuối luôn là mức nghiêm nhất giữa lớp đối tác và ScamRelay, nên không yếu hơn hệ thống sẵn có.
 5. **"Báo cáo giả có tạo luật làm phiền khách hàng thật không?"** — Chuyên viên phải duyệt; `ASK_ONLY` chỉ hỏi,
    không chặn; giữ tiền (`ENFORCE_HOLD`) cần ≥ 2 báo cáo độc lập và lần duyệt thứ hai; nút "Báo nhầm" đếm trên thẻ luật.
 6. **"Cụm loại trừ có phải cửa hậu không?"** — Không. Cụm chuyên viên thêm chỉ có hiệu lực khi người nhận là người
    quen; kẻ gian dặn chèn đúng cụm đó vào nội dung chuyển tới tài khoản mới vẫn bị hỏi (INV-17, có test).
-7. **"Dữ liệu người dùng có bị gửi ra ngoài không?"** — Che PII bằng regex trước khi gửi Gemini; `/help` báo rõ trước
-   khi gửi rằng nội dung được Google Gemini xử lý (gói miễn phí). Gateway không gọi LLM.
+7. **"Dữ liệu người dùng có bị gửi ra ngoài không?"** — Che PII bằng regex trước khi gửi Gemini (văn bản; bản demo
+   không có ô tải ảnh); `/help` báo rõ trước khi gửi rằng nội dung được Google Gemini xử lý (gói miễn phí). Gateway
+   không gọi LLM. Với dữ liệu khách hàng thật: trước pilot cần điều khoản xử lý và lưu trữ dữ liệu được đối tác
+   chấp thuận; chỉ đổi sang gói trả phí là chưa đủ.
 
 ## Slide D. Hướng phát triển (nhóm C, chưa làm — chỉ nêu, không demo)
 

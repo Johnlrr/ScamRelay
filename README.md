@@ -1,4 +1,4 @@
-# ScamRelay — Khoanh vùng. Chặn đúng. Tiếp sức.
+# ScamRelay — Khoanh vùng. Tiếp sức. Chặn đúng.
 
 Một báo cáo từ người bị lừa hôm nay trở thành câu hỏi chặn đứng thủ đoạn đó cho người tiếp theo, chỉ sau vài phút. Dự án tham gia MoMo Tech Contest 2026, chủ đề *Imagine the Future Workspace*. Mô tả sản phẩm: `SCAMRELAY_ABOUT.md`; chuẩn kỹ thuật: `SPEC.md`.
 
@@ -75,7 +75,7 @@ Bản chạy thử: **https://scamrelay.onrender.com** (tài khoản giám khả
 | AI | Google Gemini qua `google-genai`: `gemini-3.5-flash-lite` (structured output), `gemini-embedding-001` (768 chiều) |
 | Tính toán | `numpy` (cosine, chuẩn hóa L2, cache vector) |
 | Xác thực, giới hạn | `PyJWT` (tài khoản giám khảo), `limits`/`slowapi` (rate limit endpoint gọi LLM) |
-| Frontend | React, Vite, TypeScript, Tailwind; type sinh bằng `openapi-typescript` |
+| Frontend | React, React Router, Radix UI Dialog, Vite, TypeScript, Tailwind; type sinh bằng `openapi-typescript` |
 | Hạ tầng | Docker, Render (gói Free), Neon Postgres, GitHub Actions (chỉ chạy test), cron-job.org (ping giữ thức) |
 | Test, đo lường | `pytest`, `httpx` (TestClient), `python-dotenv` (chỉ script `bench/`) |
 
@@ -88,25 +88,26 @@ Mã nguồn trong repo do nhóm viết trong thời gian cuộc thi; lịch sử
 | Loại | Tài sản | Ghi chú |
 |---|---|---|
 | Thư viện mã nguồn mở (backend) | FastAPI, Pydantic, SQLModel (MIT); Uvicorn, httpx, python-dotenv (BSD-3-Clause); NumPy (BSD-3-Clause, phần đóng gói kèm có thêm 0BSD/MIT/Zlib); `google-genai` (Apache-2.0); PyJWT, slowapi, limits, pytest (MIT); psycopg (LGPL-3.0, chỉ dùng như thư viện) | Cài từ PyPI theo `backend/requirements*.txt`, không sửa mã thư viện; license đối chiếu với metadata gói ngày 28/11 |
-| Thư viện mã nguồn mở (frontend) | React, Vite, Tailwind CSS, openapi-typescript (MIT); TypeScript (Apache-2.0) | Danh sách đầy đủ trong `frontend/package.json` |
+| Thư viện mã nguồn mở (frontend) | React, React Router, Radix UI Dialog, Vite, Tailwind CSS, openapi-typescript (MIT); TypeScript (Apache-2.0) | Danh sách đầy đủ trong `frontend/package.json`; license đối chiếu với metadata gói ngày 02/12 |
 | Dịch vụ | Google Gemini API (gói miễn phí): `gemini-3.5-flash-lite`, `gemini-embedding-001`; Render (gói Free); Neon Postgres (gói miễn phí); cron-job.org | Chỉ gọi qua API, không dùng mô hình hay dữ liệu huấn luyện riêng |
 | Dữ liệu | Không dùng bộ dữ liệu bên ngoài | Mọi ca, giao dịch, ví và nhân vật đều là dữ liệu tổng hợp do nhóm viết hoặc sinh bằng script (xem mục Dữ liệu) |
-| Thương hiệu | Không dùng tên, logo hay màu của MoMo | Ví tham chiếu mang tên trung tính VietWallet Sandbox |
+| Thương hiệu | Không dùng logo MoMo; tên MoMo chỉ xuất hiện ở 2 kênh hỗ trợ chính thức trong registry (xem dưới) | Ví tham chiếu mang tên trung tính VietWallet Sandbox |
 
-Kênh liên hệ chính thức (hotline, đường dẫn) trong `backend/data/action_registry.json` lấy từ trang chính thức của từng tổ chức, mỗi mục có `source_url` và `verified_at`.
+Kênh liên hệ chính thức (hotline, đường dẫn) chỉ lấy từ `backend/data/action_registry.json`; mỗi mục có `source_url` (trang chính thức của tổ chức) và `verified_at` do thành viên tự mở nguồn kiểm chứng. Registry hiện có 2 kênh của MoMo (tổng đài tạm khóa tài khoản, trang báo cáo lừa đảo). Các việc khác (kiểm chứng với cơ quan thuế, gọi ngân hàng, trình báo công an) chỉ hiện hướng dẫn, không kèm số điện thoại hay đường dẫn, vì nhóm chưa kiểm chứng được nguồn.
 
 ## Cấu trúc thư mục
 
 ```
 backend/app/
   ai/          llm_client, incident_ai, rule_ai, prompts/*.vN.txt, interfaces.py (hợp đồng)
-  core/        preprocess, semantic, layer1, validator, assembler, baseline, regression,
+  core/        preprocess, semantic, layer1, validator, assembler, baseline, regression, stats,
+               rule_edit (đề xuất cách sửa luật), inflow (dòng tiền hội tụ),
                gateway, stage_policy, ledger, containment
   routers/     incidents, fraudops, gateway, support
   schemas/     kiểu dữ liệu API và LLM (hai lớp schema, SPEC §6)
 backend/data/  tập sạch, từ khóa, viết tắt, output dự phòng, embedding tính sẵn, seed workspace
-backend/tests/ pytest (bất biến INV-01…16, luồng demo end-to-end)
-bench/         ca dev, hiệu chỉnh ngưỡng, đo độ trễ, run_bench, results/
+backend/tests/ pytest (bất biến INV-01…22, luồng demo end-to-end)
+bench/         ca dev, hiệu chỉnh ngưỡng, đo khớp nhầm, đo độ trễ, tập dượt demo, run_bench, results/
 frontend/      React app
 scripts/       deploy.sh, smoke.sh
 ```
@@ -168,6 +169,7 @@ scripts/       deploy.sh, smoke.sh
 | V3 | Lớp 1 chỉ gồm điều kiện **nội dung** trên `transfer_note`. Điều kiện hành vi do LLM đề xuất bị chuyển sang `behavior_hints` (chỉ để tham khảo), để luật rút từ vụ cô Lan không làm lọt vụ của chú Hùng |
 | V3b | Giới hạn số cụm và độ dài cho `CONTAINS_ANY` / `NOT_CONTAINS_ANY` |
 | V4 | Anchor: 3–12 câu, không trùng nhau, **cấm số ≥ 6 chữ số, SĐT, URL, email** (luật không nhắm vào tài khoản hay cá nhân) |
+| V4b | Tự tách từ dính chữ trong anchor do LLM viết ("hokinhdoanh" → "ho kinh doanh"), chỉ cảnh báo; không đổi ngưỡng |
 | V5 | Đúng một trường giá trị, nằm trong khoảng hợp lệ |
 | V6 | Đúng 3 phương án (2 `BENIGN` + 1 `TACTIC_MATCH`); câu hỏi trung lập, không chứa từ cấm như "lừa", "kẻ gian", "nghi ngờ"… |
 | V6b | Chỉ cảnh báo: phương án `TACTIC_MATCH` nêu nguyên văn câu mẫu (dễ bị dò đáp án) |
@@ -218,13 +220,13 @@ Một lượt thử với LLM thật (`bench/results/injection_probe_20261128.md
 
 ### Giới hạn đã biết
 
-- **Nội dung chuyển khoản trống hoặc vô hại:** Lớp 1 không có tín hiệu; chỉ còn lớp đối tác.
+- **Nội dung chuyển khoản trống hoặc vô hại:** Lớp 1 không có tín hiệu. Tín hiệu dòng tiền hội tụ chỉ kích hoạt khi tài khoản nhận đã có bằng chứng (một nạn nhân tự xác nhận đúng thủ đoạn, hoặc ví đang được khoanh vùng) và từ 2 người gửi lần đầu trở lên; người chuyển tới một tài khoản chưa có bằng chứng thì chỉ còn lớp đối tác. Trên dev (mỗi ca một nạn nhân) tín hiệu này không có dữ liệu để kích hoạt.
 - **Nạn nhân bị dặn chọn đáp án lành (`BENIGN`):** ở cả `ASK_ONLY` lẫn `ENFORCE_HOLD`, giao dịch qua với `ALLOW_WITH_WARNING` (kèm dòng chống dặn trước), trừ khi lớp đối tác đang `WARN` thì thành `HOLD_15M`.
 - **Khoản nhỏ hơn 200.000đ** không bị hỏi (điều kiện sàn).
 - **Ngưỡng hiệu chỉnh trên tập dev nhỏ** (12 ca), và cosine thay đổi theo từng lần biên dịch. Kiểm thử hồi quy cùng chuyên viên là lớp bảo vệ bắt buộc, không phải tùy chọn.
 - **Số liệu đo trên sandbox và dữ liệu tổng hợp:** chứng minh cơ chế, không đại diện cho tỷ lệ ngoài thực tế.
 - **Gói miễn phí của Gemini:** quota embedding chạm 429 sau khoảng 100–150 câu mỗi phút (đo đêm 27/11). Hết quota thì hệ thống chạy ở chế độ dự phòng và gắn `degraded`.
-- **Quyền riêng tư:** bản deploy dùng gói miễn phí của Gemini, nên Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Trang `/help` báo rõ điều này trước khi gửi và nhắc che thông tin cá nhân; server vẫn tự che SĐT, OTP, số tài khoản, CCCD trước khi gọi Gemini. Chỉ dùng dữ liệu tổng hợp khi thử.
+- **Quyền riêng tư:** bản deploy dùng gói miễn phí của Gemini, nên Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Trang `/help` báo rõ điều này trước khi gửi và nhắc che thông tin cá nhân; server vẫn tự che SĐT, OTP, số tài khoản, CCCD trong văn bản trước khi gọi Gemini. Giao diện chỉ nhận văn bản; nếu gửi ảnh qua API, ảnh được chuyển nguyên cho Gemini (chưa che), nên chỉ dùng ảnh tổng hợp. Chỉ dùng dữ liệu tổng hợp khi thử.
 
 ### Tái lập
 
@@ -235,7 +237,9 @@ cd backend && .venv/bin/pytest -q                       # LLM và embedding luô
 .venv/bin/python ../bench/calibrate.py                   # quét ngưỡng trên dev
 .venv/bin/python ../bench/save_fallback.py               # lưu output thật làm dự phòng
 .venv/bin/python ../bench/build_seed.py                  # đóng gói embedding tính sẵn
+.venv/bin/python ../bench/benign_fp.py                   # khớp nhầm trên tập đánh giá riêng (cần cache embedding hoặc GEMINI_API_KEY)
 .venv/bin/python ../bench/eval_fallback.py               # đo classifier từ khóa dự phòng (offline)
 .venv/bin/python ../bench/latency.py                     # đo độ trễ LLM thật trên 12 ca dev
 .venv/bin/python ../bench/run_bench.py --auto ../bench/cases/dev   # cần server đang chạy
+.venv/bin/python ../bench/demo_rehearsal.py             # tập dượt luồng demo trên server đang chạy (REHEARSAL_LLM_DOWN=1: chế độ Gemini lỗi)
 ```
