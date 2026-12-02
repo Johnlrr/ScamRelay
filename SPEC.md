@@ -481,7 +481,7 @@ Mọi tín hiệu trong `DerivedTx` đều **do server tự suy ra** từ sổ v
 
 1. **Input (chỉ nhận JSON):**
    - `text` (≤ 6.000 ký tự).
-   - `image_base64` (có thể có; ảnh gốc ≤ 4MB, JPEG/PNG, frontend resize về ≤ 1600px).
+   - `image_base64` (ảnh chụp màn hình; ảnh gốc ≤ 4MB, JPEG/PNG/WebP). Frontend resize về ≤ 1600px và mã hóa lại JPEG trước khi gửi, việc này bỏ luôn EXIF (mở tải ảnh trên giao diện từ 02/12, linh làm).
    - `is_proxy` ("Tôi là người thân kích hoạt hộ").
    - `protect_wallet_id?`: yêu cầu tạm giữ bảo vệ ví này, chỉ dùng được trong workspace demo.
    - `consent_handoff` (mặc định `false`): đồng ý chuyển hồ sơ sang FraudOps (§7.1c).
@@ -495,7 +495,7 @@ Mọi tín hiệu trong `DerivedTx` đều **do server tự suy ra** từ sổ v
      4. **OTP:** 4–8 chữ số trong cửa sổ 30 ký tự quanh "OTP / mã / ma xac thuc" → `[OTP]`. Cờ `otp_mentioned` gửi kèm LLM bật khi có OTP bị che, hoặc khi văn bản có chữ "OTP" / "mã xác thực".
      5. **STK:** dãy còn lại dài 9–19 chữ số → `[STK]`. Số gõ theo nhóm (nhóm 2–6 chữ số cách nhau bởi một dấu cách hoặc gạch ngang, ví dụ "1903 5550 1234") cũng bị che khi tổng 9–19 chữ số; dấu chấm không tính là dấu tách để khỏi nuốt số tiền (thêm 02/12). Dãy 6–8 chữ số chỉ bị che khi đứng sau "stk / số tài khoản / tk".
    - URL giữ ở dạng text, **không bao giờ fetch**, UI hiển thị dạng không bấm được.
-   - Ảnh (nếu có): resize, bỏ EXIF, chỉ giữ trong bộ nhớ, không ghi đĩa, không bao giờ chuyển sang FraudOps.
+   - Ảnh (nếu có): chỉ giữ trong bộ nhớ, không ghi đĩa, không bao giờ chuyển sang FraudOps. Server gửi đúng MIME theo byte đầu file. Chữ trên ảnh **không** che được trước khi gửi Gemini, nên server chạy lại bước che PII trên chữ hiển thị mà LLM trả về (tóm tắt, sự kiện, dấu hiệu). Chỉ có ảnh mà LLM lỗi (bước 4) thì không có chữ để phân loại từ khóa: kết quả nói rõ "chưa đọc được ảnh" và mời gõ vài dòng mô tả (`IMAGE_UNREAD_SUMMARY_VI`), mode vẫn `UNCLEAR`.
 3. **LLM extract:** prompt `incident_extract.vN.txt`, temperature 0, structured output `IncidentAnalysisLLM`, timeout 25 giây, retry 1 lần. Nội dung người dùng được bọc trong `<untrusted_evidence>`, và prompt nói rõ đây là dữ liệu, không phải chỉ thị.
    - Chữ hiển thị (`tactic_summary_vi`, `manipulation_cues`, `facts[].text`) có chuỗi ≥ 3 từ mà không có dấu thì gọi lại **1 lần** với `incident_extract_fix_diacritics.v1.txt` nối sau prompt. Dùng bản gọi lại nếu đã có dấu, nhưng `otp_or_password_disclosed` và `remote_app_installed` chỉ được nâng so với bản đầu. Gọi lại lỗi hoặc vẫn không dấu thì giữ bản đầu (bao chốt 28/11: 1/12 bản phân tích dev viết không dấu).
 4. **Lỗi, timeout hoặc 429:** chuyển sang classifier từ khóa trên `fallback_tactics.json`, gắn `degraded: true`. Không bao giờ kết luận "an toàn".

@@ -133,7 +133,7 @@ Trước khi hồ sơ được chuyển sang FraudOps, cô Lan (hoặc Tuấn) t
 - Dùng để làm gì: tạo luật bảo vệ người khác.
 - Lưu trong bao lâu: bản thật xóa theo TTL của luật; bản sandbox chỉ lưu trong workspace demo và xóa khi Reset.
 
-Ảnh chụp gốc không được lưu và không được chia sẻ sang FraudOps. Bản demo chỉ nhận văn bản; API có nhận ảnh, nhưng khi đó ảnh được gửi nguyên cho Gemini để đọc (chưa có bước che PII trên ảnh), nên chỉ dùng ảnh tổng hợp.
+Ảnh chụp gốc không được lưu và không được chia sẻ sang FraudOps. Ảnh được gửi cho Gemini để đọc (chữ trên ảnh không che được trước khi gửi); server che lại thông tin cá nhân trong kết quả trả về. Bản thử nghiệm chỉ dùng ảnh tổng hợp.
 
 ### 3.2. Tiếp sức — FraudOps Workspace (Future Workspace)
 
@@ -222,7 +222,7 @@ flowchart TD
    - Khoản đã mất và khoản sắp chuyển.
    - Dấu hiệu đã lộ OTP.
    - Bản chất của thủ đoạn mới.
-   - *Đọc ảnh chụp màn hình là tính năng mở rộng; bản nộp ưu tiên văn bản dán vào.*
+   - *Đọc được cả ảnh chụp màn hình đoạn chat (mở 02/12). Khi phân tích tự động gián đoạn mà chỉ có ảnh, app nói rõ và mời gõ vài dòng mô tả để còn phân loại bằng từ khóa.*
 2. **Sinh câu mẫu ngữ nghĩa (`SEMANTIC_MATCH`).** AI tạo tập cụm diễn đạt tương đương cho thủ đoạn mới, để hệ thống bắt được biến thể bằng độ tương đồng embedding. Kẻ gian đổi vài từ khóa không vô hiệu hóa được luật. Hiệu quả so với luật từ khóa được đo riêng (mục 6.4).
 3. **Sinh câu hỏi mục đích trung lập.** AI thiết kế câu hỏi và các phương án khớp với câu chuyện kẻ gian đang dùng. Nhờ đó hệ thống khai thác được ngữ cảnh từ người dùng mà không buộc họ tự nhận mình bị lừa.
 
@@ -493,7 +493,7 @@ Cơ cấu gợi ý của tập held-out:
 | Báo cáo giả có thể làm hại người khác không? | Luật không chứa số tài khoản. Câu mẫu trùng giao dịch hợp lệ bị kiểm thử hồi quy bắt và khóa Approve. Tác động tối đa của 1 báo cáo là 1 câu hỏi, và một lần dừng mềm 30 phút nếu chính người dùng chọn mục đích khớp thủ đoạn. |
 | Khác gì hệ thống chấm điểm rủi ro sẵn có của MoMo? | Hệ thống đó nhìn giao dịch; ScamRelay mang ngữ cảnh ngoài app từ nạn nhân đầu tiên vào và biến nó thành câu hỏi cho người tiếp theo. Điểm rủi ro sẵn có là một đầu vào của luật. |
 | Vì sao không chặn thẳng luôn? | Tiền là của người dùng. Một báo cáo đơn lẻ chưa đủ để chặn cứng. Dừng mềm kèm giải thích bảo vệ được người dùng mà vẫn tôn trọng quyền của họ. Chỉ khi có nhiều xác nhận độc lập mới tạm giữ đến khi xác minh. |
-| Dữ liệu của cô Lan được lưu bao lâu, ai xem? | Chỉ chia sẻ sau khi đồng ý; chỉ gồm tóm tắt đã che định danh; bản thật xóa theo TTL (sandbox xóa khi Reset); ảnh gốc không được lưu hay chia sẻ sang FraudOps (bản demo chỉ nhận văn bản; ảnh gửi qua API được chuyển nguyên cho Gemini). |
+| Dữ liệu của cô Lan được lưu bao lâu, ai xem? | Chỉ chia sẻ sau khi đồng ý; chỉ gồm tóm tắt đã che định danh; bản thật xóa theo TTL (sandbox xóa khi Reset); ảnh gốc không được lưu hay chia sẻ sang FraudOps (ảnh được gửi cho Gemini đọc, server che lại thông tin cá nhân trong kết quả). |
 | Làm sao biết tập held-out không bị "học tủ"? | Người viết held-out không tinh chỉnh prompt; người tinh chỉnh không xem tập này và chỉ chỉnh trên tập dev. Held-out chạy đúng một lần sau freeze. Bảng ánh xạ câu trả lời được công bố. |
 | Kẻ gian chèn chữ "kế toán" vào nội dung chuyển khoản để né cụm loại trừ thì sao? | Đúng là né được luật đó. Cụm loại trừ là quyết định có trách nhiệm của chuyên viên: ghi vào log kiểm toán, gỡ hoặc rollback được ngay, và bảng theo dõi luật cho thấy luật bỗng ít khớp. Lớp đối tác vẫn là mức sàn. Còn để luật khóa nhầm người làm ăn thật thì hại lâu dài hơn. |
 | Sau cuộc thi triển khai thật thế nào? | Ví đối tác gọi 2 endpoint gateway; FraudOps dùng workspace; bắt đầu ở `SHADOW_LOG` để đo trên giao dịch thật trước khi hỏi người dùng. |
