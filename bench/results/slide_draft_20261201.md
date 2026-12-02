@@ -46,12 +46,19 @@ Nguồn dev: `dev_20261201T1322Z.md` (bản deploy 01/12, có A2 + A3) — trùn
   "Đề xuất cách sửa" **1 vòng** là mọi luật về 0 khớp nhầm; câu demo của chú Hùng vẫn khớp 9/9 luật HKD
   (`fix_product_20261201T1355Z.md`). Đây là số trên chính tập dùng để sửa → chỉ dùng để nói "sửa nhanh", **không**
   dùng làm tỉ lệ khớp nhầm.
-- **Tỉ lệ khớp nhầm cho slide** (`benign_fp_20261201T1427Z.md`): tập đánh giá riêng 800 nội dung lành chưa từng
+- **Tỉ lệ khớp nhầm cho slide** (`benign_fp_20261202T1548Z.md`, đo lại 02/12 sau V4b): tập đánh giá riêng 800 nội dung lành chưa từng
   dùng để sửa luật, 12 luật dev sau khi sửa, trường hợp xấu nhất (mọi người nhận là người lạ):
-  - **Gộp 12 luật: 2/9.600 cặp (luật, giao dịch) khớp nhầm, cận trên Wilson 95% là 0,08%.**
-  - Luật tệ nhất (D-10): 1/800, cận trên 0,70%. Hai mẫu còn nhầm: "thanh toan hoa don nhap giay",
+  - **Gộp 12 luật: 3/9.600 cặp (luật, giao dịch) khớp nhầm, cận trên Wilson 95% là 0,09%.** (Bản 01/12 ghi 2/9.600;
+    V4b tách chữ dính trong câu mẫu D-01 nên luật này nhầm thêm 1 mẫu.)
+  - Luật tệ nhất (D-01, D-10, D-12): 1/800, cận trên 0,70%. Mẫu còn nhầm: "thanh toan hoa don nhap giay",
     "hoc phi ve th 2".
-  - Trước khi sửa: 5/9.600 (cận trên 0,12%).
+  - Trước khi sửa: 6/9.600 (cận trên 0,14%).
+- **AI so với từ khóa, cùng luật** (`ablation_keyword_20261202T1548Z.md`; trang slide "AI so với luật từ khóa"):
+  - Biến thể viết tay bật câu hỏi: **khớp ngữ nghĩa 8/9, từ khóa nguyên cụm 1/9** (cùng câu mẫu, cùng điều kiện khác).
+  - Biến thể do LLM sinh (tham khảo): 66/72 so với 6/72.
+  - Cái giá: trước khi sửa, ngữ nghĩa nhầm 6/9.600, từ khóa 0/9.600; sau kiểm thử hồi quy và sửa: 3/9.600.
+  - Câu chốt: "Từ khóa không nhầm vì gần như không bắt được gì; AI bắt được biến thể, người duyệt chặn phần nhầm."
+  - Ghi chú bắt buộc trên slide: từ khóa là câu mẫu do AI viết (chưa phải từ khóa do người viết); tập dev đã dùng để hiệu chỉnh.
   - Lưu ý khi nói: các cặp không độc lập hoàn toàn (dùng chung 800 mẫu); dữ liệu tổng hợp, không phải giao dịch thật.
 
 Cách viết: "Sau khi chuyên viên sửa, luật khớp nhầm x/n nội dung lành chưa từng thấy; cận trên 95% là y%."
@@ -80,8 +87,8 @@ Cùng code với Gemini thật (`demo_rehearsal_20261202T030244Z.md`, local): 20
 2. **"Sao không hỏi cố định cho mọi giao dịch rủi ro?"** — Giá trị là chọn **ai** để hỏi: friction 0/11 trên dev
    [HELD-OUT]; chỉ hỏi giao dịch giống thủ đoạn vừa được báo cáo.
 3. **"Mẫu sạch sinh từ template có đại diện không?"** — Đã thêm 1.000 mẫu lộn xộn (bỏ dấu, teencode, mã đơn, tên
-   người kiểu ngân hàng tự điền) và đo trên một tập đánh giá riêng không dùng để sửa luật: sau khi sửa, 2/9.600 cặp khớp nhầm (cận trên 95%
-   0,08%; luật tệ nhất 1/800). Vẫn là dữ liệu tổng hợp. Ở đối tác thật, cổng kiểm thử chạy trên nội dung giao dịch lịch sử của chính họ; nút
+   người kiểu ngân hàng tự điền) và đo trên một tập đánh giá riêng không dùng để sửa luật: sau khi sửa, 3/9.600 cặp khớp nhầm (cận trên 95%
+   0,09%; luật tệ nhất 1/800). Vẫn là dữ liệu tổng hợp. Ở đối tác thật, cổng kiểm thử chạy trên nội dung giao dịch lịch sử của chính họ; nút
    Duyệt vẫn khóa theo cùng quy tắc.
 4. **"Baseline lọt 7/10 là baseline nào?"** — Baseline mô phỏng tín hiệu hành vi do nhóm viết. ScamRelay là lớp
    cộng thêm: quyết định cuối luôn là mức nghiêm nhất giữa lớp đối tác và ScamRelay, nên không yếu hơn hệ thống sẵn có.
