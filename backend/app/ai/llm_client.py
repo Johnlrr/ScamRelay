@@ -15,13 +15,62 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import time
 from dataclasses import dataclass
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app.config import LLM_MODEL
+
+log = logging.getLogger("scamrelay.gemini")
+
+
+def log_gemini_failure(operation: str, error: Exception | None = None, **context: int | float | str) -> None:
+    """Chỉ log metadata và nhãn cố định; không log exception, prompt, response hay key."""
+    cause = error
+    for _ in range(8):
+        if not isinstance(cause, LLMError) or cause.__cause__ is None:
+            break
+        cause = cause.__cause__
+    code = getattr(cause, "code", None) or getattr(cause, "status_code", None)
+    status = int(code) if isinstance(code, (int, str)) and str(code).isdigit() else None
+    message = str(cause).lower() if cause is not None else ""
+    if cause is None:
+        category = "no_api_key"
+    elif isinstance(cause, TimeoutError):
+        category = "timeout"
+    elif isinstance(cause, json.JSONDecodeError):
+        category = "invalid_json"
+    elif isinstance(cause, ValidationError):
+        category = "schema_validation"
+    elif isinstance(cause, ValueError) and message == "missing_diacritics":
+        category = "missing_diacritics"
+    elif "location is not supported" in message or "unsupported location" in message:
+        category = "unsupported_location"
+    elif any(s in message for s in ("api_key_invalid", "api key not valid", "api_key_expired", "api key expired")):
+        category = "invalid_api_key"
+    elif any(s in message for s in ("api_key_ip_address_blocked", "api_key_http_referrer_blocked", "api_key_service_blocked")):
+        category = "api_key_restricted"
+    elif "service_disabled" in message:
+        category = "api_disabled"
+    elif status == 429 or "resource_exhausted" in message or isinstance(cause, LLMRateLimited):
+        category = "quota_exhausted"
+    elif status in (401, 403):
+        category = "permission_denied"
+    elif status == 404:
+        category = "model_not_found"
+    elif status == 400:
+        category = "invalid_request"
+    elif status is not None and status >= 500:
+        category = "provider_unavailable"
+    else:
+        category = "sdk_or_response_error"
+    log.warning("gemini_failure %s", json.dumps({
+        "operation": operation, "category": category, "http_status": status,
+        "error_type": type(cause).__name__ if cause is not None else None, **context,
+    }, ensure_ascii=True))
 
 
 class LLMError(RuntimeError):
@@ -113,6 +162,11 @@ class LLMClient:
                     raise LLMError("LLM không trả object JSON")
                 return LLMResponse(data=data, seconds=time.perf_counter() - start, model=self.model)
             except Exception as e:  # noqa: BLE001 — SDK ném nhiều loại; phân loại bên dưới
+                key_index = next(i for i, client in enumerate(self._ring.clients, 1) if client is clients[k])
+                log_gemini_failure(
+                    "generate_json", e, model=self.model, key_index=key_index, key_count=len(clients),
+                    attempt=attempts + 1, elapsed_ms=round((time.perf_counter() - start) * 1000),
+                )
                 if _is_rate_limit(e):
                     k += 1
                     if k >= len(clients):
