@@ -226,7 +226,7 @@ Một lượt thử với LLM thật (`bench/results/injection_probe_20261128.md
 - **Ngưỡng hiệu chỉnh trên tập dev nhỏ** (12 ca), và cosine thay đổi theo từng lần biên dịch. Kiểm thử hồi quy cùng chuyên viên là lớp bảo vệ bắt buộc, không phải tùy chọn.
 - **Số liệu đo trên sandbox và dữ liệu tổng hợp:** chứng minh cơ chế, không đại diện cho tỷ lệ ngoài thực tế.
 - **Gói miễn phí của Gemini:** quota embedding chạm 429 sau khoảng 100–150 câu mỗi phút (đo đêm 27/11). Hết quota thì hệ thống chạy ở chế độ dự phòng và gắn `degraded`.
-- **Quyền riêng tư:** bản deploy dùng gói miễn phí của Gemini, nên Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Trang `/help` báo rõ điều này trước khi gửi và nhắc che thông tin cá nhân; server vẫn tự che SĐT, OTP, số tài khoản, CCCD trong văn bản trước khi gọi Gemini. Giao diện chỉ nhận văn bản; nếu gửi ảnh qua API, ảnh được chuyển nguyên cho Gemini (chưa che), nên chỉ dùng ảnh tổng hợp. Chỉ dùng dữ liệu tổng hợp khi thử.
+- **Quyền riêng tư:** bản deploy dùng gói miễn phí của Gemini, nên Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Trang `/help` báo rõ điều này trước khi gửi và nhắc che thông tin cá nhân; server vẫn tự che SĐT, OTP, số tài khoản, CCCD trong văn bản trước khi gọi Gemini. Ảnh chụp màn hình được gửi cho Gemini đọc (chữ trên ảnh không che được trước khi gửi); server che lại SĐT, số tài khoản, OTP, CCCD trong kết quả trả về, ảnh không được lưu hay chuyển sang FraudOps. Chỉ dùng ảnh tổng hợp. Chỉ dùng dữ liệu tổng hợp khi thử.
 
 ### Tái lập
 

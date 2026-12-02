@@ -84,6 +84,31 @@ def test_long_stk_masked():
     assert mask_pii("chuyen vao 1903456789012 nhe").text == "chuyen vao [STK] nhe"
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("STK 1903 5550 1234 (NGUYEN VAN T)", "STK [STK] (NGUYEN VAN T)"),
+    ("chuyen vao 1903-5550-1234 nhe", "chuyen vao [STK] nhe"),
+    ("tk 0071 0001 23456 vietcombank", "tk [STK] vietcombank"),
+])
+def test_grouped_stk_masked(text, expected):
+    r = mask_pii(text)
+    assert r.text == expected
+    assert r.counts["stk"] == 1
+
+
+@pytest.mark.parametrize("text", [
+    "phí xác minh 1.800.000đ",        # số tiền có dấu chấm
+    "chuyen 2 000 000 cho chi",       # 7 chữ số: dưới ngưỡng STK
+    "hen ngay 02 12 2026 luc 10 30",  # ngày giờ tách rời
+    "ma don 1234 5678",               # 8 chữ số
+])
+def test_grouped_digits_not_account_kept(text):
+    assert mask_pii(text).text == text
+
+
+def test_spaced_phone_still_phone_not_stk():
+    assert mask_pii("goi 0912 345 678 hoac stk 1903 5550 1234").text == "goi [SĐT] hoac stk [STK]"
+
+
 def test_short_digits_without_keyword_kept():
     assert mask_pii("don hang 12345678").text == "don hang 12345678"
 

@@ -10,6 +10,15 @@
       "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
     },
     {
+      "id": "VERIFY_TAX_OFFICIAL",
+      "title_vi": "Tự kiểm tra với cơ quan thuế qua kênh chính thức",
+      "detail_vi": "Tra cứu thông báo và nghĩa vụ thuế của chính bạn trên ứng dụng eTax Mobile của Cục Thuế. Cơ quan thuế không yêu cầu chuyển tiền vào tài khoản cá nhân; không bấm link hay gọi số do người lạ gửi.",
+      "contact": { "type": "url", "value": "https://www.gdt.gov.vn/wps/portal/Home/etax-mobile" },
+      "source_url": "https://www.gdt.gov.vn/wps/portal/Home/etax-mobile",
+      "verified_at": "2026-12-02",
+      "external_status_on_click": "PENDING_EXTERNAL_CONFIRMATION"
+    },
+    {
       "id": "REPORT_SCAM_PORTAL",
       "title_vi": "Báo cáo lừa đảo cho MoMo",
       "detail_vi": "Gửi thông tin nghi vấn để MoMo kiểm tra và cảnh báo cộng đồng.",

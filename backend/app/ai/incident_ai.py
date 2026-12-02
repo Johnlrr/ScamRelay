@@ -5,6 +5,8 @@
 - LLM lỗi / timeout / 429 → classifier từ khóa trên `fallback_tactics.json`, `degraded=True`.
   Không bao giờ kết luận "an toàn" (INV-03): fallback không bao giờ đặt NO cho OTP/ứng dụng lạ.
 - Có `history` (follow-up): gộp với bản trước theo quy tắc CHỈ NÂNG MỨC (`merge_analysis`).
+- Có ảnh (thêm 02/12): gửi đúng MIME theo byte đầu file; PII trên ảnh không che được trước khi gửi nên che lại
+  chữ hiển thị trong kết quả (`mask_pii`). Chỉ có ảnh mà LLM lỗi → nói rõ chưa đọc được ảnh, mời gõ mô tả.
 """
 
 from __future__ import annotations
@@ -19,9 +21,10 @@ from string import Template
 from pydantic import ValidationError
 
 from app.ai.llm_client import LLMError, get_llm
+from app.config import IMAGE_UNREAD_FACT_VI, IMAGE_UNREAD_SUMMARY_VI
 from app.schemas.incident import AnalyzeResult, Fact, IncidentAnalysis
 from app.schemas.llm_incident import IncidentAnalysisLLM
-from app.core.preprocess import missing_vi_diacritics, norm_match
+from app.core.preprocess import mask_pii, missing_vi_diacritics, norm_match
 
 PROMPT_VERSION = "incident_extract.v2"
 FIX_DIACRITICS_VERSION = "incident_extract_fix_diacritics.v1"   # gọi lại 1 lần khi chữ hiển thị không dấu
@@ -126,6 +129,33 @@ def keyword_fallback(masked_text: str, otp_mentioned: bool) -> IncidentAnalysis:
     )
 
 
+def image_mime(image: bytes) -> str:
+    """MIME theo byte đầu file; không nhận ra thì để image/jpeg như trước."""
+    if image.startswith(b"\x89PNG"):
+        return "image/png"
+    if image[:4] == b"RIFF" and image[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/jpeg"
+
+
+def mask_display(a: IncidentAnalysis) -> IncidentAnalysis:
+    """Che PII trong chữ hiển thị do LLM viết khi đầu vào có ảnh (số trên ảnh chưa được che trước khi gửi)."""
+    m = lambda t: mask_pii(t).text  # noqa: E731
+    return a.model_copy(update={
+        "tactic_summary_vi": m(a.tactic_summary_vi),
+        "facts": [f.model_copy(update={"text": m(f.text)}) for f in a.facts],
+        "manipulation_cues": [m(c) for c in a.manipulation_cues],
+    })
+
+
+def image_unread(a: IncidentAnalysis) -> IncidentAnalysis:
+    """Chỉ có ảnh mà LLM lỗi: không có chữ nào để phân loại từ khóa, nên nói rõ thay vì 'chưa xác định'."""
+    return a.model_copy(update={
+        "tactic_summary_vi": IMAGE_UNREAD_SUMMARY_VI,
+        "facts": [Fact(text=IMAGE_UNREAD_FACT_VI, provenance="UNKNOWN")],
+    })
+
+
 def _raise(a: str, b: str) -> str:
     return a if LEVEL[a] >= LEVEL[b] else b
 
@@ -166,14 +196,16 @@ async def analyze_incident(masked_text: str, image_b64: str | None, otp_mentione
     if llm is not None:
         try:
             image = base64.b64decode(image_b64) if image_b64 else None
+            mime = image_mime(image) if image else "image/jpeg"
             prompt = build_prompt(masked_text, otp_mentioned, history)
-            resp = await llm.generate_json(prompt, IncidentAnalysisLLM, timeout_s=TIMEOUT_S, retries=1, image=image)
+            resp = await llm.generate_json(prompt, IncidentAnalysisLLM, timeout_s=TIMEOUT_S, retries=1, image=image,
+                                           image_mime=mime)
             analysis = to_domain(resp.data)
             if unaccented(analysis):
                 try:
                     fix = _template(FIX_DIACRITICS_VERSION).template
                     resp = await llm.generate_json(prompt + "\n" + fix, IncidentAnalysisLLM, timeout_s=TIMEOUT_S,
-                                                   retries=0, image=image)
+                                                   retries=0, image=image, image_mime=mime)
                     retry = to_domain(resp.data)
                     if not unaccented(retry):
                         # dùng chữ có dấu của bản gọi lại; dấu hiệu nguy hiểm chỉ được nâng, không hạ
@@ -188,6 +220,10 @@ async def analyze_incident(masked_text: str, image_b64: str | None, otp_mentione
             analysis = None
     if analysis is None:
         analysis, degraded = keyword_fallback(masked_text, otp_mentioned), True
+        if image_b64 and not masked_text.strip():
+            analysis = image_unread(analysis)
+    elif image_b64:
+        analysis = mask_display(analysis)
     if history:
         analysis = merge_analysis(history[-1], analysis)
     return AnalyzeResult(analysis=analysis, degraded=degraded)

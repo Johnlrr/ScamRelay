@@ -49,6 +49,13 @@ INFLOW_NOTICE_VI = (
     "Có nhiều lệnh chuyển lần đầu tới tài khoản này, kèm dấu hiệu liên quan tới một thủ đoạn đang được cảnh báo."
 )
 
+# Chỉ gửi ảnh mà Gemini lỗi: ảnh không có bộ dự phòng từ khóa như văn bản, nên nói rõ và mời gõ mô tả (thêm 02/12).
+IMAGE_UNREAD_SUMMARY_VI = (
+    "Chưa đọc được ảnh chụp màn hình vì phân tích tự động đang tạm gián đoạn. Hãy gõ vài dòng mô tả: ai liên hệ, "
+    "họ yêu cầu gì, bạn đã chuyển tiền hay đọc mã OTP chưa, rồi gửi lại."
+)
+IMAGE_UNREAD_FACT_VI = "Ảnh chụp màn hình chưa được đọc (phân tích tự động tạm gián đoạn); chưa có tình tiết nào."
+
 ANTI_COACHING_NOTICE_VI = (
     "Nếu có người dặn bạn chọn một đáp án cụ thể ở màn hình này, đó là dấu hiệu lừa đảo. "
     "Hãy dừng lại và gọi kênh chính thức."
