@@ -40,14 +40,13 @@ DEFAULT_RULE_TTL_HOURS = _env_int("DEFAULT_RULE_TTL_HOURS", 24)
 PUBLIC_SESSION_TTL_HOURS = _env_int("PUBLIC_SESSION_TTL_HOURS", 24)
 OVERRIDE_REASON_MIN_LEN = 15
 
-# ---- Dòng tiền hội tụ (SPEC §7.3b): người gửi lần đầu tới tài khoản vừa nhận tiền của nạn nhân thì bị hỏi,
+# ---- Dòng tiền hội tụ (SPEC §7.3b): người gửi lần đầu tới tài khoản đã có lệnh chuyển từ nạn nhân thì bị hỏi,
 # kể cả khi nội dung chuyển khoản để trống. INFLOW_SIGNAL=0 để tắt nhanh trên server nếu có sự cố.
 INFLOW_SIGNAL = os.environ.get("INFLOW_SIGNAL", "1") != "0"
 INFLOW_WINDOW_HOURS = _env_float("INFLOW_WINDOW_HOURS", 6)
 INFLOW_MIN_FIRST_TIME_SENDERS = _env_int("INFLOW_MIN_FIRST_TIME_SENDERS", 2)
 INFLOW_NOTICE_VI = (
-    "Tài khoản nhận vừa nhận tiền từ nhiều người chuyển lần đầu, có dấu hiệu liên quan tới một thủ đoạn "
-    "đang được cảnh báo."
+    "Có nhiều lệnh chuyển lần đầu tới tài khoản này, kèm dấu hiệu liên quan tới một thủ đoạn đang được cảnh báo."
 )
 
 ANTI_COACHING_NOTICE_VI = (

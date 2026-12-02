@@ -74,8 +74,8 @@ Cùng code với Gemini thật (`demo_rehearsal_20261202T030244Z.md`, local): 20
    (tín hiệu dòng tiền hội tụ cần nhiều nạn nhân cùng tài khoản; bench mỗi ca một nạn nhân). Đây là số trên 10 ca tổng
    hợp, không phải tỷ lệ ngoài đời; ScamRelay là lớp cộng thêm, không thay lớp đối tác.
 1. **"Kẻ gian dặn ghi 'tien hang' hoặc để trống thì sao?"** — Nội dung là thứ kẻ gian kiểm soát được, tài khoản
-   nhận thì không. Khi một tài khoản vừa nhận tiền của người đã tự xác nhận đúng thủ đoạn và có từ 2 người gửi lần đầu
-   trở lên trong 6 giờ, người gửi lần đầu tiếp theo bị hỏi, kể cả nội dung trống (demo: chị Thu). Tín hiệu này
+   nhận thì không. Khi đã có lệnh chuyển tới một tài khoản mà người gửi tự xác nhận đúng thủ đoạn (kể cả lệnh đã bị
+   dừng) và có từ 2 người gửi lần đầu trở lên trong 6 giờ, người gửi lần đầu tiếp theo bị hỏi, kể cả nội dung trống (demo: chị Thu). Tín hiệu này
    không tự chặn và không chạm người nhận quen hay biller.
 2. **"Sao không hỏi cố định cho mọi giao dịch rủi ro?"** — Giá trị là chọn **ai** để hỏi: friction 0/11 trên dev
    [HELD-OUT]; chỉ hỏi giao dịch giống thủ đoạn vừa được báo cáo.
