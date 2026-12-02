@@ -3,6 +3,7 @@ import { messageOf, modeLabels, money, provenanceLabels, type Schema } from './a
 import { contactHref, emptyReport, ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
 import { incidentTitle, unclassifiedIncidentTitle } from './incident-title';
 import { DemoNext } from './demo-guide';
+import { ResponsiveDetail } from './responsive-surface';
 
 const demoWallets = [
   { id: 'W-LAN', label: 'Ví cô Lan' },
@@ -137,7 +138,6 @@ export function HelpPage() {
       </>}
       {busy && <div className="panel stack loading" role="status"><p>Đang đọc đoạn chat… (tối đa 30 giây)</p><div /><div /></div>}
       {result && <>
-        <details className="submitted-evidence"><summary>Nội dung vừa gửi</summary><p>{messages.at(-1)}</p></details>
         <section className="panel stack help-result" data-mode={result.mode} aria-labelledby="help-result">
           <h2 id="help-result" ref={resultHeading} tabIndex={-1}>{modeLabels[result.mode]}</h2>
           {result.degraded && <Notice tone="warning">Phân tích gián đoạn, đang dùng hướng dẫn dự phòng.</Notice>}
@@ -153,10 +153,10 @@ export function HelpPage() {
           {result.protective_hold && <div className="applied-measure stack"><h3>Bảo vệ ví</h3><Notice tone="warning">
             Tại lần kiểm tra: đã {result.protective_hold.mode === 'COMPROMISE' ? 'khóa giao dịch đi' : 'áp dụng tạm giữ bảo vệ'} cho {result.protective_hold.wallet_label}.
           </Notice><p className="muted">Ví được kiểm tra lại khi chuyển tiền.</p></div>}
-          {incidentTitle(result.analysis.tactic_summary_vi) !== unclassifiedIncidentTitle && <details className="analysis-detail"><summary>Chi tiết nhận định</summary><p>{result.analysis.tactic_summary_vi}</p></details>}
           <button type="button" className="button secondary" onClick={() => exportReport(result)}>Tải bản tóm tắt</button>
         </section>
-        {session && (!sameWorkspace || !result.consent_handoff) && <form onSubmit={(event) => void analyze(event, true)} className="panel stack">
+        <div className="help-details">
+        {session && (!sameWorkspace || !result.consent_handoff) && <ResponsiveDetail title="Chia sẻ báo cáo" trigger="Chia sẻ và tiếp sức" busy={busy}><form onSubmit={(event) => void analyze(event, true)} className="panel stack">
           <h2>Chia sẻ báo cáo</h2>
           <label>Yêu cầu tạm giữ bảo vệ ví<select value={wallet} onChange={(event) => update({ wallet: event.target.value })} disabled={busy}>
             <option value="">Chỉ chia sẻ báo cáo</option>
@@ -165,12 +165,13 @@ export function HelpPage() {
           <Consent checked={consent} onChange={(value) => update({ consent: value })} disabled={busy} />
           <ErrorNotice error={error} />
           <button className="button primary" disabled={!consent || busy}>{busy ? 'Đang chia sẻ…' : 'Gửi báo cáo vào workspace'}</button>
-        </form>}
+        </form></ResponsiveDetail>}
         {result.consent_handoff && sameWorkspace && <section className="story-handoff stack" aria-label="Báo cáo được tiếp sức">
           <Notice tone="success">Đã chia sẻ hồ sơ với đội chống gian lận.</Notice>
           {!demo && <p className="muted">Luật cần được chuyên viên kiểm thử và duyệt trước khi áp dụng.</p>}
         </section>}
         <DemoNext step={1} />
+        <ResponsiveDetail title="Thêm tình tiết" trigger="Thêm tình tiết" busy={busy}>
         <form onSubmit={analyze} className="panel stack chat-composer">
           <h2>Thêm thông tin</h2>
           <p className="muted">Bổ sung nếu đã lộ OTP, mật khẩu hoặc có tình tiết mới.</p>
@@ -179,7 +180,15 @@ export function HelpPage() {
             maxLength={6000} disabled={busy} /></label>
           <ErrorNotice error={error} />
           <button className="button primary" disabled={!followup.trim() || busy}>{busy ? 'Đang cập nhật…' : 'Cập nhật hồ sơ'}</button>
-        </form>
+        </form></ResponsiveDetail>
+        <ResponsiveDetail title="Nhận định và nội dung đã gửi" trigger="Xem nhận định và bằng chứng" className="help-analysis">
+          <div className="panel stack">
+            {incidentTitle(result.analysis.tactic_summary_vi) !== unclassifiedIncidentTitle && <details className="analysis-detail"><summary>Chi tiết nhận định</summary><p>{result.analysis.tactic_summary_vi}</p></details>}
+            <details className="submitted-evidence"><summary>Nội dung vừa gửi</summary>{messages.map((text, index) => <p key={index}>{text}</p>)}</details>
+            {result.analysis.facts.length > 0 && <div className="stack"><h3>Tình tiết và nguồn thông tin</h3><ul className="clean-list fact-list">{result.analysis.facts.map((fact,index) => <li key={index}>{fact.text}<small>{provenanceLabels[fact.provenance]}</small></li>)}</ul></div>}
+          </div>
+        </ResponsiveDetail>
+        </div>
         <button type="button" className="text-button self-start" onClick={restart} disabled={busy || Boolean(demo?.incidentId)}>Bắt đầu báo cáo khác</button>
       </>}
       <small className="muted">Dành cho người từ 18 tuổi.</small>

@@ -1,5 +1,21 @@
 async (page) => {
+  page.setDefaultTimeout(15000);
   const base = new URL(page.url()).origin;
+  if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('QA requires the isolated local server');
+  const openDetail = async (label) => {
+    const trigger = page.getByRole('button', { name: label, exact: true });
+    if (await trigger.isVisible().catch(() => false)) await trigger.click();
+  };
+  const nav = async (name) => {
+    const direct = page.getByRole('link', { name, exact: true });
+    if (await direct.isVisible().catch(() => false)) return direct.click();
+    await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
+    await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
+  };
+  const openQueue = async () => {
+    if (!await page.locator('.ops-sidebar').isVisible()) await openDetail('Mở hàng đợi và luật');
+  };
+
   const check = (value, message) => { if (!value) throw new Error(message); };
   await page.setViewportSize({width:1365, height:900});
   await page.goto(base + '/');
@@ -20,6 +36,7 @@ async (page) => {
     await page.getByRole('button', {name:'Đăng nhập', exact:true}).click();
   };
   await page.getByRole('link', {name:'ScamRelay', exact:true}).click();
+  await page.locator('header').getByRole('link', {name:'Đăng nhập',exact:true}).click();
   await page.getByRole('textbox', {name:'Tên đăng nhập'}).fill('judge_01');
   await page.getByLabel('Mật khẩu', {exact:true}).fill('incorrect-local-password');
   await page.getByRole('button', {name:'Đăng nhập', exact:true}).click();
@@ -35,8 +52,8 @@ async (page) => {
   check(await page.getByRole('checkbox', {name:'Tôi là người thân kích hoạt hộ'}).isChecked(), 'Login lost proxy');
   check(analyzes === 0, 'Login submitted report');
   check(await page.getByRole('checkbox', {name:'Tôi đồng ý chia sẻ'}).count() === 0, 'Consent appears before result in normal mode');
-  await page.getByRole('link', {name:'FraudOps', exact:true}).click();
-  await page.getByRole('link', {name:'Kiểm tra tin nhắn', exact:true}).click();
+  await nav('FraudOps');
+  await nav('Kiểm tra tin nhắn');
   check(await page.getByRole('textbox', {name:'Đoạn chat hoặc mô tả'}).inputValue() === text, 'Navigation lost draft');
   await page.getByRole('button', {name:'Đăng xuất', exact:true}).click();
   await page.locator('.guest-nav').waitFor();
@@ -117,7 +134,7 @@ async (page) => {
     await page.setViewportSize({width,height:900});
     for (const path of ['/','/app','/help?view=messages','/wallet','/ops','/demo','/login']) {
       await page.goto(base + path);
-      await page.locator('h1').first().waitFor();
+      await page.locator('h1:visible').first().waitFor();
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow '+path+' / '+width);
       await page.keyboard.press('Tab');
       check(await page.evaluate(() => document.activeElement !== document.body), 'Keyboard focus missing');

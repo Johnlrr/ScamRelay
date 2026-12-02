@@ -1,5 +1,21 @@
 async (page) => {
+  page.setDefaultTimeout(15000);
   const base = new URL(page.url()).origin;
+  if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('QA requires the isolated local server');
+  const openDetail = async (label) => {
+    const trigger = page.getByRole('button', { name: label, exact: true });
+    if (await trigger.isVisible().catch(() => false)) await trigger.click();
+  };
+  const nav = async (name) => {
+    const direct = page.getByRole('link', { name, exact: true });
+    if (await direct.isVisible().catch(() => false)) return direct.click();
+    await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
+    await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
+  };
+  const openQueue = async () => {
+    if (!await page.locator('.ops-sidebar').isVisible()) await openDetail('Mở hàng đợi và luật');
+  };
+
   const check = (value, message) => { if (!value) throw new Error(message); };
   const errors = [];
   const requests = { analyze: [], transfer: [], approve: [] };
@@ -18,7 +34,7 @@ async (page) => {
   await page.reload();
   await page.setViewportSize({width:1365, height:900});
   await page.getByRole('heading', {name:'Kiểm tra dấu hiệu lừa đảo trước khi chuyển tiền.', exact:true}).waitFor();
-  check(await page.getByRole('textbox', {name:'Tên đăng nhập'}).isVisible(), 'Desktop landing login hidden');
+  check(!await page.locator('.landing-login').evaluate(node => node.open), 'Desktop landing login must start collapsed');
   check(await page.getByRole('textbox', {name:'Đoạn chat hoặc mô tả'}).count() === 0, 'Landing is still analysis page');
   await page.getByRole('link', {name:'Kiểm tra ngay', exact:true}).click();
   await page.waitForURL(base + '/app');
@@ -52,16 +68,16 @@ async (page) => {
   await share.getByRole('button').click();
   await page.getByText('Đã chia sẻ hồ sơ với đội chống gian lận.', {exact:true}).waitFor();
   check(requests.analyze.length === 2 && !requests.analyze[1].incident_id && requests.analyze[1].text === report, 'Anonymous ID crossed workspace');
-  await page.getByRole('link', {name:'Demo', exact:true}).click();
+  await nav('Demo');
   await page.getByRole('button', {name:'Bắt đầu demo', exact:true}).waitFor();
   check(resets === 0, 'Opening Demo reset workspace');
   await page.getByRole('button', {name:'Bắt đầu demo', exact:true}).click();
   await page.getByText(/kể cả dữ liệu từ phần sử dụng thông thường/).waitFor();
   await page.getByRole('button', {name:'Quay lại', exact:true}).click();
   check(resets === 0, 'Cancel reset workspace');
-  await page.getByRole('link', {name:'Kiểm tra tin nhắn', exact:true}).click();
+  await nav('Kiểm tra tin nhắn');
   check(await page.getByText('Đã chia sẻ hồ sơ với đội chống gian lận.', {exact:true}).isVisible(), 'Visiting Demo discarded report');
-  await page.getByRole('link', {name:'Demo', exact:true}).click();
+  await nav('Demo');
   await page.getByRole('button', {name:'Bắt đầu demo', exact:true}).click();
   await page.getByRole('button', {name:'Xác nhận đặt lại', exact:true}).click();
   await page.waitForURL(base + '/demo/help');
@@ -84,7 +100,7 @@ async (page) => {
   const approve = page.getByRole('button', {name:'Duyệt luật', exact:true});
   check(await approve.isDisabled(), 'Approval before edit');
   await page.getByRole('textbox', {name:'Cụm loại trừ', exact:true}).fill('dịch vụ kế toán');
-  await page.getByRole('link', {name:'Ví thử nghiệm', exact:true}).click();
+  await nav('Ví thử nghiệm');
   check(new URL(page.url()).pathname === '/demo/ops', 'Navigation discarded pending phrase');
   await page.locator('.exclusion-editor').getByRole('button', {name:'Thêm', exact:true}).click();
   check(await approve.isDisabled(), 'Approval of dirty draft');
@@ -112,7 +128,7 @@ async (page) => {
   check(JSON.stringify(requests.transfer[0]) === JSON.stringify(requests.transfer[1]), 'Before/after transactions differ');
   check(requests.approve.length === 1 && requests.approve[0].stage === 'ASK_ONLY' && requests.approve[0].ttl_hours === 24, 'Approval changed');
   check(await page.getByText('Đã hoàn thành 5 bước.', {exact:true}).isVisible(), 'Demo incomplete');
-  await page.screenshot({path:'output/playwright/function-first-demo-result.png', fullPage:true});
+  await page.screenshot({path:'frontend/qa/artifacts/function-first-demo-result.png', fullPage:true});
   await page.getByRole('link', {name:'Thoát demo', exact:true}).click();
   await page.waitForURL(base + '/app');
   check(await page.getByRole('textbox', {name:'Đoạn chat hoặc mô tả'}).inputValue() === '', 'Demo sample leaked into normal mode');
@@ -124,10 +140,10 @@ async (page) => {
   await page.goForward();
   await page.waitForURL(base + '/app');
   check(resets === resetsAfterDemo, 'Back/Forward reset workspace');
-  await page.getByRole('link', {name:'Ví thử nghiệm', exact:true}).click();
+  await nav('Ví thử nghiệm');
   check(await page.getByRole('combobox', {name:'Người nhận', exact:true}).isEnabled(), 'Normal wallet still locked');
   check(await page.getByRole('spinbutton', {name:'Số tiền (đ)'}).inputValue() === '', 'Demo transfer leaked');
-  await page.getByRole('link', {name:'FraudOps', exact:true}).click();
+  await nav('FraudOps');
   await page.locator('.ops-sidebar .list-item').first().waitFor();
   check(await page.locator('.ops-sidebar .list-item').count() >= 2, 'Exit deleted backend records');
   check(errors.length === 0, 'Browser errors: ' + errors.join('; '));

@@ -7,6 +7,9 @@ import { RuleStatsCard } from './rule-stats';
 import { ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
 import { incidentTitle } from './incident-title';
 import { DemoNext } from './demo-guide';
+import { Icon } from './icon';
+import { RegressionHero } from './regression-hero';
+import { ResponsiveDetail, Surface, useMobileLayout } from './responsive-surface';
 
 type Rule = Schema<'RuleView'>;
 type Draft = Schema<'RelayRuleDraft'>;
@@ -38,6 +41,7 @@ export function OpsPage() {
 
 function OpsWorkspace() {
   const { call, demo, setDemo } = useWorkspace();
+  const mobile = useMobileLayout();
   const [incidents, setIncidents] = useState<Schema<'IncidentSummary'>[] | null>(null);
   const [rules, setRules] = useState<Schema<'RuleSummary'>[]>([]);
   const [incident, setIncident] = useState<Schema<'IncidentDetail'> | null>(null);
@@ -56,6 +60,8 @@ function OpsWorkspace() {
   const [now, setNow] = useState(Date.now);
   const [statsRevision, setStatsRevision] = useState(0);
   const [currentSection, setCurrentSection] = useState('rule-draft');
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
   const sectionNav = useRef<HTMLElement>(null);
   const locking = useRef(false);
   const pendingPhrase = Object.values(phraseEntries).some((value) => value.trim());
@@ -65,17 +71,18 @@ function OpsWorkspace() {
   useEffect(() => {
     const nav = sectionNav.current;
     if (!nav) return;
-    const detail = nav.parentElement;
+    const detail = nav.closest<HTMLElement>('.ops-detail');
+    const context = nav.parentElement ?? nav;
     const updateSection = () => {
-      const edge = nav.getBoundingClientRect().bottom + 24;
+      const edge = context.getBoundingClientRect().bottom + 24;
       const sections = ['rule-draft', 'rule-test', 'rule-approve'].filter((id) => document.getElementById(id));
       setCurrentSection(sections.filter((id) => document.getElementById(id)!.getBoundingClientRect().top <= edge).at(-1) ?? sections[0]);
     };
     const resize = new ResizeObserver(() => {
-      detail?.style.setProperty('--ops-nav-offset', nav.getBoundingClientRect().height + 24 + 'px');
+      detail?.style.setProperty('--ops-nav-offset', context.getBoundingClientRect().height + 24 + 'px');
       updateSection();
     });
-    resize.observe(nav);
+    resize.observe(context);
     window.addEventListener('scroll', updateSection, { passive: true });
     updateSection();
     return () => { resize.disconnect(); window.removeEventListener('scroll', updateSection); };
@@ -142,6 +149,7 @@ function OpsWorkspace() {
       setIncident(detail);
       loadRule(currentRule);
       setClock(null);
+      setQueueOpen(false);
     });
   }
 
@@ -154,6 +162,7 @@ function OpsWorkspace() {
       setIncident(detail);
       loadRule(value);
       setClock(null);
+      setQueueOpen(false);
     });
   }
 
@@ -162,8 +171,8 @@ function OpsWorkspace() {
     setRule((current) => current?.rule_id === value.rule_id && current.version === regression.rule_version
       ? { ...current, regression }
       : current);
-    if (demo?.ruleId === value.rule_id && demo.savedVersion === value.version && regression.rule_version === value.version && regression.benign_flagged === 0) {
-      setDemo((current) => current ? { ...current, completed: Math.max(3, current.completed) } : null);
+    if (regression.rule_version === value.version && regression.benign_flagged === 0) {
+      setDemo((current) => current?.ruleId === value.rule_id ? { ...current, savedVersion: value.version, completed: Math.max(3, current.completed) } : current);
     }
     await refresh();
   }
@@ -194,6 +203,26 @@ function OpsWorkspace() {
     });
   }
 
+  async function saveAndTest() {
+    if (!rule || !draft || pendingPhrase || (!dirty && rule.stage !== 'SHADOW_LOG')) return;
+    await run(dirty ? 'Đang lưu và kiểm thử…' : 'Đang kiểm thử lại…', async () => {
+      let current = rule;
+      if (dirty) {
+        current = await call<Rule>(rulePath(rule.rule_id) + '/draft', { method: 'PUT', body: draft });
+        loadRule(current);
+        if (demo?.ruleId === current.rule_id) setDemo((value) => value ? { ...value, savedVersion: current.version, completed: 2 } : null);
+        setNotice('Đã lưu phiên bản ' + current.version + '.');
+      }
+      // Retry tests on the saved version; never create another version after a test failure.
+      if (current.stage === 'SHADOW_LOG') {
+        setBusy('Đang kiểm thử phiên bản ' + current.version + '…');
+        await testRule(current);
+        setEditorOpen(false);
+      }
+      await refresh();
+    });
+  }
+
   async function approve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!rule || !approvalStage || !canApprove) return;
@@ -211,6 +240,10 @@ function OpsWorkspace() {
       }
       await refresh();
       setNotice('Luật đã có hiệu lực. Mở Ví sandbox để chạy lại giao dịch.');
+      window.requestAnimationFrame(() => {
+        document.getElementById('activation-title')?.focus();
+        if (mobile) window.scrollTo(0, 0);
+      });
     });
   }
 
@@ -245,7 +278,25 @@ function OpsWorkspace() {
         : 'Chọn Hỏi mục đích với thời hạn 24 giờ.'
     : !validStage ? 'Chọn giai đoạn áp dụng.' : '';
 
+  const incidentPanel = incident && <ResponsiveDetail title="Thông tin hồ sơ" trigger="Xem hồ sơ và nguồn thông tin" inline={!rule} desktopDisclosure={Boolean(rule)} busy={Boolean(busy)}>
+      <section className="panel stack ops-section">
+        <div className="section-title"><h2>Chi tiết sự cố</h2><span className="tag">{incident.incident_id}</span></div>
+        <p>{incidentTitle(incident.tactic_summary_vi)}</p>
+        <div className="incident-stats">
+          <Stat label="Đã mất" value={incident.money_lost_vnd == null ? 'Chưa rõ' : money(incident.money_lost_vnd)} />
+          <Stat label="Đang bị yêu cầu" value={incident.money_requested_vnd == null ? 'Chưa rõ' : money(incident.money_requested_vnd)} />
+          <Stat label="Khai đã lộ OTP/mật khẩu" value={incident.otp_or_password_disclosed === 'YES' ? 'Có' : incident.otp_or_password_disclosed === 'NO' ? 'Không' : 'Chưa rõ'} />
+        </div>
+        <p className="muted">{modeLabels[incident.mode]} · {dateTime(incident.submitted_at)}{incident.is_proxy ? ' · Người thân gửi' : ''}</p>
+        {incident.degraded && <Notice tone="warning">Phân tích sự cố dùng chế độ dự phòng.</Notice>}
+        {incident.analysis.facts.length > 0 && <details className="incident-facts"><summary>Tình tiết và nguồn thông tin ({incident.analysis.facts.length})</summary><ul className="clean-list fact-list">{incident.analysis.facts.map((fact, index) => <li key={index}><span>{fact.text}</span><small>{provenanceLabels[fact.provenance]}</small></li>)}</ul></details>}
+        {(!rule || rule.stage === 'DRAFT_INVALID') && <button type="button" className="button primary self-start" disabled={Boolean(busy) || unsaved} onClick={compile}>
+          {rule ? 'Biên dịch lại' : 'Biên dịch luật'}
+        </button>}
+      </section></ResponsiveDetail>;
+
   return <div className="ops-layout">
+    <ResponsiveDetail title="Hàng đợi và luật phòng vệ" trigger="Mở hàng đợi và luật" inline={!incident} open={queueOpen} onOpenChange={setQueueOpen} busy={Boolean(busy)}>
     <aside className="panel stack ops-sidebar">
       <div className="section-title"><h2>Hàng đợi sự cố</h2><button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => void run('Đang làm mới…', refresh)}>Làm mới</button></div>
       {!incidents ? <p className="muted">Đang tải sự cố…</p> : incidents.length === 0 ? <p className="muted">Chưa có báo cáo đồng ý chia sẻ trong workspace.</p> :
@@ -265,83 +316,47 @@ function OpsWorkspace() {
         </button>
       </li>)}</ul>}
     </aside>
-    <div className="stack ops-detail">
+    </ResponsiveDetail>
+    <div className={'stack ops-detail' + (incident ? ' ops-case-selected' : '')}>
       {busy && <Notice>{busy}</Notice>}
-      <ErrorNotice error={error} />
-      {notice && <Notice tone="success">{notice}</Notice>}
+      {!rollbackConfirm && !(mobile && editorOpen) && <ErrorNotice error={error} />}
+      {notice && !(mobile && editorOpen) && <Notice tone="success">{notice}</Notice>}
       {!incident && <section className="panel stack"><h2>Chọn một hồ sơ</h2><p className="muted">{incidents?.length === 0 ? 'Chưa có hồ sơ. Gửi báo cáo và đồng ý chia sẻ trong Tin nhắn.' : 'Xem báo cáo và bằng chứng trước khi tạo luật.'}</p></section>}
-      {incident && <section className="panel stack ops-section">
-        <div className="section-title"><h2>Chi tiết sự cố</h2><span className="tag">{incident.incident_id}</span></div>
-        <p>{incidentTitle(incident.tactic_summary_vi)}</p>
-        <div className="incident-stats">
-          <Stat label="Đã mất" value={incident.money_lost_vnd == null ? 'Chưa rõ' : money(incident.money_lost_vnd)} />
-          <Stat label="Đang bị yêu cầu" value={incident.money_requested_vnd == null ? 'Chưa rõ' : money(incident.money_requested_vnd)} />
-          <Stat label="Khai đã lộ OTP/mật khẩu" value={incident.otp_or_password_disclosed === 'YES' ? 'Có' : incident.otp_or_password_disclosed === 'NO' ? 'Không' : 'Chưa rõ'} />
-        </div>
-        <p className="muted">{modeLabels[incident.mode]} · {dateTime(incident.submitted_at)}{incident.is_proxy ? ' · Người thân gửi' : ''}</p>
-        {incident.degraded && <Notice tone="warning">Phân tích sự cố dùng chế độ dự phòng.</Notice>}
-        {incident.analysis.facts.length > 0 && <details className="incident-facts"><summary>Tình tiết và nguồn thông tin ({incident.analysis.facts.length})</summary><ul className="clean-list fact-list">{incident.analysis.facts.map((fact, index) => <li key={index}><span>{fact.text}</span><small>{provenanceLabels[fact.provenance]}</small></li>)}</ul></details>}
-        {(!rule || rule.stage === 'DRAFT_INVALID') && <button type="button" className="button primary self-start" disabled={Boolean(busy) || unsaved} onClick={compile}>
-          {rule ? 'Biên dịch lại' : 'Biên dịch luật'}
-        </button>}
+      {rule && ['ASK_ONLY', 'ENFORCE_HOLD'].includes(rule.stage) && <section className="activation-card" aria-labelledby="activation-title">
+        <Icon name="shield" /><h2 id="activation-title" tabIndex={-1}>Lá chắn đã bật</h2>
+        <p>{stageLabels[rule.stage]}{rule.expires_at ? ' · ' + remaining(rule.expires_at, now) : ''}</p>
+        <div className="activation-line" aria-hidden="true"><i /><span /><i /><span /><i /></div>
+        {clock ? <div className="activation-clock">
+          <Stat label="AI" value={clock.ai_seconds.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' giây'} />
+          <Stat label="Con người xem xét" value={Math.max(0, clock.human_seconds).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' giây'} />
+          {clock.report_to_live_seconds != null && <p>Từ báo cáo đến hiệu lực: {clock.report_to_live_seconds.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây</p>}
+        </div> : rule.activated_at && <p>Đã kích hoạt {dateTime(rule.activated_at)}</p>}
+        {demo ? <DemoNext step={4} /> : <Link className="button primary" to="/wallet">Thử lại giao dịch</Link>}
       </section>}
+      <div className="ops-context-row">{incidentPanel}{rule && <nav ref={sectionNav} className="section-nav" aria-label="Các bước xử lý luật"><a href="#rule-draft" onClick={(event) => { if (mobile) { event.preventDefault(); setEditorOpen(true); } }} aria-current={currentSection === 'rule-draft' ? 'location' : undefined}>Soạn luật</a><a href="#rule-test" aria-current={currentSection === 'rule-test' ? 'location' : undefined}>Kiểm thử</a>{['SHADOW_LOG', 'ASK_ONLY'].includes(rule.stage) && <a href="#rule-approve" aria-current={currentSection === 'rule-approve' ? 'location' : undefined}>Duyệt</a>}</nav>}</div>
       {rule && <>
-        <nav ref={sectionNav} className="section-nav" aria-label="Các bước xử lý luật"><a href="#rule-draft" aria-current={currentSection === 'rule-draft' ? 'location' : undefined}>Soạn luật</a><a href="#rule-test" aria-current={currentSection === 'rule-test' ? 'location' : undefined}>Kiểm thử</a>{['SHADOW_LOG', 'ASK_ONLY'].includes(rule.stage) && <a href="#rule-approve" aria-current={currentSection === 'rule-approve' ? 'location' : undefined}>Duyệt</a>}</nav>
-        <div className="rule-workbench">
-        <section id="rule-draft" className="panel stack ops-section">
-          <div className="section-title"><h2>Luật phòng vệ</h2><span className="tag">v{rule.version} · {stageLabels[rule.stage]}</span></div>
-          <p className="muted">Nguồn: {rule.source === 'LLM' ? 'LLM' : rule.source === 'CACHED_FALLBACK' ? 'Kết quả đã lưu' : 'Luật dựng sẵn'}</p>
-          {rule.degraded && <Notice tone="warning">Một phần xử lý luật dùng chế độ dự phòng.</Notice>}
-          {rule.validation?.errors.map((item, index) => <Notice key={index} tone="error">{item}</Notice>)}
-          {rule.validation?.warnings.map((item, index) => <Notice key={index} tone="warning">{item}</Notice>)}
-          <div id="rule-test" className="stack">
-            <h3>Kiểm thử hồi quy</h3>
-            {regression ? <>
-              <div className="regression-results">
-                <div className={regression.benign_flagged ? 'metric metric--warning' : 'metric metric--success'}><span>Giao dịch sạch khớp nhầm</span><strong>{regression.benign_flagged}/{regression.benign_checked}</strong><p>{regression.benign_flagged ? 'Xem giao dịch hợp lệ bị khớp nhầm bên dưới.' : 'Không có khớp nhầm trong tập kiểm thử.'}</p></div>
-                <div className="metric"><span>Biến thể khớp luật</span><strong>{regression.variants_triggered}/{regression.variants_checked}</strong><p>Độ phủ trên các biến thể kiểm thử.</p></div>
-              </div>
-              {regression.degraded && <Notice tone="warning">Một phần kiểm thử dùng so khớp dự phòng.</Notice>}
-            </> : <p className="muted">Chưa có kết quả cho phiên bản hiện tại. Lưu bản sửa rồi chạy lại kiểm thử.</p>}
-          </div>
-          {draft && editable(rule.stage) && <div className="stack">
-            <DraftPhrases key={rule.rule_id + ':' + rule.version} draft={draft}
-              entries={phraseEntries} onEntryChange={(key, value) => setPhraseEntries((current) => ({ ...current, [key]: value }))}
-              flags={rule.regression?.flags_by_anchor ?? {}} disabled={Boolean(busy)} onChange={(value) => {
-                setDraft(value); setDirty(true);
-                if (demo) setDemo((current) => current ? { ...current, step: 3, completed: 2, savedVersion: null } : null);
-              }}
-              examples={rule.regression?.flagged_examples ?? []} />
-            {dirty && <p className="muted">Bản sửa chưa lưu.</p>}
-            {pendingPhrase && <p className="muted">Bấm Thêm hoặc xóa cụm đang nhập để tiếp tục.</p>}
-            <div className="actions">
-              <button type="button" className="button secondary" disabled={!dirty || pendingPhrase || Boolean(busy)} onClick={save}>Lưu bản nháp</button>
-              {rule.stage === 'SHADOW_LOG' && <button type="button" className="button secondary" disabled={unsaved || Boolean(busy)} onClick={() => void run('Đang chạy kiểm thử hồi quy…', () => testRule(rule))}>Chạy kiểm thử</button>}
-              {unsaved && <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => {
-                loadRule(rule);
-                if (demo && rule.edited_by_human) setDemo((current) => current ? { ...current, savedVersion: rule.version,
-                  completed: rule.regression?.rule_version === rule.version && rule.regression.benign_flagged === 0 ? 3 : 2 } : null);
-              }}>Bỏ thay đổi</button>}
-            </div>
-          </div>}
-          {draft && <details><summary>Biến thể và tín hiệu tham khảo</summary>
-            {draft.variants.length > 0 && <ul>{draft.variants.map((item, index) => <li key={index}>
-              {item.transfer_note} · {money(item.amount_vnd)}<br /><small className="muted">{item.manipulation_intent}</small>
-            </li>)}</ul>}
-            {draft.behavior_hints.length > 0 ? <ul>{draft.behavior_hints.map((hint, index) =>
-              <li key={index}>{hint.field} · {hint.op} · {String(hint.value_int ?? hint.value_bool ?? hint.value_str_list ?? '')}</li>)}</ul> : <p>Không có tín hiệu bổ sung.</p>}
-          </details>}
-        </section>
-        {question && <aside className="question-preview stack" aria-labelledby="question-preview-title">
-          <h3 id="question-preview-title">Câu hỏi khi giao dịch khớp luật</h3>
-          <div className="stack purpose-preview"><p><strong>{question.question_vi}</strong></p><PurposeChoices question={question} /></div>
-        </aside>}
-        </div>
+        <div className="ops-workbench">
+        <div className="rule-workbench stack">
+        <RegressionHero regression={regression} approvalHint={approvalHint} />
+        {question && <ResponsiveDetail title="Xem trước câu hỏi" triggerClassName="question-trigger" busy={Boolean(busy)}>
+          <aside className="question-preview stack" aria-labelledby="question-preview-title">
+            <h3 id="question-preview-title">Câu hỏi khi giao dịch khớp luật</h3>
+            <div className="stack purpose-preview"><p><strong>{question.question_vi}</strong></p><PurposeChoices question={question} /></div>
+          </aside>
+        </ResponsiveDetail>}
         <DemoNext step={3} />
-        <section className="panel stack ops-section">
+        </div>
+        <div className="ops-aside stack">
+        <section className="panel stack ops-section approval-panel">
+          <div className={'approval-lock' + (canApprove ? ' is-ready' : '')}><Icon name={canApprove ? 'unlock' : 'lock'} />{canApprove ? 'Đủ điều kiện duyệt' : 'Điều kiện duyệt'}</div>
           {(rule.stage === 'SHADOW_LOG' || rule.stage === 'ASK_ONLY') && <form id="rule-approve" className="stack approve-form" onSubmit={approve}>
             <h2 id="approval-heading" tabIndex={-1}>Duyệt luật</h2>
-            <p className="muted">Luật có hiệu lực sau khi duyệt.</p>
+            <button className="button primary" disabled={!canApprove || Boolean(busy)}
+              aria-describedby={hasAvailableStage ? 'approval-status' : 'hold-stage-reason'}>Duyệt luật</button>
+            {hasAvailableStage && <div id="approval-status" className="muted stack" role="status">
+              {approvalHint && <p>{approvalHint}</p>}
+            </div>}
+            <details className="approval-options" open={Boolean(regression && flags === 0)}><summary>Giai đoạn và thời hạn</summary><div className="stack">
             <fieldset className="stack approval-stages" disabled={Boolean(busy)}>
               <legend>Giai đoạn áp dụng</legend>
               <label className="check option"><input type="radio" name="approval-stage" checked={approvalStage === 'ASK_ONLY'}
@@ -355,26 +370,59 @@ function OpsWorkspace() {
               minLength={15} maxLength={500} disabled={Boolean(busy)} placeholder="Ít nhất 15 ký tự" /></label>}
             {hasAvailableStage && <label>Thời hạn hiệu lực (giờ)<input type="number" min={1} max={72} value={ttl} required
               disabled={Boolean(busy) || Boolean(demo)} onChange={(event) => setTtl(event.target.value)} /></label>}
-            <button className="button primary" disabled={!canApprove || Boolean(busy)}
-              aria-describedby={hasAvailableStage ? 'approval-status' : 'hold-stage-reason'}>Duyệt luật</button>
-            {hasAvailableStage && <div id="approval-status" className="muted stack" role="status">
-              {approvalHint && <p>{approvalHint}</p>}
-            </div>}
+            </div></details>
           </form>}
-          {clock && <div className="incident-stats activation-clock">
-            <Stat label="AI" value={clock.ai_seconds.toFixed(1) + ' giây'} />
-            <Stat label="Con người xem xét" value={Math.max(0, clock.human_seconds).toFixed(1) + ' giây'} />
-            {clock.report_to_live_seconds != null && <Stat label="Từ báo cáo đến hiệu lực" value={clock.report_to_live_seconds.toFixed(1) + ' giây'} />}
-          </div>}
-          <DemoNext step={4} />
         </section>
+        <ResponsiveDetail title="Sửa bản nháp" trigger={editable(rule.stage) ? 'Sửa bản nháp' : 'Xem phiên bản đã duyệt'} triggerClassName="editor-trigger" open={editorOpen} onOpenChange={setEditorOpen} busy={Boolean(busy)}>
+        <section id="rule-draft" className="panel stack ops-section">
+          <div className="section-title"><h2>Luật phòng vệ</h2><span className="tag">v{rule.version} · {stageLabels[rule.stage]}</span></div>
+          <p className="muted">Nguồn: {rule.source === 'LLM' ? 'LLM' : rule.source === 'CACHED_FALLBACK' ? 'Kết quả đã lưu' : 'Luật dựng sẵn'}</p>
+          {rule.degraded && <Notice tone="warning">Một phần xử lý luật dùng chế độ dự phòng.</Notice>}
+          {rule.validation?.errors.map((item, index) => <Notice key={index} tone="error">{item}</Notice>)}
+          {rule.validation?.warnings.map((item, index) => <Notice key={index} tone="warning">{item}</Notice>)}
+          {draft && editable(rule.stage) && <div className="stack draft-editor">
+            {mobile && <ErrorNotice error={error} />}
+            {mobile && notice && <Notice tone="success">{notice}</Notice>}
+            <DraftPhrases key={rule.rule_id + ':' + rule.version} draft={draft}
+              entries={phraseEntries} onEntryChange={(key, value) => setPhraseEntries((current) => ({ ...current, [key]: value }))}
+              flags={rule.regression?.flags_by_anchor ?? {}} disabled={Boolean(busy)} onChange={(value) => {
+                setDraft(value); setDirty(true);
+                if (demo) setDemo((current) => current ? { ...current, step: 3, completed: 2, savedVersion: null } : null);
+              }}
+              examples={rule.regression?.flagged_examples ?? []} />
+            {dirty && <p className="muted">Bản sửa chưa lưu.</p>}
+            {pendingPhrase && <p className="muted">Bấm Thêm hoặc xóa cụm đang nhập để tiếp tục.</p>}
+            <div className="actions">
+              <button type="button" className="button primary mobile-only" disabled={pendingPhrase || Boolean(busy) || (!dirty && rule.stage !== 'SHADOW_LOG')} onClick={saveAndTest}>{dirty ? 'Lưu và kiểm thử lại' : 'Kiểm thử lại bản đã lưu'}</button>
+              <button type="button" className="button secondary desktop-only" disabled={!dirty || pendingPhrase || Boolean(busy)} onClick={save}>Lưu bản nháp</button>
+              {rule.stage === 'SHADOW_LOG' && <button type="button" className="button secondary desktop-only" disabled={unsaved || Boolean(busy)} onClick={() => void run('Đang chạy kiểm thử hồi quy…', () => testRule(rule))}>Chạy kiểm thử</button>}
+              {unsaved && <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => {
+                loadRule(rule);
+                if (demo && rule.edited_by_human) setDemo((current) => current ? { ...current, savedVersion: rule.version,
+                  completed: rule.regression?.rule_version === rule.version && rule.regression.benign_flagged === 0 ? 3 : 2 } : null);
+              }}>Bỏ thay đổi</button>}
+            </div>
+          </div>}
+          {draft && <ResponsiveDetail title="Biến thể và tín hiệu tham khảo" busy={Boolean(busy)}><details><summary>Biến thể và tín hiệu tham khảo</summary>
+            {draft.variants.length > 0 && <ul>{draft.variants.map((item, index) => <li key={index}>
+              {item.transfer_note} · {money(item.amount_vnd)}<br /><small className="muted">{item.manipulation_intent}</small>
+            </li>)}</ul>}
+            {draft.behavior_hints.length > 0 ? <ul>{draft.behavior_hints.map((hint, index) =>
+              <li key={index}>{hint.field} · {hint.op} · {String(hint.value_int ?? hint.value_bool ?? hint.value_str_list ?? '')}</li>)}</ul> : <p>Không có tín hiệu bổ sung.</p>}
+          </details></ResponsiveDetail>}
+        </section>
+        </ResponsiveDetail>
+        </div></div>
         {['ASK_ONLY', 'ENFORCE_HOLD'].includes(rule.stage) && <RuleStatsCard key={rule.rule_id + ':' + rule.stage + ':' + statsRevision} ruleId={rule.rule_id} />}
         {['DRAFT_INVALID', 'SHADOW_LOG', 'ASK_ONLY', 'ENFORCE_HOLD'].includes(rule.stage) && <section className="panel stack">
           {rule.expires_at && <p className="muted">Hết hạn {dateTime(rule.expires_at)}.</p>}
-          {rollbackConfirm ? <div className="stack"><p>Thu hồi sẽ ngừng áp dụng luật này cho giao dịch mới.</p><div className="actions">
-            <button type="button" className="button danger" disabled={Boolean(busy)} onClick={rollback}>Xác nhận thu hồi</button>
-            <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => setRollbackConfirm(false)}>Hủy</button>
-          </div></div> : <button type="button" className="button destructive self-start" disabled={Boolean(busy) || unsaved} onClick={() => setRollbackConfirm(true)}>Thu hồi luật</button>}
+          <button type="button" className="button destructive self-start" disabled={Boolean(busy) || unsaved} onClick={() => setRollbackConfirm(true)}>Thu hồi luật</button>
+          <Surface title="Thu hồi luật" open={rollbackConfirm} onOpenChange={setRollbackConfirm} busy={Boolean(busy)}>
+            <p>Thu hồi sẽ ngừng áp dụng luật này cho giao dịch mới.</p>
+            <ErrorNotice error={error} />
+            <div className="actions"><button type="button" className="button danger" disabled={Boolean(busy)} onClick={rollback}>Xác nhận thu hồi</button>
+            <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => setRollbackConfirm(false)}>Hủy</button></div>
+          </Surface>
         </section>}
       </>}
     </div>
@@ -417,6 +465,7 @@ function DraftPhrases({ draft, flags, examples, disabled, onChange, entries, onE
   }
 
   return <>
+    <ResponsiveDetail title="Câu mẫu nhận diện" trigger="Chỉnh câu mẫu" desktopDisclosure busy={disabled}>
     {noteConditions.map(({ condition, index }) => {
       const semantic = condition.op === 'SEMANTIC_MATCH';
       const key = semantic ? 'anchor_phrases' : 'value_str_list';
@@ -424,12 +473,13 @@ function DraftPhrases({ draft, flags, examples, disabled, onChange, entries, onE
         value={entries[String(index)] ?? ''} onValueChange={(value) => onEntryChange(String(index), value)}
         limit={12} maxLength={80} flags={flags} disabled={disabled} onChange={(phrases) => replaceCondition(index, phrases, key)} />;
     })}
+    </ResponsiveDetail>
     <div className="exclusion-editor">
       {examples.length > 0 && <div className="example-list">
         <h3 id="flagged-examples">Ví dụ giao dịch sạch khớp nhầm</h3>
         <p className="muted">Ví dụ từ lần kiểm thử gần nhất.</p>
         <ul className="clean-list">{examples.map((example, index) => <li key={index}><strong>{example.transfer_note}</strong>
-          <small>{money(example.amount_vnd)}{example.top_anchor ? ' · Câu mẫu: ' + example.top_anchor : ''}</small></li>)}</ul>
+          <small>{money(example.amount_vnd)}{example.top_anchor ? ' · Câu mẫu khớp nhất: ' + example.top_anchor : ''}</small></li>)}</ul>
       </div>}
       <PhraseList title="Cụm loại trừ" phrases={draft.conditions[exclusionIndex]?.value_str_list ?? []} limit={10} maxLength={40}
         value={entries.exclusions ?? ''} onValueChange={(value) => onEntryChange('exclusions', value)}
@@ -460,6 +510,11 @@ function PhraseList({ title, phrases, limit, maxLength, flags, disabled, onChang
   }
   return <div className="phrase-list stack">
     <div className="section-title"><h3>{title}</h3><small>{phrases.length}/{limit}</small></div>
+    <form className="phrase-entry" onSubmit={add}>
+      <input aria-label={title} value={value} onChange={(event) => onValueChange(event.target.value)}
+        maxLength={maxLength} disabled={disabled || phrases.length >= limit} placeholder={title} />
+      <button className="button secondary" disabled={disabled || !canAdd}>Thêm</button>
+    </form>
     {phrases.length > 0 && <ul className="clean-list">{phrases.map((item, index) => {
       const count = flags?.[anchorKey(item)] ?? 0;
       return <li key={index} className={count ? 'phrase-flagged' : undefined}>
@@ -468,10 +523,6 @@ function PhraseList({ title, phrases, limit, maxLength, flags, disabled, onChang
           onClick={() => onChange(phrases.filter((_, position) => position !== index))}>Xóa</button>
       </li>;
     })}</ul>}
-    <form className="phrase-entry" onSubmit={add}>
-      <input aria-label={title} value={value} onChange={(event) => onValueChange(event.target.value)}
-        maxLength={maxLength} disabled={disabled || phrases.length >= limit} placeholder={title} />
-      <button className="button secondary" disabled={disabled || !canAdd}>Thêm</button>
-    </form>
+
   </div>;
 }

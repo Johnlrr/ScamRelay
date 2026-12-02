@@ -1,15 +1,31 @@
 async (page) => {
+  page.setDefaultTimeout(15000);
   // Chỉ chạy trên backend local với tài khoản tổng hợp; script đặt lại workspace.
   const check = (value, message) => { if (!value) throw new Error(message); };
   const base = new URL(page.url()).origin;
-  const widths = [320, 360, 390, 430, 1024, 1280, 1440];
+  if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('QA requires the isolated local server');
+  const openDetail = async (label) => {
+    const trigger = page.getByRole('button', { name: label, exact: true });
+    if (await trigger.isVisible().catch(() => false)) await trigger.click();
+  };
+  const nav = async (name) => {
+    const direct = page.getByRole('link', { name, exact: true });
+    if (await direct.isVisible().catch(() => false)) return direct.click();
+    await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
+    await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
+  };
+  const openQueue = async () => {
+    if (!await page.locator('.ops-sidebar').isVisible()) await openDetail('Mở hàng đợi và luật');
+  };
+
+  const widths = [320, 360, 390, 430, 959, 960, 1024, 1280, 1440];
   const layouts = [];
   const contrasts = [];
   const failures = [];
   const targets = [];
   const screenshot = async (name) => {
     await page.evaluate(() => { if (document.activeElement?.matches('.skip-link')) document.activeElement.blur(); });
-    await page.screenshot({ path: 'output/playwright/priority-' + name + '.png', fullPage: true, animations: 'disabled' });
+    await page.screenshot({ path: 'frontend/qa/artifacts/priority-' + name + '.png', fullPage: true, animations: 'disabled' });
   };
   const inViewport = (locator) => locator.evaluate((node) => {
     const rect = node.getBoundingClientRect();
@@ -108,7 +124,7 @@ async (page) => {
     await page.setViewportSize({ width, height: 844 });
     for (const path of ['/', '/app', '/wallet', '/ops', '/demo']) {
       await page.goto(base + path);
-      await page.locator('h1').waitFor();
+      await page.locator('h1:visible').first().waitFor();
       if (path === '/wallet') await page.locator('.balance-card strong').waitFor();
       await overflow(path, width);
       if (path === '/app') check(await page.getByRole('textbox', { name: 'Đoạn chat hoặc mô tả' }).isVisible(), 'Main function hidden');
@@ -142,10 +158,11 @@ async (page) => {
   await page.locator('main').evaluate((node) => node.scrollTo(0, 0));
   check(await inViewport(page.locator('.action-list li strong').first()), 'First recommended action is below the initial viewport');
   check(await page.locator('.action-list').evaluate((node) => Boolean(node.compareDocumentPosition(document.querySelector('.applied-measure')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Applied measure appears before recommended actions');
-  check(!await page.locator('.submitted-evidence').evaluate((node) => node.open), 'Original message crowds the result by default');
+  check(await page.locator('.submitted-evidence').count() === 0, 'Evidence must stay inside its mobile sheet');
   await screenshot('help-mobile');
   await contrast('help-result');
-  check(await page.getByRole('heading', { name: 'Chia sẻ báo cáo', exact: true }).isVisible(), 'Optional sharing missing after result');
+  await openDetail('Chia sẻ và tiếp sức');
+  check(await page.getByRole('heading', { name: 'Chia sẻ báo cáo', exact: true }).last().isVisible(), 'Optional sharing missing after result');
   const share = page.locator('form').filter({ has: page.getByRole('button', { name: 'Gửi báo cáo vào workspace', exact: true }) });
   await share.getByRole('checkbox').check();
   await share.getByRole('button').click();
@@ -153,6 +170,7 @@ async (page) => {
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Tải bản tóm tắt', exact: true }).click();
   check((await download).suggestedFilename().endsWith('.md'), 'Export format changed');
+  await openDetail('Thêm tình tiết');
   await page.getByRole('textbox', { name: 'Thông tin mới', exact: true }).fill('Tôi chưa chuyển khoản.');
   await page.getByRole('button', { name: 'Cập nhật hồ sơ', exact: true }).click();
   await page.getByRole('textbox', { name: 'Thông tin mới', exact: true }).waitFor();
@@ -164,7 +182,8 @@ async (page) => {
   await screenshot('help-short-viewport');
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('link', { name: 'Kiểm tra tin nhắn', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Đóng', exact: true }).click();
+  await nav('Kiểm tra tin nhắn');
   await page.getByRole('button', { name: 'Tải bản tóm tắt', exact: true }).waitFor();
   check(await page.getByRole('button', { name: 'Tải bản tóm tắt', exact: true }).count() === 1, 'Conversation lost');
 
@@ -180,13 +199,14 @@ async (page) => {
     await page.setViewportSize({ width, height: 844 });
     await overflow('ops-populated', width);
     const columns = await page.locator('.ops-layout').evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
-    check(columns === (width >= 1024 ? 2 : 1), 'Wrong ops breakpoint at ' + width);
+    check(columns === (width >= 960 ? 2 : 1), 'Wrong ops breakpoint at ' + width);
     await page.locator('.section-nav a[href="#rule-test"]').click();
     const navBounds = await page.locator('.section-nav').boundingBox();
     const testBounds = await page.locator('#rule-test').boundingBox();
-    check(navBounds.y >= -1 && testBounds.y >= navBounds.y + navBounds.height - 1, 'Sticky navigation hides the test section / ' + width);
+    check(testBounds.y >= -1 && (width < 960 || navBounds.y >= -1 && testBounds.y >= navBounds.y + navBounds.height - 1), 'Navigation hides the test section / ' + width);
   }
   const approve = page.getByRole('button', { name: 'Duyệt luật', exact: true });
+  if (!await page.locator('.approval-options').evaluate(node => node.open)) await page.locator('.approval-options > summary').click();
   await page.getByRole('radio', { name: 'Hỏi mục đích', exact: true }).check();
   check(await approve.isDisabled(), 'Flagged rule approved without override');
   await page.getByRole('textbox', { name: 'Lý do ghi đè nếu vẫn muốn duyệt' }).fill('Ngắn');
@@ -208,6 +228,7 @@ async (page) => {
   await page.getByRole('radio', { name: 'Hỏi mục đích', exact: true }).check();
   await approve.click();
   await page.getByRole('heading', { name: 'Sau khi bật', exact: true }).waitFor();
+  await page.waitForFunction(() => ![...document.querySelectorAll('.ops-sidebar .list-item')].some(node => node.disabled));
 
   await page.goto(base + '/wallet');
   await page.locator('.balance-card strong').waitFor();
@@ -288,9 +309,19 @@ async (page) => {
     await page.evaluate(() => { window.restoreReviewClock(); delete window.restoreReviewClock; });
   }
   await page.keyboard.press('Escape');
+  const dismissUnload = dialog => dialog.dismiss();
+  page.once('dialog', dismissUnload);
   await page.goBack();
+  page.off('dialog', dismissUnload);
   check(submits === 1, 'Back submitted another transfer');
   page.off('request', countSubmit);
+  if (new URL(page.url()).pathname === '/wallet' && await page.getByRole('button',{name:'Mở lại câu hỏi',exact:true}).isVisible()) {
+    await page.getByRole('button',{name:'Mở lại câu hỏi',exact:true}).click();
+    await dialog.getByRole('radio').first().check();
+    await confirm.click();
+    await page.locator('.outcome').waitFor();
+    await page.waitForFunction(() => !document.querySelector('.outcome button:disabled'));
+  }
 
   await page.goto(base + '/ops');
   await page.locator('.ops-sidebar .list-item').last().click();
@@ -315,7 +346,7 @@ async (page) => {
   for (const path of ['/', '/app', '/wallet', '/ops', '/demo']) {
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto(base + path);
-    if (path === '/ops') await page.locator('.ops-sidebar .list-item').last().click();
+    if (path === '/ops') { await openQueue(); await page.locator('.ops-sidebar .list-item').last().click(); }
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await overflow('large-text-' + path, 320);
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
@@ -346,8 +377,8 @@ async (page) => {
     await overflow('demo-login',width);
     if (width < 960) {
       const form = await page.locator('.demo-access').boundingBox();
-      const people = await page.locator('.relay-preview').boundingBox();
-      check(form.y + form.height <= people.y, 'Demo login is buried after the characters');
+      const story = await page.getByRole('button', {name:'Câu chuyện 5 bước',exact:true}).boundingBox();
+      check(form.y + form.height <= story.y, 'Demo login is buried after the story');
     }
     if (width === 390 || width === 1365) {
       await screenshot('demo-login-' + width);

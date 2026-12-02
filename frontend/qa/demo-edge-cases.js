@@ -1,5 +1,21 @@
 async (page) => {
+  page.setDefaultTimeout(15000);
   const base = new URL(page.url()).origin;
+  if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('QA requires the isolated local server');
+  const openDetail = async (label) => {
+    const trigger = page.getByRole('button', { name: label, exact: true });
+    if (await trigger.isVisible().catch(() => false)) await trigger.click();
+  };
+  const nav = async (name) => {
+    const direct = page.getByRole('link', { name, exact: true });
+    if (await direct.isVisible().catch(() => false)) return direct.click();
+    await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
+    await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
+  };
+  const openQueue = async () => {
+    if (!await page.locator('.ops-sidebar').isVisible()) await openDetail('Mở hàng đợi và luật');
+  };
+
   await page.setViewportSize({ width: 1365, height: 900 });
   const check = (value, message) => { if (!value) throw new Error(message); };
   const api = (path, body) => page.evaluate(async ({ path, body }) => {
@@ -103,13 +119,13 @@ async (page) => {
     await stats.getByRole('button', { name: 'Làm mới', exact: true }).focus();
     await page.keyboard.press('Tab');
     check(await page.evaluate(() => document.activeElement !== document.body), 'Keyboard focus lost at ' + width);
-    await page.screenshot({ path: 'output/playwright/stats-' + width + '.png', fullPage: true });
+    await page.screenshot({ path: 'frontend/qa/artifacts/stats-' + width + '.png', fullPage: true });
     viewports.push(width);
   }
   await page.setViewportSize({ width: 1365, height: 900 });
 
   const resetPattern = '**/v1/demo/reset';
-  await page.getByRole('link', { name: 'Demo', exact: true }).click();
+  await nav('Demo');
   await page.route(resetPattern, (route) => route.fulfill({ status: 503, json: { error: { code: 'LOCAL_TEST', message_vi: 'Chưa đặt lại được. Hãy thử lại.' } } }));
   await page.getByRole('button', { name: 'Bắt đầu demo', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận đặt lại', exact: true }).click();
@@ -124,7 +140,7 @@ async (page) => {
   await page.route(resetPattern, async route => { resetCalls++; resetStarted(); await resetGate; await route.continue(); });
   await page.getByRole('button', { name: 'Xác nhận đặt lại', exact: true }).evaluate(button => { button.click(); button.click(); });
   await resetReady;
-  await page.getByRole('link', { name: 'Ví thử nghiệm', exact: true }).click();
+  await page.locator('.primary-nav a[href="/wallet"]').evaluate(link => link.click());
   check(new URL(page.url()).pathname === '/demo', 'Reset allowed navigation');
   check(resetCalls === 1, 'Duplicate reset submitted');
   releaseReset();
@@ -156,8 +172,8 @@ async (page) => {
   await page.route('**/v1/incidents/analyze', async (route) => { sendCount++; sendStarted(); await sendGate; await route.continue(); });
   await page.getByRole('button', { name: 'Kiểm tra nội dung', exact: true }).evaluate((button) => { button.click(); button.click(); });
   await sendRequest;
-  check(await guide.locator('button:not(:disabled)').count() === 0, 'Navigation enabled during submission');
-  await page.getByRole('link', { name: 'Ví thử nghiệm', exact: true }).click();
+  check(await guide.locator('.demo-steps button:not(:disabled)').count() === 0, 'Navigation enabled during submission');
+  await nav('Ví thử nghiệm');
   check(new URL(page.url()).pathname === '/demo/help', 'Pending request allowed navigation');
   releaseSend();
   await page.getByRole('heading', { name: 'Việc nên làm ngay' }).waitFor();
@@ -173,12 +189,12 @@ async (page) => {
     await page.setViewportSize({ width, height: 900 });
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Guide overflow at ' + width);
     check(await guide.locator('#demo-guide-title').isVisible(), 'Current story context hidden at ' + width);
-    await guide.locator('.demo-outline > summary').click();
-    check(await guide.locator('[aria-current="step"]').isVisible(), 'Expanded step navigation hidden at ' + width);
-    await guide.locator('.demo-outline > summary').click();
+    if (width < 960) await openDetail('Xem 5 bước và hướng dẫn');
+    check(await page.locator('[aria-current="step"]').isVisible(), 'Expanded step navigation hidden at ' + width);
+    if (width < 960) await page.getByRole('dialog').getByRole('button',{name:'Đóng',exact:true}).click();
     await page.getByRole('button', { name: 'Thử giao dịch chú Hùng', exact: true }).focus();
     check(await page.evaluate(() => document.activeElement?.matches('.demo-next button')), 'Story continuation keyboard focus missing');
-    await page.screenshot({ path: 'output/playwright/guide-' + width + '.png', fullPage: true });
+    await page.screenshot({ path: 'frontend/qa/artifacts/guide-' + width + '.png', fullPage: true });
   }
   await page.setViewportSize({ width: 1365, height: 900 });
   await page.getByRole('button', { name: 'Bắt đầu lại demo', exact: true }).click();
@@ -195,7 +211,7 @@ async (page) => {
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await start();
   await page.route('**/v1/wallets', (route) => route.fulfill({ status: 401, json: { error: { code: 'INVALID_TOKEN', message_vi: 'Phiên hết hạn.' } } }));
-  await page.getByRole('link', { name: 'Ví thử nghiệm', exact: true }).click();
+  await nav('Ví thử nghiệm');
   await page.getByText('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', { exact: true }).waitFor();
   check(await guide.count() === 0, 'Expired session retained progress');
   await page.unroute('**/v1/wallets');

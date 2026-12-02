@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScamRelay · Mockup Đường tiếp sức</title>
+  <link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+  <svg class="icon-bank" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-relay" viewBox="0 0 24 24"><path d="m5 16 3-8m2 11 5-14m0 11 3-8"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4V4Zm4 5h8m-8 3h5"/></symbol>
+    <symbol id="i-rule" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Zm8 0v5h4m-9 6 2 2 4-4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3.5 6v6c0 4.8 4.1 8.1 8.5 10 4.4-1.9 8.5-5.2 8.5-10V6L12 2Z"/><path d="m8.2 12 2.4 2.4 5.1-5.3"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 6h15v14H4V6Zm0 0V3h12v3m-1 5h6v5h-6z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4m-4 4v2"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2m-3.5 10v2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="m12 3 10 18H2L12 3Zm0 6v5m0 3v.1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.2-4.6L21 10m0-5v5h-5"/></symbol>
+  </svg>
+
+  <nav class="preview-nav" aria-label="Các khung mockup">
+    <span>ScamRelay · Mockup tĩnh</span>
+    <div>
+      <a href="#landing">Landing</a>
+      <a href="#ops-flagged">Duyệt bị khóa</a>
+      <a href="#ops-live">Luật đã bật</a>
+      <a href="#wallet-desktop">Ví desktop</a>
+      <a href="#landing-mobile">Landing mobile</a>
+    </div>
+  </nav>
+
+  <main class="preview-frames">
+    <section class="frame landing-frame" id="landing" aria-labelledby="landing-title">
+      <header class="landing-top">
+        <a class="wordmark" href="#landing"><span class="brand-mark"><svg aria-hidden="true" class="icon"><use href="#i-relay"/></svg></span>ScamRelay</a>
+        <nav aria-label="Điều hướng giới thiệu"><a href="#ops-flagged">Demo</a><a href="#landing-login">Đăng nhập</a></nav>
+      </header>
+      <div class="landing-main">
+        <div class="landing-copy">
+          <h1 id="landing-title">Kiểm tra dấu hiệu lừa đảo <em>trước khi chuyển tiền.</em></h1>
+          <p>Dán nội dung đáng ngờ để biết nên làm gì ngay. Báo cáo bạn đồng ý chia sẻ có thể giúp bảo vệ người chuyển tiền tiếp theo.</p>
+          <div class="landing-actions">
+            <a class="button button-on-dark" href="#ops-flagged">Xem demo có hướng dẫn <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></a>
+            <button class="quiet-on-dark" type="button" aria-disabled="true" title="Chức năng kiểm tra nằm ngoài mockup tĩnh">Kiểm tra ngay</button>
+          </div>
+          <details class="landing-login" id="landing-login">
+            <summary>Đăng nhập workspace</summary>
+            <fieldset disabled>
+              <label>Tên đăng nhập<input autocomplete="username"></label>
+              <label>Mật khẩu<input type="password" autocomplete="current-password"></label>
+              <button class="button" type="button">Đăng nhập</button>
+            </fieldset>
+          </details>
+        </div>
+        <figure class="relay-scene" aria-labelledby="landing-figure">
+          <figcaption id="landing-figure">Minh họa luồng demo <button class="replay replay-dark" type="button" data-replay="landing" aria-label="Phát lại đường tiếp sức"><svg aria-hidden="true" class="icon"><use href="#i-play"/></svg> Phát lại</button></figcaption>
+          <div class="relay-stage">
+            <svg class="relay-lines" viewBox="0 0 590 520" preserveAspectRatio="none" aria-hidden="true">
+              <path class="relay-base" d="M291 78h20q36 0 36 36v13q0 36 36 36h104q44 0 44 44v57q0 43-43 43h-34q-32 0-32 32v74"/>
+              <path class="relay-pulse" pathLength="1" d="M291 78h20q36 0 36 36v13q0 36 36 36h104q44 0 44 44v57q0 43-43 43h-34q-32 0-32 32v74"/>
+            </svg>
+            <ol class="relay-cards">
+              <li class="relay-card relay-message">
+                <div class="mini-label"><svg aria-hidden="true" class="icon"><use href="#i-chat"/></svg> Báo cáo của cô Lan</div>
+                <p>“Mẹ được yêu cầu đóng phí xác minh hộ kinh doanh.”</p>
+                <small>Tuấn báo cáo hộ</small>
+              </li>
+              <li class="relay-card relay-rule">
+                <div class="mini-label"><svg aria-hidden="true" class="icon"><use href="#i-rule"/></svg> Luật phòng vệ <span>FraudOps</span></div>
+                <strong>Mai kiểm thử và duyệt</strong>
+                <div class="mini-test"><span>Giao dịch sạch khớp nhầm</span><b>0/1.265</b></div>
+              </li>
+              <li class="relay-card relay-outcome">
+                <span class="outcome-emblem"><svg aria-hidden="true" class="icon"><use href="#i-shield"/></svg></span>
+                <div><div class="mini-label">Ví chú Hùng</div><strong>0 đ rời ví</strong><small>Đã dừng giao dịch</small></div>
+              </li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+      <footer class="landing-foot"><span>ScamRelay · Bản thử nghiệm với dữ liệu tổng hợp, không chuyển tiền thật.</span><span>Báo cáo <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg> Kiểm thử và duyệt <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg> Bảo vệ giao dịch</span></footer>
+    </section>
+
+    <section class="frame workspace-frame" id="ops-flagged" aria-labelledby="ops-flagged-title">
+      <header class="product-top">
+        <a class="wordmark" href="#landing"><span class="brand-mark"><svg aria-hidden="true" class="icon"><use href="#i-relay"/></svg></span>ScamRelay</a>
+        <nav aria-label="Điều hướng workspace"><span>Kiểm tra tin nhắn</span><a href="#wallet-desktop">Ví thử nghiệm</a><span class="active-tab" aria-current="page">FraudOps</span><span>Demo</span></nav>
+      </header>
+      <div class="ops-body">
+        <nav class="guide-strip" aria-label="Tiến trình demo">
+          <ol><li class="step-done"><span>✓</span>Giúp cô Lan</li><li class="step-done"><span>✓</span>Trước khi có luật</li><li aria-current="step"><span>3</span>Mai kiểm thử</li><li><span>4</span>Mai duyệt</li><li><span>5</span>Hùng thử lại</li></ol>
+        </nav>
+        <div class="ops-heading"><h2 id="ops-flagged-title">FraudOps</h2><span>Chuyên viên Mai · Luật v1</span></div>
+        <div class="ops-layout">
+          <aside class="queue" aria-label="Hồ sơ và luật">
+            <h3>Hàng đợi sự cố</h3>
+            <div class="queue-current"><strong>Giả danh cán bộ thuế</strong><small>Cô Lan · Người thân gửi</small></div>
+            <h3>Luật phòng vệ</h3>
+            <div class="queue-item"><svg aria-hidden="true" class="icon"><use href="#i-rule"/></svg><div><strong>Bản nháp</strong><small>v1 · Chỉ ghi nhận</small></div></div>
+          </aside>
+          <div class="ops-main">
+            <div class="case-line"><svg aria-hidden="true" class="icon"><use href="#i-chat"/></svg><strong>Báo cáo của cô Lan</strong><span>Bị yêu cầu <b>1.800.000 đ</b></span></div>
+            <div class="ops-workbench">
+              <section class="test-card" aria-labelledby="flagged-test">
+                <div class="card-heading"><h3 id="flagged-test">Kiểm thử hồi quy</h3><span class="plain-label">Bản nháp v1</span></div>
+                <div class="metric-line"><div><strong class="test-number flagged-number">2<span>/1.265</span></strong><p>Giao dịch sạch khớp nhầm</p></div><p class="status-text warning"><svg aria-hidden="true" class="icon"><use href="#i-lock"/></svg> Duyệt đang khóa</p></div>
+                <figure class="dot-figure">
+                  <div class="dot-grid" data-checked="1265" data-flagged="2" aria-hidden="true"></div>
+                  <figcaption><span><i class="legend-dot"></i> Sạch trong tập kiểm thử</span><span><i class="legend-dot flag-dot"></i> Khớp nhầm</span><small>Mỗi chấm là một giao dịch. Chấm khớp nhầm xếp đầu lưới.</small></figcaption>
+                </figure>
+                <div class="variant-line"><div><strong>5/6</strong> Biến thể khớp luật</div><div class="variants" data-checked="6" data-triggered="5" aria-hidden="true"></div></div>
+                <div class="evidence"><div class="evidence-icon"><svg aria-hidden="true" class="icon"><use href="#i-warning"/></svg></div><div><small>Ví dụ giao dịch sạch khớp nhầm</small><strong>phí dịch vụ kế toán hộ kinh doanh</strong><p>Câu mẫu khớp nhất <code>phi xac minh ho kinh doanh</code></p></div></div>
+              </section>
+              <div class="ops-aside">
+                <section class="approval-card" aria-labelledby="locked-title">
+                  <h3 id="locked-title">Duyệt luật</h3>
+                  <p>Còn 2 giao dịch sạch khớp nhầm. Sửa bản nháp và chạy lại kiểm thử để tiếp tục.</p>
+                  <button class="button button-locked" type="button" disabled><svg aria-hidden="true" class="icon"><use href="#i-lock"/></svg> Duyệt luật</button>
+                </section>
+                <section class="suggestion-card" aria-labelledby="suggestion-title">
+                  <h3 id="suggestion-title">Đề xuất cách sửa</h3>
+                  <p class="suggestion-title">Thêm cụm loại trừ</p>
+                  <code>dịch vụ kế toán</code>
+                  <p>Chỉ áp dụng với người nhận quen.</p>
+                  <div class="suggestion-preview"><small>Xem trước trên bản sao</small><strong>0/1.265 sạch khớp nhầm</strong><span>5/6 biến thể khớp luật</span></div>
+                  <a class="inline-link" href="#ops-live">Xem bản sau khi Mai sửa <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></a>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="preview-foot">ScamRelay · Số liệu tổng hợp để xem thiết kế, không chuyển tiền thật.</footer>
+    </section>
+
+    <section class="frame workspace-frame" id="ops-live" aria-labelledby="ops-live-title">
+      <header class="product-top">
+        <a class="wordmark" href="#landing"><span class="brand-mark"><svg aria-hidden="true" class="icon"><use href="#i-relay"/></svg></span>ScamRelay</a>
+        <nav aria-label="Điều hướng workspace"><span>Kiểm tra tin nhắn</span><a href="#wallet-desktop">Ví thử nghiệm</a><span class="active-tab" aria-current="page">FraudOps</span><span>Demo</span></nav>
+      </header>
+      <div class="ops-body">
+        <nav class="guide-strip" aria-label="Tiến trình demo">
+          <ol><li class="step-done"><span>✓</span>Giúp cô Lan</li><li class="step-done"><span>✓</span>Trước khi có luật</li><li class="step-done"><span>✓</span>Mai kiểm thử</li><li class="step-done" aria-current="step"><span>✓</span>Mai duyệt</li><li><span>5</span>Hùng thử lại</li></ol>
+        </nav>
+        <div class="ops-heading"><h2 id="ops-live-title">FraudOps</h2><button class="replay" type="button" data-replay="ops-live"><svg aria-hidden="true" class="icon"><use href="#i-play"/></svg> Phát lại</button></div>
+        <div class="ops-layout">
+          <aside class="queue" aria-label="Hồ sơ và luật">
+            <h3>Hàng đợi sự cố</h3>
+            <div class="queue-current"><strong>Giả danh cán bộ thuế</strong><small>Cô Lan · Người thân gửi</small></div>
+            <h3>Luật phòng vệ</h3>
+            <div class="queue-item"><svg aria-hidden="true" class="icon"><use href="#i-shield"/></svg><div><strong>Đang hỏi mục đích</strong><small>v2 · Đã có hiệu lực</small></div></div>
+          </aside>
+          <div class="ops-main">
+            <div class="case-line"><svg aria-hidden="true" class="icon"><use href="#i-chat"/></svg><strong>Báo cáo của cô Lan</strong><span>Bị yêu cầu <b>1.800.000 đ</b></span></div>
+            <div class="ops-workbench">
+              <section class="test-card" aria-labelledby="live-test">
+                <div class="card-heading"><h3 id="live-test">Kiểm thử hồi quy</h3><span class="plain-label">Bản đã sửa v2</span></div>
+                <div class="metric-line"><div><strong class="test-number live-number">0<span>/1.265</span></strong><p>Giao dịch sạch khớp nhầm</p></div><p class="status-text success"><span class="lock-transition"><svg aria-hidden="true" class="icon lock-before"><use href="#i-lock"/></svg><svg aria-hidden="true" class="icon lock-after"><use href="#i-unlock"/></svg></span> Đã mở khóa duyệt</p></div>
+                <figure class="dot-figure">
+                  <div class="dot-grid" data-checked="1265" data-flagged="0" data-cleared="2" aria-hidden="true"></div>
+                  <figcaption><span><i class="legend-dot"></i> Sạch trong tập kiểm thử</span><span><i class="legend-dot flag-dot"></i> Khớp nhầm</span><small>Mỗi chấm là một giao dịch. Chấm khớp nhầm xếp đầu lưới.</small></figcaption>
+                </figure>
+                <div class="variant-line"><div><strong>5/6</strong> Biến thể khớp luật</div><div class="variants" data-checked="6" data-triggered="5" aria-hidden="true"></div></div>
+                <div class="evidence evidence-success"><div class="evidence-icon"><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg></div><div><small>Chuyên viên Mai đã lưu và kiểm thử lại</small><strong>Thêm cụm loại trừ “dịch vụ kế toán”</strong><p>Chỉ áp dụng với người nhận quen.</p></div></div>
+              </section>
+              <section class="activation-card" aria-labelledby="activation-title">
+                <div class="activation-mark"><svg aria-hidden="true" class="icon"><use href="#i-shield"/></svg></div>
+                <h3 id="activation-title">Lá chắn đã bật</h3>
+                <p>Mai đã duyệt giai đoạn Hỏi mục đích.</p>
+                <div class="activation-line" aria-hidden="true"><i></i><span></span><i></i><span></span><i></i></div>
+                <dl class="activation-clock"><div><dt>AI và kiểm thử</dt><dd>8,4 <small>giây</small></dd></div><div><dt>Con người</dt><dd>27,6 <small>giây</small></dd></div></dl>
+                <p class="activation-note">Đồng hồ minh họa · Hiệu lực 24 giờ</p>
+                <a class="button button-on-dark" href="#wallet-desktop">Thử lại giao dịch <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></a>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="preview-foot">ScamRelay · Số liệu tổng hợp để xem thiết kế, không chuyển tiền thật.</footer>
+    </section>
+
+    <section class="frame workspace-frame wallet-frame" id="wallet-desktop" aria-labelledby="wallet-title">
+      <header class="product-top">
+        <a class="wordmark" href="#landing"><span class="brand-mark"><svg aria-hidden="true" class="icon"><use href="#i-relay"/></svg></span>ScamRelay</a>
+        <nav aria-label="Điều hướng workspace"><span>Kiểm tra tin nhắn</span><span class="active-tab" aria-current="page">Ví thử nghiệm</span><a href="#ops-live">FraudOps</a><span>Demo</span></nav>
+      </header>
+      <div class="wallet-body">
+        <div class="ops-heading"><div><h2 id="wallet-title">VietWallet Sandbox</h2><p>Chú Hùng thử lại cùng một giao dịch sau khi Mai duyệt.</p></div><button class="replay" type="button" data-replay="wallet-desktop"><svg aria-hidden="true" class="icon"><use href="#i-play"/></svg> Phát lại</button></div>
+        <div class="wallet-layout">
+          <figure class="phone-figure">
+            <figcaption id="question-caption">Khi ví chú Hùng hỏi mục đích</figcaption>
+            <div class="phone phone-question">
+              <div class="phone-nav" aria-hidden="true"><svg aria-hidden="true" class="icon"><use href="#i-wallet"/></svg> VietWallet Sandbox</div>
+              <div class="phone-transfer" aria-hidden="true"><small id="question-wallet">Số dư mô phỏng của chú Hùng</small><strong id="question-balance">6.800.000 đ</strong><p>Tài khoản cá nhân …7731</p></div>
+              <div class="sheet-scrim" aria-hidden="true"></div>
+              <section class="phone-sheet" aria-labelledby="wallet-question">
+                <div class="sheet-top"><span></span><button type="button" class="sheet-close" aria-disabled="true">Đóng</button></div>
+                <h3 id="wallet-question">Bạn chuyển khoản này cho ai và với mục đích cụ thể nào?</h3>
+                <p class="sheet-context" id="thu-context" hidden>Tài khoản nhận vừa nhận tiền từ nhiều người chuyển lần đầu, có dấu hiệu liên quan tới một thủ đoạn đang được cảnh báo.</p>
+                <p class="sheet-warning"><svg aria-hidden="true" class="icon"><use href="#i-warning"/></svg> Nếu có người dặn bạn chọn một đáp án cụ thể ở màn hình này, đó là dấu hiệu lừa đảo. Hãy dừng lại và gọi kênh chính thức.</p>
+                <fieldset class="purpose-options">
+                  <legend class="sr-only">Chọn mục đích chuyển tiền</legend>
+                  <label><input type="radio" name="purpose"> Thanh toán mua hàng, dịch vụ thông thường cho cửa hàng hoặc cá nhân</label>
+                  <label><input type="radio" name="purpose"> Chuyển tiền cho người thân, bạn bè hoặc người quen biết</label>
+                  <label><input type="radio" name="purpose"> Nộp phí theo yêu cầu của cơ quan nhà nước qua điện thoại hoặc mạng xã hội</label>
+                  <label><input type="radio" name="purpose"> Mục đích khác</label>
+                </fieldset>
+                <p class="sheet-effect">Nếu được phép, tiền sẽ được chuyển ngay khi xác nhận.<small>Hết hạn lúc 12:21</small></p>
+                <button type="button" class="button button-locked" disabled>Xác nhận mục đích</button>
+              </section>
+            </div>
+          </figure>
+          <figure class="phone-figure">
+            <figcaption>Khi giao dịch của chú Hùng đã dừng</figcaption>
+            <div class="phone phone-result">
+              <div class="phone-nav"><svg aria-hidden="true" class="icon"><use href="#i-wallet"/></svg> VietWallet Sandbox</div>
+              <section class="wallet-receipt" aria-labelledby="receipt-title">
+                <div class="receipt-shield"><svg aria-hidden="true" class="icon"><use href="#i-shield"/></svg></div>
+                <h3 id="receipt-title">Đã dừng giao dịch</h3>
+                <strong class="zero-out">0 đ rời ví</strong>
+                <dl class="receipt-balances"><div><dt>Trước lần thử lại</dt><dd>6.800.000 đ</dd></div><div><dt>Sau khi làm mới</dt><dd>6.800.000 đ</dd></div></dl>
+                <p class="receipt-explanation">Dừng để kiểm tra qua kênh chính thức. Giao dịch có dấu hiệu mạo danh cơ quan thuế.</p>
+                <div class="receipt-meta"><span>Giao dịch mô phỏng</span><code>RC-DEMO</code></div>
+              </section>
+            </div>
+          </figure>
+          <aside class="wallet-comparison" aria-labelledby="compare-title">
+            <h3 id="compare-title">Cùng một giao dịch</h3>
+            <p class="compare-money">1.200.000 đ</p>
+            <p>Tới tài khoản cá nhân …7731</p>
+            <p class="starting-balance">Số dư ban đầu <strong>8.000.000 đ</strong></p>
+            <dl class="compare-decisions">
+              <div><dt>Trước khi có luật</dt><dd class="success">Đã chuyển tiền</dd></div>
+              <div><dt>Sau khi Mai duyệt</dt><dd class="warning">Đã dừng giao dịch</dd></div>
+            </dl>
+            <div class="thu-preview"><h4>Cảnh chị Thu · Nội dung để trống</h4><p>Ví giải thích vì sao giao dịch này cần một câu hỏi mục đích.</p><button type="button" class="inline-link" id="toggle-thu" aria-controls="thu-context" aria-expanded="false">Xem câu hỏi của chị Thu</button></div>
+          </aside>
+        </div>
+      </div>
+      <footer class="preview-foot">VietWallet Sandbox · Dữ liệu tổng hợp, không chuyển tiền thật.</footer>
+    </section>
+
+    <section class="frame landing-frame mobile-frame" id="landing-mobile" aria-labelledby="mobile-title">
+      <header class="landing-top">
+        <a class="wordmark" href="#landing-mobile"><span class="brand-mark"><svg aria-hidden="true" class="icon"><use href="#i-relay"/></svg></span>ScamRelay</a>
+        <nav aria-label="Điều hướng giới thiệu trên mobile"><a href="#mobile-login">Đăng nhập</a></nav>
+      </header>
+      <div class="landing-main">
+        <div class="landing-copy">
+          <h2 id="mobile-title">Kiểm tra dấu hiệu lừa đảo <em>trước khi chuyển tiền.</em></h2>
+          <p>Dán nội dung đáng ngờ để biết nên làm gì ngay. Báo cáo của bạn có thể bảo vệ người tiếp theo.</p>
+          <div class="landing-actions"><a class="button button-on-dark" href="#ops-flagged">Xem demo có hướng dẫn <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></a><button class="quiet-on-dark" type="button" aria-disabled="true" title="Chức năng kiểm tra nằm ngoài mockup tĩnh">Kiểm tra ngay</button></div>
+        </div>
+        <figure class="mobile-relay" aria-labelledby="mobile-figure">
+          <figcaption id="mobile-figure">Minh họa luồng demo</figcaption>
+          <ol>
+            <li><svg aria-hidden="true" class="icon"><use href="#i-chat"/></svg><div><strong>Báo cáo của cô Lan</strong><small>Tuấn gửi báo cáo hộ mẹ</small></div></li>
+            <li><svg aria-hidden="true" class="icon"><use href="#i-rule"/></svg><div><strong>Mai kiểm thử và duyệt</strong><small>Luật được kiểm thử trước khi bật</small></div></li>
+            <li><svg aria-hidden="true" class="icon"><use href="#i-shield"/></svg><div><strong>0 đ rời ví</strong><small>Chú Hùng được bảo vệ</small></div></li>
+          </ol>
+        </figure>
+        <details class="landing-login" id="mobile-login"><summary>Đăng nhập workspace</summary><fieldset disabled><label>Tên đăng nhập<input autocomplete="username"></label><label>Mật khẩu<input type="password" autocomplete="current-password"></label><button type="button" class="button">Đăng nhập</button></fieldset></details>
+      </div>
+      <footer class="landing-foot">Dữ liệu tổng hợp, không chuyển tiền thật.</footer>
+    </section>
+  </main>
+
+  <script>
+    document.querySelectorAll('.dot-grid').forEach((grid) => {
+      const checked = Number(grid.dataset.checked);
+      const flagged = Number(grid.dataset.flagged);
+      const cleared = Number(grid.dataset.cleared ?? 0);
+      const dots = document.createDocumentFragment();
+      for (let index = 0; index < checked; index++) {
+        const dot = document.createElement('span');
+        if (index < flagged) dot.className = 'is-flagged';
+        if (index < cleared) dot.classList.add('was-flagged');
+        dots.append(dot);
+      }
+      grid.append(dots);
+    });
+
+    document.querySelectorAll('.variants').forEach((row) => {
+      for (let index = 0; index < Number(row.dataset.checked); index++) {
+        const chip = document.createElement('span');
+        chip.style.setProperty('--chip-delay', `${index * 55}ms`);
+        if (index < Number(row.dataset.triggered)) chip.className = 'is-triggered';
+        row.append(chip);
+      }
+    });
+
+    function play(frame) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      frame.classList.remove('is-playing');
+      void frame.offsetWidth;
+      frame.classList.add('is-playing');
+    }
+
+    document.querySelectorAll('[data-replay]').forEach((button) => {
+      button.addEventListener('click', () => play(document.getElementById(button.dataset.replay)));
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        if (!isIntersecting) return;
+        play(target);
+        observer.unobserve(target);
+      });
+    }, { threshold: 0.25 });
+    document.querySelectorAll('.frame').forEach((frame) => observer.observe(frame));
+
+    document.querySelectorAll('.landing-top a[href$="-login"]').forEach((link) => {
+      link.addEventListener('click', () => {
+        const login = document.querySelector(link.hash);
+        login.open = true;
+        requestAnimationFrame(() => login.querySelector('summary').focus({ preventScroll: true }));
+      });
+    });
+
+    const thuToggle = document.getElementById('toggle-thu');
+    thuToggle.addEventListener('click', () => {
+      const showingThu = thuToggle.getAttribute('aria-expanded') === 'false';
+      document.getElementById('thu-context').hidden = !showingThu;
+      document.getElementById('question-caption').textContent = `Khi ví ${showingThu ? 'chị Thu' : 'chú Hùng'} hỏi mục đích`;
+      document.getElementById('question-wallet').textContent = `Số dư mô phỏng của ${showingThu ? 'chị Thu' : 'chú Hùng'}`;
+      document.getElementById('question-balance').textContent = showingThu ? '5.000.000 đ' : '6.800.000 đ';
+      document.querySelectorAll('.purpose-options input').forEach((option) => { option.checked = false; });
+      thuToggle.setAttribute('aria-expanded', String(showingThu));
+      thuToggle.textContent = showingThu ? 'Về câu hỏi của chú Hùng' : 'Xem câu hỏi của chị Thu';
+      play(document.getElementById('wallet-desktop'));
+    });
+  </script>
+</body>
+</html>
