@@ -21,11 +21,13 @@
 
 Nhóm có 3 người. Mỗi người làm trên nhánh mang tên mình (`bao`, `linh`, `quynh`). Xác định thành viên bằng `git branch --show-current`; nếu không rõ thì hỏi.
 
+Phân vai dưới đây có hiệu lực từ 02/12 (PLAN P11).
+
 | Thành viên | Vai trò | File được sửa (chi tiết ở PLAN §3) |
 |---|---|---|
-| **bao** | AI, luật, đo lường, route FraudOps | `backend/app/ai/**` (trừ `interfaces.py`), `core/{preprocess,semantic,layer1,validator,assembler,baseline,regression,stats}.py`, `routers/fraudops.py`, `app/ratelimit.py`, `backend/data/{abbreviations,benign_corpus,static_scam_keywords,fallback_tactics}.json`, `bench/**` (trừ `heldout.*`) |
-| **linh** | API, DB, auth, gateway, deploy | `main.py`, `config.py`, `db.py`, `models.py`, `routers/**` (trừ `fraudops.py`), `core/{gateway,stage_policy,ledger,containment}.py`, `schemas/**`, `ai/interfaces.py`, `data/seed_workspace.json`, `Dockerfile`, `scripts/**`, `.github/**` |
-| **quynh** | Frontend, held-out, pitch | `frontend/**`, `backend/data/action_registry.json`, `bench/heldout.*`, `docs/**` |
+| **bao** | AI, luật, đo lường, FraudOps, backend (API, DB, gateway, ledger); bản cuối slide | `backend/app/ai/**`, `core/**`, `routers/**`, `main.py`, `config.py`, `db.py`, `models.py`, `app/ratelimit.py`, `schemas/**`, `backend/data/**` (trừ `action_registry.json`), `bench/**` (trừ `heldout.*`) |
+| **linh** | UI, giao diện, thiết kế; deploy và vận hành Render; quay video | `frontend/**`, `Dockerfile`, `scripts/**`, `.github/**` |
+| **quynh** | Số liệu held-out, sườn và kịch bản slide, video, hướng dẫn A4, nộp bài | `backend/data/action_registry.json`, `bench/heldout.*`, `docs/**` |
 
 - **Chỉ sửa file thuộc thành viên đang làm việc với bạn.** Cần đổi file của người khác thì dừng lại, mô tả chính xác cần đổi gì, để người dùng nhắn chủ file.
 - **File hợp đồng** (`backend/app/schemas/**`, `backend/app/ai/interfaces.py`, `backend/data/seed_workspace.json`): chỉ sửa khi người dùng xác nhận đã báo nhóm. Ưu tiên thêm trường tùy chọn; với seed thì chỉ thêm id, không đổi hay xóa id cũ.
