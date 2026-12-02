@@ -1,172 +1,167 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, RouterProvider, Link, NavLink, Route, Routes, useBlocker, useLocation, useNavigate } from 'react-router-dom';
-import { messageOf, money } from './api';
-import { demoReport, demoTransfer } from './demo-data';
-import { DemoGuide } from './demo-guide';
+import { createBrowserRouter, RouterProvider, Link, NavLink, Navigate, Route, Routes, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { messageOf } from './api';
+import { DemoGuide, demoSteps } from './demo-guide';
+import { DemoLanding } from './demo-landing';
 import { HelpPage } from './help';
+import { LandingPage } from './landing';
 import { OpsPage } from './ops';
 import { WalletPage } from './wallet';
-import { ErrorNotice, Notice, useWorkspace, WorkspaceProvider } from './workspace';
-import { Icon } from './icon';
+import { ErrorNotice, LoginForm, Notice, useWorkspace, WorkspaceProvider } from './workspace';
 import './style.css';
+import './landing.css';
 
-const flows = [
-  { path: '/help?view=messages', name: 'Khoanh vùng', actor: 'Cô Lan và Tuấn', icon: 'message' as const, text: 'Gửi tin nhắn để kiểm tra.' },
-  { path: '/ops', name: 'Tiếp sức', actor: 'Chuyên viên Mai', icon: 'review' as const, text: 'Xử lý sự cố và kiểm thử luật.' },
-  { path: '/wallet', name: 'Chặn đứng', actor: 'Chú Hùng', icon: 'wallet' as const, text: 'Kiểm tra trước chuyển tiền.' },
-];
+function LoginPage() {
+  const { session, workBlock } = useWorkspace();
+  const [search] = useSearchParams();
+  const next = search.get('next') ?? '/app';
+  const target = ['/app', '/wallet', '/ops', '/demo'].includes(next) ? next : '/app';
+  return session ? workBlock ? <p role="status">Đang mở trang…</p> : <Navigate to={target} replace /> : <section className="task-page stack">
+    <div className="page-intro"><h1 tabIndex={-1}>Đăng nhập</h1><p>Truy cập ví thử nghiệm và không gian làm việc chống gian lận.</p></div>
+    <LoginForm title="Tài khoản truy cập" />
+    <Link className="support-link" to="/app">Tiếp tục kiểm tra không cần đăng nhập</Link>
+  </section>;
+}
 
-function Home({ tools }: { tools: ReactNode }) {
-  const [demoOpen, setDemoOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
-  return <div className="home-layout">
-    <section className="phone-frame home-wallet" aria-labelledby="wallet-home-title">
-      <div className="wallet-home-heading">
-        <div><p className="eyebrow">Trải nghiệm trong ví · Mô phỏng</p><h1 id="wallet-home-title">VietWallet</h1></div>
-      </div>
-      <div className="phone-body stack">
-        <section className="wallet-feature stack" aria-labelledby="wallet-feature-title">
-          <div className="assistant-identity">
-            <span className="assistant-avatar" aria-hidden="true"><Icon name="message" /></span>
-            <div><h2 id="wallet-feature-title">Kiểm tra tin nhắn đáng ngờ</h2><p>Dán đoạn chat để nhận hướng dẫn trước khi chuyển tiền.</p></div>
-          </div>
-          <Link className="button primary" to="/help">Kiểm tra tin nhắn</Link>
-        </section>
-        <Link className="flow-link wallet-shortcut" to="/wallet">
-          <Icon name="wallet" />Chuyển tiền
-        </Link>
-      </div>
-    </section>
-    <details className="home-demo" open={demoOpen} onToggle={(event) => setDemoOpen(event.currentTarget.open)}>
-      <summary>Kịch bản demo</summary><div className="stack demo-content">
-      <p className="muted">Điều khiển lượt trình diễn với dữ liệu tổng hợp.</p>{tools}
-      <ul className="flow-links clean-list" aria-label="Ba luồng demo">
-        {flows.map((flow) => <li key={flow.path}>
-          <Link className="flow-link" to={flow.path}>
-            <Icon name={flow.icon} />
-            <div className="flow-content"><h2>{flow.name}</h2><span className="flow-actor">{flow.actor}</span><p>{flow.text}</p></div>
-          </Link>
-        </li>)}
-      </ul>
-      <details className="judge-guide"><summary>Thử demo trong 5 bước</summary><div className="stack">
-        <ol>
-          <li>Đăng nhập bằng tài khoản giám khảo tại <Link to="/wallet">Ví sandbox</Link>.</li>
-          <li>Mở <Link to="/help?view=messages">Tin nhắn</Link>, chọn Trợ lí, gửi báo cáo của cô Lan và bật đồng ý chia sẻ.</li>
-          <li>Thử chuyển tiền từ ví chú Hùng để ghi nhận kết quả ban đầu.</li>
-          <li>Tại <Link to="/ops">FraudOps</Link>, biên dịch, sửa cụm loại trừ, chạy lại kiểm thử và duyệt.</li>
-          <li>Về Ví sandbox, chạy lại giao dịch và trả lời câu hỏi mục đích.</li>
-        </ol>
-        <div className="stack demo-samples">
-          <h3>Mẫu báo cáo cô Lan</h3><p>{demoReport}</p>
-          <h3>Giao dịch chú Hùng</h3>
-          <p>{money(demoTransfer.amount_vnd)} · người nhận {demoTransfer.to_account_id}</p>
-          <p>Nội dung: <code>{demoTransfer.transfer_note}</code></p>
-          <p className="muted">Dùng đúng giao dịch này trước và sau khi duyệt luật. Đây là dữ liệu tổng hợp.</p>
-        </div>
-      </div></details>
-      <a className="support-link" href="/docs">Tài liệu API</a>
-    </div></details>
-  </div>;
+function DemoRun({ children }: { children: ReactNode }) {
+  const { demo, session, workBlock } = useWorkspace();
+  const { pathname } = useLocation();
+  if (!session || !demo) return workBlock ? null : <Navigate to="/demo" replace />;
+  const expected = demoSteps[demo.step - 1].path;
+  if (pathname !== expected) return <Navigate to={expected} replace />;
+  return children;
+}
+
+function Home({ loginRequest, onSignedIn }: { loginRequest: number; onSignedIn: () => void }) {
+  const [search] = useSearchParams();
+  return search.get('demo') === 'start' ? <Navigate to="/demo" replace /> : <LandingPage loginRequest={loginRequest} onSignedIn={onSignedIn} />;
 }
 
 function App() {
   const { session, signOut, reset, revision, sessionExpired, demo, startDemo, workBlock } = useWorkspace();
   const [confirm, setConfirm] = useState(false);
-  const [startAfterReset, setStartAfterReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [navigationError, setNavigationError] = useState('');
+  const [loginRequest, setLoginRequest] = useState(0);
+  const [landingSignedIn, setLandingSignedIn] = useState(false);
   const main = useRef<HTMLElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
+  const resetLock = useRef(false);
+  const mobileMenu = useRef<HTMLDetailsElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const blocker = useBlocker(Boolean(workBlock));
-  const { pathname } = location;
-  const home = pathname === '/';
-  const walletView = home || ['/help', '/wallet'].includes(pathname);
+  const blockRef = useRef(false);
+  blockRef.current = Boolean(workBlock) || resetting;
+  const blocker = useBlocker(() => blockRef.current);
+  const inDemo = location.pathname === '/demo' || location.pathname.startsWith('/demo/');
+  const isLanding = location.pathname === '/';
+  const blockReason = resetting ? 'Đang đặt lại workspace. Chờ hoàn tất trước khi chuyển trang.' : workBlock;
   useEffect(() => {
-    if (blocker.state === 'blocked') { setNavigationError(workBlock); blocker.reset(); }
-    if (!workBlock) setNavigationError('');
-  }, [blocker, workBlock]);
+    if (blocker.state === 'blocked') { setNavigationError(blockReason); blocker.reset(); }
+    if (!blockReason) setNavigationError('');
+  }, [blocker, blockReason]);
   useEffect(() => { if (confirm) confirmButton.current?.focus(); }, [confirm]);
-
   useEffect(() => {
-    setConfirm(false);
-    setError('');
-    setNotice('');
+    if (!resetting) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [resetting]);
+  useEffect(() => {
+    setConfirm(false); setError(''); setNavigationError('');
+    if (mobileMenu.current) mobileMenu.current.open = false;
     window.scrollTo(0, 0);
-    main.current?.scrollTo(0, 0);
+    main.current?.querySelector<HTMLHeadingElement>('h1')?.focus({ preventScroll: true });
   }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (landingSignedIn && session && !workBlock) {
+      setLandingSignedIn(false);
+      if (location.pathname === '/') navigate('/app', { replace: true });
+    }
+  }, [landingSignedIn, session, workBlock, location.pathname, navigate]);
 
-  async function resetDemo() {
-    if (resetting) return;
-    setResetting(true);
-    setError('');
-    setNotice('');
+  async function beginDemo() {
+    if (resetLock.current || workBlock) return;
+    resetLock.current = true;
+    setResetting(true); setError('');
     try {
       await reset();
-      setNotice('Đã đặt lại workspace demo.');
-      if (startAfterReset) { startDemo(); navigate('/help'); }
+      startDemo();
+      setConfirm(false);
     } catch (cause) {
       setError(messageOf(cause));
-    } finally {
-      setResetting(false);
-      setConfirm(false);
-    }
+    } finally { resetLock.current = false; setResetting(false); }
   }
+  useEffect(() => {
+    if (demo && location.pathname === '/demo' && !resetting) navigate(demoSteps[demo.step - 1].path);
+  }, [demo, location.pathname, navigate, resetting]);
 
-  const workspaceActions = session && <div className="header-actions">
-    <button type="button" className="text-button" onClick={() => { setStartAfterReset(false); setConfirm(!confirm); setError(''); setNotice(''); }} disabled={resetting || Boolean(workBlock)}>Đặt lại demo</button>
-    <button type="button" className="text-button" onClick={() => { signOut(); setConfirm(false); setNotice(''); setError(''); }} disabled={resetting || Boolean(workBlock)}>Đăng xuất</button>
-  </div>;
-
-  const startControl = session && !confirm && !demo && <div className="demo-start"><button type="button" className="button secondary" disabled={Boolean(workBlock)}
-        onClick={() => { setStartAfterReset(true); setConfirm(true); }}>Bắt đầu demo có hướng dẫn</button></div>;
-
+  const account = session
+    ? <button type="button" className="text-button" disabled={Boolean(workBlock) || resetting} onClick={signOut}>Đăng xuất</button>
+    : location.pathname === '/demo'
+      ? <Link to="/demo#dang-nhap" onClick={() => setLoginRequest(current => current + 1)}>Đăng nhập</Link>
+      : <Link to={'/login?next=' + encodeURIComponent(inDemo ? '/demo' : location.pathname)}>Đăng nhập</Link>;
+  const secondaryNavigation = <>
+    <NavLink to="/ops">FraudOps</NavLink>
+    <NavLink to="/demo">Demo</NavLink>
+    {account}
+  </>;
   return <>
     <a className="skip-link" href="#main">Bỏ qua điều hướng</a>
-    <header className={walletView ? 'site-header desktop-chrome' : 'site-header'}>
+    <header className={isLanding ? 'site-header landing-header' : !session ? 'site-header guest-header' : 'site-header'}>
       <div className="site-header__inner">
         <Link className="wordmark" to="/"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>ScamRelay</Link>
-        <Link className="message-entry" to="/help?view=messages" aria-current={location.pathname === '/help' ? 'page' : undefined}>
-          <Icon name="message" />Tin nhắn
-        </Link>
-        <nav aria-label="Điều hướng chính">
-          <NavLink to="/ops">FraudOps</NavLink>
-          <NavLink to="/wallet">Ví sandbox</NavLink>
+        {isLanding ? <nav className="landing-nav" aria-label="Giới thiệu và truy cập">
+          <Link to="/demo">Demo</Link>
+          {session ? <Link to="/app">Vào ứng dụng</Link> : <Link to="/#dang-nhap" onClick={() => setLoginRequest(current => current + 1)}>Đăng nhập</Link>}
+        </nav> : !session ? <nav className="guest-nav" aria-label="Tài khoản">{account}</nav> : <>
+        <nav aria-label="Chức năng chính" className="primary-nav">
+          <NavLink to="/app">Kiểm tra tin nhắn</NavLink>
+          <NavLink to="/wallet">Ví thử nghiệm</NavLink>
         </nav>
+        <nav aria-label="Không gian làm việc và tài khoản" className="secondary-nav">{secondaryNavigation}</nav>
+        <details className="mobile-menu" ref={mobileMenu}>
+          <summary>Menu</summary><nav aria-label="Các mục khác">{secondaryNavigation}</nav>
+        </details></>}
       </div>
     </header>
-    <main id="main" ref={main} className={walletView ? 'site-main site-main--app' : 'site-main'} tabIndex={-1}>
-      {sessionExpired && <div className="site-notice"><Notice tone="error">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại vào workspace demo.</Notice></div>}
-      {error && <div className="site-notice"><ErrorNotice error={error} /></div>}
-      {navigationError && <div className="site-notice"><Notice tone="warning">{navigationError}</Notice></div>}
-      {notice && <div className="site-notice"><Notice tone="success">{notice}</Notice></div>}
-      {!home && session && <details className="demo-tools"><summary>Công cụ demo</summary><div className="stack">{workspaceActions}{startControl}</div></details>}
-      {session && confirm && <div className="panel stack reset-panel">
-        {startAfterReset && <h2>Bắt đầu lượt demo mới</h2>}
-        <p>Đặt lại demo sẽ xóa các báo cáo, luật và giao dịch của workspace này.</p>
+    <main id="main" ref={main} className="site-main website-main" tabIndex={-1}>
+      {sessionExpired && <Notice tone="error">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</Notice>}
+      {navigationError && <Notice tone="warning">{navigationError}</Notice>}
+      {inDemo && demo && <div className="demo-toolbar">
+        <span>Demo có hướng dẫn</span>
         <div className="actions">
-          <button ref={confirmButton} type="button" className="button danger" onClick={resetDemo} disabled={resetting}>{resetting ? 'Đang đặt lại…' : 'Xác nhận đặt lại'}</button>
-          <button type="button" className="button secondary" onClick={() => setConfirm(false)} disabled={resetting}>Quay lại</button>
+          <button type="button" className="text-button" disabled={Boolean(workBlock) || resetting} onClick={() => { setConfirm(true); setError(''); }}>Bắt đầu lại demo</button>
+          <Link className="support-link" to="/app">Thoát demo</Link>
         </div>
       </div>}
-      <DemoGuide />
+      {inDemo && session && confirm && <section className="panel stack reset-panel" aria-labelledby="reset-heading">
+        <h2 id="reset-heading">Bắt đầu lượt demo mới</h2>
+        <p>Bắt đầu demo sẽ xóa báo cáo, luật và giao dịch trong workspace đang dùng, kể cả dữ liệu từ phần sử dụng thông thường.</p>
+        <ErrorNotice error={error} />
+        <div className="actions">
+          <button ref={confirmButton} type="button" className="button danger" onClick={beginDemo} disabled={resetting || Boolean(workBlock)}>{resetting ? 'Đang đặt lại…' : 'Xác nhận đặt lại'}</button>
+          <button type="button" className="button secondary" onClick={() => { setConfirm(false); setError(''); }} disabled={resetting}>Quay lại</button>
+        </div>
+      </section>}
+      {inDemo && <DemoGuide />}
       <Routes key={revision}>
-        <Route path="/" element={<Home tools={<>{workspaceActions}{startControl}{!session && <Link className="support-link" to="/wallet">Đăng nhập demo</Link>}</>} />} />
-        <Route path="/help" element={<HelpPage />} />
+        <Route path="/" element={<Home loginRequest={loginRequest} onSignedIn={() => setLandingSignedIn(true)} />} />
+        <Route path="/app" element={<HelpPage />} />
+        <Route path="/help" element={<Navigate to="/app" replace />} />
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/ops" element={<OpsPage />} />
         <Route path="/wallet" element={<WalletPage />} />
-        <Route path="*" element={<div className="panel stack"><h1>Không tìm thấy trang</h1><Link to="/">Về trang chủ</Link></div>} />
+        <Route path="/demo" element={<DemoLanding onStart={() => { setConfirm(true); setError(''); }} disabled={resetting || Boolean(workBlock)} loginRequest={loginRequest} />} />
+        <Route path="/demo/help" element={<DemoRun><HelpPage /></DemoRun>} />
+        <Route path="/demo/ops" element={<DemoRun><OpsPage /></DemoRun>} />
+        <Route path="/demo/wallet" element={<DemoRun><WalletPage /></DemoRun>} />
+        <Route path="*" element={<section className="panel stack"><h1>Không tìm thấy trang</h1><Link className="support-link" to="/app">Về trang kiểm tra</Link></section>} />
       </Routes>
     </main>
-    {walletView && <nav className="wallet-tabs" aria-label="Điều hướng ví">
-      <Link to="/" aria-current={home ? 'page' : undefined}><Icon name="home" />Trang chủ</Link>
-      <Link to="/help?view=messages" aria-current={pathname === '/help' ? 'page' : undefined}><Icon name="message" />Tin nhắn</Link>
-      <Link to="/wallet" aria-current={pathname === '/wallet' ? 'page' : undefined}><Icon name="wallet" />Chuyển tiền</Link>
-    </nav>}
-    <footer className={walletView ? 'site-footer desktop-chrome' : 'site-footer'}><span>ScamRelay · VietWallet Sandbox</span><span>Mô phỏng với dữ liệu tổng hợp.</span><a href="/docs">Tài liệu API</a></footer>
+    <footer className="site-footer"><span>ScamRelay · Bản thử nghiệm với dữ liệu tổng hợp, không chuyển tiền thật.</span>{session && <a href="/docs">Tài liệu API</a>}</footer>
   </>;
 }
 

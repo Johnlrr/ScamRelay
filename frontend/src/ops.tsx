@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { abbreviations } from '../../backend/data/abbreviations.json';
+import { Link } from 'react-router-dom';
 import { dateTime, messageOf, modeLabels, money, provenanceLabels, type Schema } from './api';
 import { PurposeChoices } from './purpose-question';
 import { RuleStatsCard } from './rule-stats';
-import { ErrorNotice, LoginForm, Notice, useWorkBlock, useWorkspace } from './workspace';
+import { ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
 import { incidentTitle } from './incident-title';
+import { DemoNext } from './demo-guide';
 
 type Rule = Schema<'RuleView'>;
 type Draft = Schema<'RelayRuleDraft'>;
@@ -27,10 +29,10 @@ export function OpsPage() {
   const { session } = useWorkspace();
   return <div className="ops-page">
     <div className="page-intro">
-      <h1>FraudOps</h1>
-      <p>Kiểm tra luật mới trên giao dịch sạch, chỉnh điểm khớp nhầm rồi quyết định có đưa luật vào ví.</p>
+      <h1 tabIndex={-1}>FraudOps</h1>
+      <p>Kiểm thử, sửa và duyệt luật trước khi áp dụng trên ví.</p>
     </div>
-    {session ? <OpsWorkspace /> : <LoginForm title="Đăng nhập FraudOps" />}
+    {session ? <OpsWorkspace /> : <div className="panel stack"><p>Đăng nhập để xem báo cáo và quản lý luật phòng vệ.</p><Link className="button primary self-start" to="/login?next=%2Fops">Đăng nhập</Link></div>}
   </div>;
 }
 
@@ -95,7 +97,10 @@ function OpsWorkspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (demo?.step === 4 && rule?.stage === 'SHADOW_LOG') { setApprovalStage('ASK_ONLY'); setTtl('24'); }
+    if (demo?.step === 4 && rule?.stage === 'SHADOW_LOG') {
+      setApprovalStage('ASK_ONLY'); setTtl('24');
+      window.requestAnimationFrame(() => document.getElementById('approval-heading')?.focus());
+    }
   }, [demo?.step, rule?.rule_id, rule?.stage]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -230,6 +235,15 @@ function OpsWorkspace() {
   const guidedApprovalReady = !demo || (demo.step === 4 && demo.completed >= 3 && demo.ruleId === rule?.rule_id && demo.savedVersion === rule?.version && flags === 0 && approvalStage === 'ASK_ONLY' && ttl === '24');
   const canApprove = Boolean(!unsaved && regression && validStage && (!flags || override.trim().length >= 15) && guidedApprovalReady);
   const question = rule?.rule?.jit_purpose_question;
+  const approvalHint = unsaved ? 'Lưu bản sửa và chạy lại kiểm thử.'
+    : !regression ? 'Chạy kiểm thử cho phiên bản hiện tại trước khi duyệt.'
+    : flags > 0 && override.trim().length < 15
+      ? demo ? 'Còn khớp nhầm. Sửa bản nháp và kiểm thử lại.' : 'Còn khớp nhầm. Sửa luật hoặc nhập lý do ghi đè ít nhất 15 ký tự.'
+    : demo && !guidedApprovalReady
+      ? demo.savedVersion !== rule?.version ? 'Lưu bản sửa và kiểm thử lại để tiếp tục.'
+        : demo.step !== 4 ? 'Chuyển sang bước Mai duyệt để xác nhận phạm vi áp dụng.'
+        : 'Chọn Hỏi mục đích với thời hạn 24 giờ.'
+    : !validStage ? 'Chọn giai đoạn áp dụng.' : '';
 
   return <div className="ops-layout">
     <aside className="panel stack ops-sidebar">
@@ -255,7 +269,7 @@ function OpsWorkspace() {
       {busy && <Notice>{busy}</Notice>}
       <ErrorNotice error={error} />
       {notice && <Notice tone="success">{notice}</Notice>}
-      {!incident && <section className="panel stack"><h2>Chọn hồ sơ để xem chi tiết</h2><p className="muted">Mở một báo cáo đã đồng ý chia sẻ để kiểm tra trước khi tạo luật.</p></section>}
+      {!incident && <section className="panel stack"><h2>Chọn một hồ sơ</h2><p className="muted">{incidents?.length === 0 ? 'Chưa có hồ sơ. Gửi báo cáo và đồng ý chia sẻ trong Tin nhắn.' : 'Xem báo cáo và bằng chứng trước khi tạo luật.'}</p></section>}
       {incident && <section className="panel stack ops-section">
         <div className="section-title"><h2>Chi tiết sự cố</h2><span className="tag">{incident.incident_id}</span></div>
         <p>{incidentTitle(incident.tactic_summary_vi)}</p>
@@ -273,15 +287,23 @@ function OpsWorkspace() {
       </section>}
       {rule && <>
         <nav ref={sectionNav} className="section-nav" aria-label="Các bước xử lý luật"><a href="#rule-draft" aria-current={currentSection === 'rule-draft' ? 'location' : undefined}>Soạn luật</a><a href="#rule-test" aria-current={currentSection === 'rule-test' ? 'location' : undefined}>Kiểm thử</a>{['SHADOW_LOG', 'ASK_ONLY'].includes(rule.stage) && <a href="#rule-approve" aria-current={currentSection === 'rule-approve' ? 'location' : undefined}>Duyệt</a>}</nav>
+        <div className="rule-workbench">
         <section id="rule-draft" className="panel stack ops-section">
           <div className="section-title"><h2>Luật phòng vệ</h2><span className="tag">v{rule.version} · {stageLabels[rule.stage]}</span></div>
           <p className="muted">Nguồn: {rule.source === 'LLM' ? 'LLM' : rule.source === 'CACHED_FALLBACK' ? 'Kết quả đã lưu' : 'Luật dựng sẵn'}</p>
-          {rule.degraded && <Notice tone="warning">Đang dùng chế độ dự phòng cho một phần xử lý luật.</Notice>}
+          {rule.degraded && <Notice tone="warning">Một phần xử lý luật dùng chế độ dự phòng.</Notice>}
           {rule.validation?.errors.map((item, index) => <Notice key={index} tone="error">{item}</Notice>)}
           {rule.validation?.warnings.map((item, index) => <Notice key={index} tone="warning">{item}</Notice>)}
-          {question && <details className="question-preview"><summary>Xem trước câu hỏi trên ví</summary>
-            <div className="stack purpose-preview"><h3>{question.question_vi}</h3><PurposeChoices question={question} /></div>
-          </details>}
+          <div id="rule-test" className="stack">
+            <h3>Kiểm thử hồi quy</h3>
+            {regression ? <>
+              <div className="regression-results">
+                <div className={regression.benign_flagged ? 'metric metric--warning' : 'metric metric--success'}><span>Giao dịch sạch khớp nhầm</span><strong>{regression.benign_flagged}/{regression.benign_checked}</strong><p>{regression.benign_flagged ? 'Xem giao dịch hợp lệ bị khớp nhầm bên dưới.' : 'Không có khớp nhầm trong tập kiểm thử.'}</p></div>
+                <div className="metric"><span>Biến thể khớp luật</span><strong>{regression.variants_triggered}/{regression.variants_checked}</strong><p>Độ phủ trên các biến thể kiểm thử.</p></div>
+              </div>
+              {regression.degraded && <Notice tone="warning">Một phần kiểm thử dùng so khớp dự phòng.</Notice>}
+            </> : <p className="muted">Chưa có kết quả cho phiên bản hiện tại. Lưu bản sửa rồi chạy lại kiểm thử.</p>}
+          </div>
           {draft && editable(rule.stage) && <div className="stack">
             <DraftPhrases key={rule.rule_id + ':' + rule.version} draft={draft}
               entries={phraseEntries} onEntryChange={(key, value) => setPhraseEntries((current) => ({ ...current, [key]: value }))}
@@ -290,10 +312,11 @@ function OpsWorkspace() {
                 if (demo) setDemo((current) => current ? { ...current, step: 3, completed: 2, savedVersion: null } : null);
               }}
               examples={rule.regression?.flagged_examples ?? []} />
-            {dirty && <p className="muted">Có thay đổi chưa lưu. Lưu bản nháp rồi chạy lại kiểm thử.</p>}
-            {pendingPhrase && <p className="muted">Bấm Thêm cho cụm đang nhập, hoặc xóa nội dung ô nhập trước khi tiếp tục.</p>}
+            {dirty && <p className="muted">Bản sửa chưa lưu.</p>}
+            {pendingPhrase && <p className="muted">Bấm Thêm hoặc xóa cụm đang nhập để tiếp tục.</p>}
             <div className="actions">
               <button type="button" className="button secondary" disabled={!dirty || pendingPhrase || Boolean(busy)} onClick={save}>Lưu bản nháp</button>
+              {rule.stage === 'SHADOW_LOG' && <button type="button" className="button secondary" disabled={unsaved || Boolean(busy)} onClick={() => void run('Đang chạy kiểm thử hồi quy…', () => testRule(rule))}>Chạy kiểm thử</button>}
               {unsaved && <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => {
                 loadRule(rule);
                 if (demo && rule.edited_by_human) setDemo((current) => current ? { ...current, savedVersion: rule.version,
@@ -305,25 +328,22 @@ function OpsWorkspace() {
             {draft.variants.length > 0 && <ul>{draft.variants.map((item, index) => <li key={index}>
               {item.transfer_note} · {money(item.amount_vnd)}<br /><small className="muted">{item.manipulation_intent}</small>
             </li>)}</ul>}
-            <p className="muted">Các tín hiệu hành vi dưới đây dùng để tham khảo.</p>
             {draft.behavior_hints.length > 0 ? <ul>{draft.behavior_hints.map((hint, index) =>
               <li key={index}>{hint.field} · {hint.op} · {String(hint.value_int ?? hint.value_bool ?? hint.value_str_list ?? '')}</li>)}</ul> : <p>Không có tín hiệu bổ sung.</p>}
           </details>}
         </section>
-        <section id="rule-test" className="panel stack ops-section">
-          <div className="section-title"><h2>Kiểm thử hồi quy</h2>{rule.stage === 'SHADOW_LOG' &&
-            <button type="button" className="button secondary" disabled={unsaved || Boolean(busy)} onClick={() => void run('Đang chạy kiểm thử hồi quy…', () => testRule(rule))}>Chạy kiểm thử</button>}
-          </div>
-          {regression ? <>
-            <div className="regression-results">
-              <div className={regression.benign_flagged ? 'metric metric--warning' : 'metric metric--success'}><span>Giao dịch sạch khớp nhầm</span><strong>{regression.benign_flagged}/{regression.benign_checked}</strong><p>{regression.benign_flagged ? 'Cần xem xét các trường hợp khớp nhầm.' : 'Không ghi nhận khớp nhầm trong tập đã kiểm thử.'}</p></div>
-              <div className="metric"><span>Biến thể khớp luật</span><strong>{regression.variants_triggered}/{regression.variants_checked}</strong><p>Phạm vi bắt được biến thể; không thay thế điều kiện duyệt.</p></div>
-            </div>
-            {regression.degraded && <Notice tone="warning">Một phần kiểm thử dùng so khớp dự phòng.</Notice>}
-          </> : <p className="muted">Chưa có kết quả cho phiên bản hiện tại.</p>}
+        {question && <aside className="question-preview stack" aria-labelledby="question-preview-title">
+          <h3 id="question-preview-title">Câu hỏi khi giao dịch khớp luật</h3>
+          <div className="stack purpose-preview"><p><strong>{question.question_vi}</strong></p><PurposeChoices question={question} /></div>
+        </aside>}
+        </div>
+        <DemoNext step={3} />
+        <section className="panel stack ops-section">
           {(rule.stage === 'SHADOW_LOG' || rule.stage === 'ASK_ONLY') && <form id="rule-approve" className="stack approve-form" onSubmit={approve}>
+            <h2 id="approval-heading" tabIndex={-1}>Duyệt luật</h2>
+            <p className="muted">Luật có hiệu lực sau khi duyệt.</p>
             <fieldset className="stack approval-stages" disabled={Boolean(busy)}>
-              <legend>Duyệt luật · Giai đoạn áp dụng</legend>
+              <legend>Giai đoạn áp dụng</legend>
               <label className="check option"><input type="radio" name="approval-stage" checked={approvalStage === 'ASK_ONLY'}
                 onChange={() => setApprovalStage('ASK_ONLY')} disabled={!askOnlyAllowed} />Hỏi mục đích</label>
               <label className="check option"><input type="radio" name="approval-stage" checked={approvalStage === 'ENFORCE_HOLD'}
@@ -338,10 +358,7 @@ function OpsWorkspace() {
             <button className="button primary" disabled={!canApprove || Boolean(busy)}
               aria-describedby={hasAvailableStage ? 'approval-status' : 'hold-stage-reason'}>Duyệt luật</button>
             {hasAvailableStage && <div id="approval-status" className="muted stack" role="status">
-              {!validStage && <p>Chọn giai đoạn duyệt ở trên trước khi duyệt luật.</p>}
-              {!regression && <p>Lưu mọi thay đổi và chạy kiểm thử cho phiên bản hiện tại trước khi duyệt.</p>}
-              {demo && !guidedApprovalReady && <p>Trong demo hướng dẫn, cần lưu bản sửa, kiểm thử đúng phiên bản không còn khớp nhầm rồi chuyển tới bước Duyệt. Giai đoạn Hỏi mục đích có thời hạn 24 giờ.</p>}
-              {flags > 0 && override.trim().length < 15 && <p>Duyệt đang khóa vì còn giao dịch sạch khớp nhầm. Sửa cụm từ và kiểm thử lại{demo ? '.' : ', hoặc nhập lý do ghi đè ít nhất 15 ký tự.'}</p>}
+              {approvalHint && <p>{approvalHint}</p>}
             </div>}
           </form>}
           {clock && <div className="incident-stats activation-clock">
@@ -349,6 +366,7 @@ function OpsWorkspace() {
             <Stat label="Con người xem xét" value={Math.max(0, clock.human_seconds).toFixed(1) + ' giây'} />
             {clock.report_to_live_seconds != null && <Stat label="Từ báo cáo đến hiệu lực" value={clock.report_to_live_seconds.toFixed(1) + ' giây'} />}
           </div>}
+          <DemoNext step={4} />
         </section>
         {['ASK_ONLY', 'ENFORCE_HOLD'].includes(rule.stage) && <RuleStatsCard key={rule.rule_id + ':' + rule.stage + ':' + statsRevision} ruleId={rule.rule_id} />}
         {['DRAFT_INVALID', 'SHADOW_LOG', 'ASK_ONLY', 'ENFORCE_HOLD'].includes(rule.stage) && <section className="panel stack">
@@ -407,14 +425,15 @@ function DraftPhrases({ draft, flags, examples, disabled, onChange, entries, onE
         limit={12} maxLength={80} flags={flags} disabled={disabled} onChange={(phrases) => replaceCondition(index, phrases, key)} />;
     })}
     <div className="exclusion-editor">
-      <PhraseList title="Cụm loại trừ" phrases={draft.conditions[exclusionIndex]?.value_str_list ?? []} limit={10} maxLength={40}
-        value={entries.exclusions ?? ''} onValueChange={(value) => onEntryChange('exclusions', value)}
-        disabled={disabled} onChange={updateExclusions} />
       {examples.length > 0 && <div className="example-list">
         <h3 id="flagged-examples">Ví dụ giao dịch sạch khớp nhầm</h3>
+        <p className="muted">Ví dụ từ lần kiểm thử gần nhất.</p>
         <ul className="clean-list">{examples.map((example, index) => <li key={index}><strong>{example.transfer_note}</strong>
           <small>{money(example.amount_vnd)}{example.top_anchor ? ' · Câu mẫu: ' + example.top_anchor : ''}</small></li>)}</ul>
       </div>}
+      <PhraseList title="Cụm loại trừ" phrases={draft.conditions[exclusionIndex]?.value_str_list ?? []} limit={10} maxLength={40}
+        value={entries.exclusions ?? ''} onValueChange={(value) => onEntryChange('exclusions', value)}
+        disabled={disabled} onChange={updateExclusions} />
     </div>
   </>;
 }
