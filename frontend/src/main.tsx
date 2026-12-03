@@ -14,6 +14,8 @@ import { WalletPage } from './wallet';
 import { AgentAccess, AgentFeatures, RoleSwitch, useAgentFeatures } from './role-switch';
 import { JudgePage } from './judge';
 import { CasesPage, CasePage } from './cases';
+import { OpsOverview } from './ops-overview';
+import { TransactionHistoryPage } from './report-transaction';
 import { ErrorNotice, LoginForm, Notice, useWorkspace, WorkspaceProvider } from './workspace';
 import './style.css';
 import './landing.css';
@@ -118,10 +120,14 @@ function App() {
     : location.pathname === '/demo'
       ? <Link to="/demo#dang-nhap" onClick={requestLoginFocus}>Đăng nhập</Link>
       : <Link to={'/login?next=' + encodeURIComponent(inDemo ? '/demo' : location.pathname)}>Đăng nhập</Link>;
+  const roleNavigation = features.agent_cases && !inDemo;
+  const isAdmin = location.pathname.startsWith('/ops');
+  const functionalNavigation = roleNavigation && isAdmin ? <>
+    <NavLink to="/ops/overview">Tổng quan</NavLink><NavLink to="/ops/cases">Hồ sơ</NavLink><NavLink to="/ops" end>Luật phòng vệ</NavLink>
+  </> : roleNavigation ? <><NavLink to="/judge">Judge mode</NavLink><NavLink to="/wallet" end>Ví thử nghiệm</NavLink><NavLink to="/wallet/history">Lịch sử giao dịch</NavLink><NavLink to="/app">Kiểm tra tin nhắn</NavLink></> : <><NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink></>;
   const secondaryNavigation = <>
-    <NavLink to="/ops">FraudOps</NavLink>
-    {features.agent_cases && !inDemo && <NavLink to="/ops/cases">Hồ sơ</NavLink>}
-    <NavLink to="/demo">Demo</NavLink>
+    {!roleNavigation && <NavLink to="/ops">FraudOps</NavLink>}
+    {(!roleNavigation || !isAdmin) && <NavLink to="/demo">Demo</NavLink>}
     {account}
   </>;
   return <div className={isLanding ? 'landing-shell' : 'product-shell'}>
@@ -136,17 +142,14 @@ function App() {
           {session ? <Link to="/app">Vào ứng dụng</Link> : <Link to="/#dang-nhap" onClick={requestLoginFocus}>Đăng nhập</Link>}
         </nav> : !session ? <nav className="guest-nav" aria-label="Tài khoản">{account}</nav> : <>
         <nav aria-label="Chức năng chính" className="primary-nav">
-          <NavLink to="/app">Kiểm tra tin nhắn</NavLink>
-          <NavLink to="/wallet">Ví thử nghiệm</NavLink>
-          {features.agent_cases && !inDemo && <NavLink to="/judge">Tình huống</NavLink>}
+          {functionalNavigation}
         </nav>
         <nav aria-label="Không gian làm việc và tài khoản" className="secondary-nav">{secondaryNavigation}</nav>
         <div className="mobile-menu">
           <button type="button" className="button secondary" aria-label="Mở điều hướng" aria-expanded={mobileMenu} onClick={() => setMobileMenu(true)}><Icon name="menu" /></button>
           <Surface title="Bạn muốn đến đâu?" open={mobileMenu} onOpenChange={setMobileMenu}>
             <nav className="mobile-navigation" aria-label="Điều hướng sản phẩm" onClick={(event) => { if ((event.target as Element).closest('a,button')) setMobileMenu(false); }}>
-              <NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink>{secondaryNavigation}
-              {features.agent_cases && !inDemo && <NavLink to="/judge">Tình huống</NavLink>}
+              {functionalNavigation}{secondaryNavigation}
             </nav>
           </Surface>
         </div></>}
@@ -181,7 +184,9 @@ function App() {
         <Route path="/ops" element={<OpsPage />} />
         <Route path="/wallet" element={<WalletPage />} />
         <Route path="/judge" element={<AgentAccess><JudgePage /></AgentAccess>} />
+        <Route path="/wallet/history" element={<AgentAccess><TransactionHistoryPage /></AgentAccess>} />
         <Route path="/ops/cases" element={<AgentAccess><CasesPage /></AgentAccess>} />
+        <Route path="/ops/overview" element={<AgentAccess><OpsOverview /></AgentAccess>} />
         <Route path="/ops/cases/:id" element={<AgentAccess><CasePage /></AgentAccess>} />
         <Route path="/demo" element={<DemoLanding onStart={() => { setConfirm(true); setError(''); }} disabled={resetting || Boolean(workBlock)} loginRequest={loginRequest} />} />
         <Route path="/demo/help" element={<DemoRun><HelpPage /></DemoRun>} />

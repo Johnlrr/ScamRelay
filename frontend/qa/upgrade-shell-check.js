@@ -22,16 +22,23 @@ async page => {
   for(const width of [1440,390]) {
     await page.setViewportSize({width,height:width===390?844:900});
     await page.goto(base+'/judge');
-    await page.getByRole('heading',{name:'Thử một tình huống',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Judge mode',exact:true}).waitFor();
     if(width===390)await page.getByRole('button',{name:'Tình huống',exact:true}).click();
-    await page.getByRole('button',{name:'Hợp lệ',exact:true}).click();
-    await page.getByRole('button',{name:'Chèn vào ví',exact:true}).first().click();
+    await page.locator('.artifact-card[data-group=LEGIT]').getByRole('button',{name:'Chèn vào ví',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('select') || document.querySelector('.wallet-form'));
     check(await page.getByRole('combobox',{name:'Ví gửi',exact:true}).inputValue()==='W-LAN','Prefill wallet');
     check(await page.getByRole('combobox',{name:'Người nhận',exact:true}).inputValue()==='ACC-EVN','Prefill recipient');
     check(await page.getByRole('spinbutton',{name:'Số tiền (đ)'}).inputValue()==='450000','Prefill amount');
     check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Judge overflow @ '+width);
     await page.screenshot({path:`frontend/qa/artifacts/upgrade/judge-${width}.png`,fullPage:true});
+    check(JSON.stringify(await page.locator('header .primary-nav a').allTextContents())===JSON.stringify(['Judge mode','Ví thử nghiệm','Lịch sử giao dịch','Kiểm tra tin nhắn']),'User sees only user functions');
+    await page.getByRole('tab',{name:'Quản trị viên',exact:true}).click();
+    await page.getByRole('heading',{name:'Tổng quan phòng vệ',exact:true}).waitFor();
+    check(JSON.stringify(await page.locator('header .primary-nav a').allTextContents())===JSON.stringify(['Tổng quan','Hồ sơ','Luật phòng vệ']),'Admin sees only admin functions');
+    await page.waitForFunction(()=>{const n=document.querySelector('[role=tab][aria-selected=true]');return n && getComputedStyle(n).color==='rgb(255, 255, 255)';});
+    check(await page.getByRole('tab',{name:'Quản trị viên',exact:true}).evaluate(n=>getComputedStyle(n).color==='rgb(255, 255, 255)' && getComputedStyle(n).backgroundColor!=='rgba(0, 0, 0, 0)'),'Active role has strong brand background');
+    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overview/header overflow @ '+width);
+    await page.screenshot({path:`frontend/qa/artifacts/upgrade/overview-${width}.png`,fullPage:true});
   }
-  return {result:'PASS',checks:['landing copy and no characters','preserved storytelling composition at desktop/mobile','feature role shell','judge library inserts wallet fields without transfer','no horizontal overflow']};
+  return {result:'PASS',checks:['landing copy and no characters','preserved storytelling composition at desktop/mobile','role-specific User/Admin navigation and active pink state','admin dashboard from loaded API data','judge library inserts wallet fields without transfer','no horizontal overflow']};
 }

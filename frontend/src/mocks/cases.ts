@@ -32,13 +32,13 @@ export function mockGet(scope: string, id: string) {
   if (row.run?.status === 'RUNNING') {
     const elapsed = Date.now() - (state.starts.get(id) ?? Date.now());
     row.run.steps = structuredClone(steps.slice(0, Math.min(4, 1 + Math.floor(elapsed / 2000))));
-    if (elapsed >= 6000) { row.status = 'NEEDS_REVIEW'; row.run.status = 'DONE'; row.run.finished_at = new Date().toISOString(); row.proposal = structuredClone(base.proposal); }
+    if (elapsed >= 6000) { row.status = 'NEEDS_REVIEW'; row.run.status = 'DONE'; row.run.finished_at = new Date().toISOString(); row.proposal = row.classification === 'SUSPECTED_FRAUD' ? structuredClone(base.proposal) : null; }
   }
   return structuredClone(row);
 }
 export function mockCreate(scope: string, body: CreateCaseRequest) {
   const state = store(scope), existing = state.rows.find(row => row.incident_id === body.incident_id);
-  if (existing) throw new ApiError(409, 'CASE_EXISTS', 'Hồ sơ đã tồn tại: ' + existing.case_id);
+  if (existing) throw new ApiError(409, 'CASE_EXISTS', 'Hồ sơ đã tồn tại.', [{case_id:existing.case_id}]);
   const id = 'CASE-MOCK-' + crypto.randomUUID().slice(0, 8);
   const row: CaseDetail = { ...structuredClone(base), case_id: id, incident_id: body.incident_id, transaction_id: body.transaction_id, source: body.source, status: 'INVESTIGATING', proposal: null, created_at: new Date().toISOString(), run: { run_id: 'RUN-' + id, status: 'RUNNING', steps: [], llm_calls: 0, started_at: new Date().toISOString(), finished_at: null } };
   state.rows.unshift(row); state.starts.set(id, Date.now());
@@ -48,9 +48,10 @@ export function mockDecide(scope: string, id: string, body: CaseDecision) {
   const state = store(scope), row = state.rows.find(item => item.case_id === id);
   if (!row) throw new ApiError(404, 'CASE_NOT_FOUND', 'Không tìm thấy hồ sơ.');
   if (body.action === 'APPROVE' && body.stage === 'ENFORCE_HOLD') throw new ApiError(409, 'CORROBORATION_REQUIRED', 'Cần ít nhất 2 báo cáo độc lập cùng thủ đoạn để nâng lên ENFORCE_HOLD.');
-  if (body.action === 'APPROVE' && row.status !== 'NEEDS_REVIEW') throw new ApiError(409, 'APPROVE_LOCKED', 'Hồ sơ chưa sẵn sàng để duyệt.');
+  if (body.action === 'APPROVE' && row.status !== 'NEEDS_REVIEW') throw new ApiError(409, 'CASE_NOT_READY', 'Hồ sơ chưa sẵn sàng để duyệt.');
   row.status = body.action === 'APPROVE' ? 'APPROVED' : body.action === 'REJECT' ? 'REJECTED' : body.action === 'REQUEST_INFO' ? 'MORE_INFO' : row.status;
   row.decisions.push({ action: body.action, by: 'Người duyệt (mô phỏng)', at: new Date().toISOString(), note_vi: body.note_vi ?? '' });
+  row.run?.steps.push({ seq: row.run.steps.length + 1, agent: 'ORCHESTRATOR', node: 'human_decision', kind: 'HUMAN', status: 'OK', summary_vi: 'Đã ghi nhận quyết định của người duyệt trong bản mô phỏng.', ms: 0, at: new Date().toISOString(), simulated: true });
   return structuredClone(row);
 }
 export function mockAssess(body: RiskRequest) { return structuredClone(body.context_text || body.image_base64 ? mockRisk.NOVEL : mockRisk.NO_SIGNAL); }

@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 import sys
+import sqlite3
 
 ROOT = Path(__file__).resolve().parents[2]
 if __name__ == '__main__':
@@ -13,6 +14,8 @@ if __name__ == '__main__':
     parser.add_argument('--live-gemini', action='store_true')
     args = parser.parse_args()
     backend = Path(args.backend_root).resolve()
+    with sqlite3.connect(ROOT / 'frontend/qa/upgrade-local.db') as local_db:
+        local_db.execute('PRAGMA journal_mode=WAL')
     if args.live_gemini:
         env_file = ROOT / 'ScamRelay.env'
         if env_file.exists():

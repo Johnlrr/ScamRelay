@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, dateTime, decisionLabels, messageOf, money, modeLabels, type Schema } from './api';
 import { MOCK_AGENT } from './agent-api';
+import { recordReportedTransfer } from './transfer-learning';
 import { Surface } from './responsive-surface';
 import { useAgentApi } from './role-switch';
 import { contactHref, ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
@@ -18,7 +19,20 @@ export async function readEvidenceImage(file: File): Promise<string> {
   } finally { image.close(); }
 }
 
-export function TransactionHistory({ walletId, changeKey }: { walletId: string; changeKey: string }) {
+export function TransactionHistoryPage() {
+  const { call } = useWorkspace();
+  const [search, setSearch] = useSearchParams();
+  const [wallets, setWallets] = useState<Schema<'WalletsResponse'> | null>(null);
+  const [error, setError] = useState('');
+  const walletId = search.get('wallet') || 'W-LAN';
+  useEffect(() => { let active=true; void call<Schema<'WalletsResponse'>>('/v1/wallets').then(value=>{if(active)setWallets(value);}).catch(cause=>{if(active)setError(messageOf(cause));});return()=>{active=false;}; }, []);
+  return <section className="task-page stack"><div className="page-intro"><h1 tabIndex={-1}>Lịch sử giao dịch</h1><p>Xem giao dịch đã thực hiện và báo cáo nếu phát hiện dấu hiệu lừa đảo.</p></div>
+    <ErrorNotice error={error}/><label className="history-wallet-select">Ví gửi<select value={walletId} disabled={!wallets} onChange={event=>setSearch({wallet:event.target.value})}>{wallets?.wallets.map(wallet=><option key={wallet.id} value={wallet.id}>{wallet.label}</option>)}</select></label>
+    <TransactionHistory walletId={walletId} changeKey="" suspended={!wallets} reportId={search.get('transaction')} onReportClose={()=>{const next=new URLSearchParams(search);next.delete('transaction');setSearch(next,{replace:true});}} />
+  </section>;
+}
+
+export function TransactionHistory({ walletId, changeKey, suspended, reportId, onReportClose }: { walletId: string; changeKey: string; suspended: boolean; reportId?: string | null; onReportClose?: () => void }) {
   const { call, revision } = useWorkspace();
   const [rows, setRows] = useState<Schema<'TransactionView'>[] | null>(null);
   const [error, setError] = useState('');
@@ -26,12 +40,14 @@ export function TransactionHistory({ walletId, changeKey }: { walletId: string; 
   const [report, setReport] = useState<Schema<'TransactionView'> | null>(null);
   useEffect(() => {
     let active = true; setRows(null); setError(''); setReport(null);
+    if (suspended) return () => { active = false; };
     void call<Schema<'TransactionView'>[]>('/v1/wallets/' + encodeURIComponent(walletId) + '/transactions')
-      .then(value => { if (active) setRows(value); }).catch(cause => { if (active) setError(messageOf(cause)); });
+      .then(value => { if (active) { setRows(value); if(reportId)setReport(value.find(row=>row.id===reportId && row.status==='COMMITTED')??null); } }).catch(cause => { if (active) setError(messageOf(cause)); });
     return () => { active = false; };
-  }, [walletId, changeKey, revision, retry]);
+  }, [walletId, changeKey, revision, retry, suspended, reportId]);
   return <section className="transaction-history stack" aria-labelledby="history-title">
-    <div className="heading-with-info"><h2 id="history-title">Lịch sử giao dịch</h2><button className="button quiet compact" type="button" onClick={() => setRetry(value => value + 1)}>Làm mới</button></div>
+    <div className="heading-with-info"><h2 id="history-title">Giao dịch trong ví</h2><button className="button quiet compact" type="button" disabled={suspended} onClick={() => setRetry(value => value + 1)}>Làm mới</button></div>
+    <p className="history-guidance">Đã chuyển rồi mới phát hiện? Chọn giao dịch thành công → báo cáo → gửi bằng chứng và đồng ý chuyển hồ sơ cho chuyên viên.</p>
     <ErrorNotice error={error} />
     {!rows && !error && <p role="status">Đang tải lịch sử…</p>}
     {rows?.length === 0 && <p className="muted">Chưa có giao dịch trong ví này.</p>}
@@ -40,12 +56,12 @@ export function TransactionHistory({ walletId, changeKey }: { walletId: string; 
       <div><strong>{money(row.amount_vnd)}</strong><p>{row.decision ? decisionLabels[row.decision] : 'Đang chờ xử lý'}</p></div>
       {row.status === 'COMMITTED' && <button className="button secondary compact" type="button" onClick={() => setReport(row)}>Báo cáo giao dịch này</button>}
     </article>)}
-    {report && <ReportTransaction transaction={report} onClose={() => setReport(null)} />}
+    {report && <ReportTransaction transaction={report} onClose={() => {setReport(null);onReportClose?.();}} />}
   </section>;
 }
 
 function ReportTransaction({ transaction, onClose }: { transaction: Schema<'TransactionView'>; onClose: () => void }) {
-  const { call } = useWorkspace();
+  const { call, session, revision } = useWorkspace();
   const api = useAgentApi();
   const [description, setDescription] = useState('');
   const [consent, setConsent] = useState(true);
@@ -63,9 +79,11 @@ function ReportTransaction({ transaction, onClose }: { transaction: Schema<'Tran
     try {
       const record = await api.createCase({ incident_id: analysis.incident_id, transaction_id: transaction.id, source: 'POST_TX_REPORT' });
       setCaseId(record.case_id);
+      if (session) recordReportedTransfer(session.workspace_id + ':' + revision, transaction, record.case_id);
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === 'CASE_EXISTS') {
-        const existing = cause.message.match(/CASE-[A-Za-z0-9_-]+/); if (existing) { setCaseId(existing[0]); return; }
+        const existing = cause.details[0];
+        if(existing && typeof existing==='object' && 'case_id' in existing && typeof existing.case_id==='string') { setCaseId(existing.case_id); if(session)recordReportedTransfer(session.workspace_id+':'+revision,transaction,existing.case_id);return; }
       }
       throw cause;
     }

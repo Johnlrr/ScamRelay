@@ -4,7 +4,7 @@ export type Schema<Name extends keyof components['schemas']> = components['schem
 export type Session = Schema<'LoginResponse'>;
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string, message: string) {
+  constructor(readonly status: number, readonly code: string, message: string, readonly details: unknown[] = []) {
     super(message);
   }
 }
@@ -41,7 +41,8 @@ export async function request<T>(
     const wait = response.headers.get('Retry-After');
     const reason = payload?.error?.message_vi ?? fallback;
     throw new ApiError(response.status, payload?.error?.code ?? 'UNEXPECTED_RESPONSE',
-      response.status === 429 && wait && /^\d+$/.test(wait) ? reason + ' Thử lại sau ' + wait + ' giây.' : reason);
+      response.status === 429 && wait && /^\d+$/.test(wait) ? reason + ' Thử lại sau ' + wait + ' giây.' : reason,
+      Array.isArray(payload?.error?.details) ? payload.error.details : []);
   }
   return payload as T;
 }

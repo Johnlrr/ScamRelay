@@ -31,10 +31,10 @@ export function RoleSwitch() {
   if (!features.agent_cases || pathname.startsWith('/demo') || pathname === '/') return null;
   const ops = pathname.startsWith('/ops');
   return <div className="role-switch" role="tablist" aria-label="Vai sử dụng">
-    {[['Người dùng', '/judge', !ops], ['FraudOps', '/ops/cases', ops]] .map(([label, to, selected], index) =>
+    {[['Người dùng', '/judge', !ops], ['Quản trị viên', '/ops/overview', ops]] .map(([label, to, selected], index) =>
       <button key={String(to)} type="button" role="tab" aria-selected={Boolean(selected)} tabIndex={selected ? 0 : -1}
         disabled={Boolean(workBlock)} onClick={() => navigate(String(to))}
-        onKeyDown={event => { if (['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) { event.preventDefault(); navigate(index === 0 ? '/ops/cases' : '/judge'); } }}>{label}</button>)}
+        onKeyDown={event => { if (['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) { event.preventDefault(); navigate(event.key === 'Home' ? '/judge' : event.key === 'End' ? '/ops/overview' : index === 0 ? '/ops/overview' : '/judge'); } }}>{label}</button>)}
   </div>;
 }
 export function AgentAccess({ children }: { children: ReactNode }) {

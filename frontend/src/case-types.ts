@@ -16,7 +16,7 @@ export type Features = { agent_cases: boolean; risk_assess: boolean };
 export type CreateCaseRequest = { incident_id: string; transaction_id: string | null; source: 'POST_TX_REPORT' | 'USER_REPORT' };
 export type CaseDecision = { action: 'APPROVE' | 'REJECT' | 'REQUEST_INFO' | 'REVISE'; stage?: 'ASK_ONLY' | 'ENFORCE_HOLD'; apply_fix?: boolean; ttl_hours?: number; override_reason?: string | null; note_vi?: string };
 export type RiskRequest = Schema<'TransferRequest'> & { context_text?: string | null; image_base64?: string | null };
-export type RiskResult = { path: 'KNOWN_RULE' | 'SIMILAR_CASE' | 'NOVEL' | 'NO_SIGNAL'; classification: Classification; explanation_vi: string; matched_rule_id: string | null; related: RelatedItem[]; case_id: string | null; steps: AgentStep[]; llm_calls: number };
+export type RiskResult = { path: 'KNOWN_RULE' | 'SIMILAR_CASE' | 'NOVEL' | 'NO_SIGNAL'; classification: Classification; explanation_vi: string; matched_rule_id: string | null; related: RelatedItem[]; case_id: string | null; steps: AgentStep[]; llm_calls: number; degraded?: boolean };
 
 export const classificationLabels: Record<Classification, string> = { SUSPECTED_FRAUD: 'Nghi lừa đảo', LIKELY_LEGIT: 'Có vẻ hợp lệ', UNCERTAIN: 'Chưa rõ' };
 export const caseStatusLabels: Record<CaseStatus, string> = { NEW: 'Mới tiếp nhận', INVESTIGATING: 'Đang điều tra', NEEDS_REVIEW: 'Chờ chuyên viên', APPROVED: 'Đã duyệt', REJECTED: 'Đã từ chối', MORE_INFO: 'Cần bổ sung', FAILED: 'Chưa hoàn tất' };

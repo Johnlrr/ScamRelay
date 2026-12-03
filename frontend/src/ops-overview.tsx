@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { dateTime, messageOf, type Schema } from './api';
+import { caseStatusLabels, classificationLabels, type CaseDetail, type CaseSummary } from './case-types';
+import { useAgentApi } from './role-switch';
+import { ErrorNotice, useWorkspace } from './workspace';
+
+export function OpsOverview() {
+  const api = useAgentApi();
+  const { call, revision } = useWorkspace();
+  const [rows, setRows] = useState<CaseSummary[] | null>(null);
+  const [activeRules, setActiveRules] = useState<number | null>(null);
+  const [runs, setRuns] = useState<CaseDetail[]>([]);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let active = true; setRows(null); setActiveRules(null); setRuns([]); setError('');
+    void (async () => {
+      const [cases, rules] = await Promise.all([api.listCases(), call<Schema<'RuleSummary'>[]>('/v1/fraudops/rules')]);
+      if (!active) return;
+      setRows(cases); setActiveRules(rules.filter(rule => ['ASK_ONLY','ENFORCE_HOLD'].includes(rule.stage) && (rule.expires_at == null || Date.parse(rule.expires_at) > Date.now())).length);
+      const details = await Promise.all(cases.filter(row => !row.is_seed).slice(0, 5).map(row => api.getCase(row.case_id)));
+      if (active) setRuns(details.filter(row => row.run));
+    })().catch(cause => { if (active) setError(messageOf(cause)); });
+    return () => { active = false; };
+  }, [revision, retry]);
+  return <section className="task-page overview-page stack">
+    <div className="page-intro"><h1 tabIndex={-1}>Tổng quan phòng vệ</h1><p>Tiếp nhận báo cáo, theo dõi điều tra và đưa luật đã kiểm chứng vào bảo vệ.</p></div>
+    <ErrorNotice error={error} />
+    <div className="heading-with-info"><p className="muted">Số hồ sơ được đếm trong tối đa 100 hồ sơ gần nhất của workspace.</p><button className="button secondary compact" type="button" onClick={() => setRetry(value => value + 1)}>Làm mới</button></div>
+    <dl className="overview-metrics">
+      <div><dt>Chờ chuyên viên</dt><dd>{rows ? rows.filter(row => row.status === 'NEEDS_REVIEW').length : '—'}</dd></div>
+      <div><dt>Đang điều tra</dt><dd>{rows ? rows.filter(row => row.status === 'INVESTIGATING').length : '—'}</dd></div>
+      <div><dt>Luật đang áp dụng</dt><dd>{activeRules ?? '—'}</dd></div>
+    </dl>
+    {!rows && !error && <p role="status">Đang tổng hợp từ dữ liệu workspace…</p>}
+    <div className="overview-body"><section className="case-section stack"><h2>Phân loại hồ sơ</h2><dl className="overview-classifications">{Object.entries(classificationLabels).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{rows ? rows.filter(row => row.classification === key).length : '—'}</dd></div>)}</dl><Link className="button primary self-start" to="/ops/cases">Mở hồ sơ điều tra</Link></section>
+    <section className="case-section stack"><h2>Trạng thái xử lý</h2><dl className="overview-classifications">{Object.entries(caseStatusLabels).map(([key,label]) => <div key={key}><dt>{label}</dt><dd>{rows ? rows.filter(row => row.status === key).length : '—'}</dd></div>)}</dl><Link className="button secondary self-start" to="/ops">Quản lý luật phòng vệ</Link></section></div>
+    <section className="case-section stack"><h2>Lượt chạy tác tử gần nhất</h2>{runs.length ? <ul className="overview-runs clean-list">{runs.map(row => <li key={row.case_id}><Link className="case-title-link" to={'/ops/cases/' + encodeURIComponent(row.case_id)}>{row.title_vi}</Link><p className="muted">{row.run?.status === 'RUNNING' ? 'Đang chạy' : row.run?.status === 'DONE' ? 'Đã hoàn tất' : 'Cần xem xét'} · {row.run?.llm_calls} lần gọi mô hình · {row.run && dateTime(row.run.started_at)}</p></li>)}</ul> : <p className="muted">Chưa có lượt chạy thực tế trong các hồ sơ gần nhất; hồ sơ mẫu không được tính thành lượt chạy thật.</p>}</section>
+  </section>;
+}

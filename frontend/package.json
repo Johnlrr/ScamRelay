@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "gen:types": "openapi-typescript http://127.0.0.1:8000/openapi.json -o src/api-schema.d.ts"
+    "gen:types": "node qa/gen-types.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

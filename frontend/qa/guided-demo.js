@@ -10,6 +10,11 @@ async (page) => {
     const overlay = page.getByRole('dialog');
     if (await page.locator('[role=dialog][data-state=open]').count()) await overlay.getByRole('button', { name: 'Đóng', exact: true }).click();
     await page.locator('[role=dialog]').waitFor({state:'detached'});
+    if(name==='FraudOps' && await page.getByRole('tab',{name:'Quản trị viên',exact:true}).isVisible().catch(()=>false)) {
+      await page.getByRole('tab',{name:'Quản trị viên',exact:true}).click();
+      await page.waitForURL(base+'/ops/overview');
+      name='Luật phòng vệ';
+    }
     const direct = page.getByRole('link', { name, exact: true });
     if (await direct.isVisible().catch(() => false)) return direct.click();
     await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
