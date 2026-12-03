@@ -87,4 +87,71 @@ Mở web là vào thẳng, không cần đăng nhập. Thanh trên cùng có 3 l
 
 ---
 
+## Cách chạy
+
+**Cách nhanh nhất:** mở https://scamrelay-1.onrender.com. Bản free của Render ngủ sau 15 phút không dùng, nên lần mở đầu có thể mất 30–60 giây.
+
+**Chạy trên máy** (cần Python 3.12, Node ≥ 20.19 và một Gemini API key):
+
+```bash
+# 1. Backend
+cd backend
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scriptsctivate
+pip install -r requirements.txt
+cp .env.example .env    # điền GEMINI_API_KEY, JWT_SECRET (≥ 32 ký tự), JUDGE_ACCOUNTS=admin:123456
+
+# 2. Build giao diện
+cd ../frontend && npm ci && npm run build
+
+# 3. Chạy một server phục vụ cả API lẫn giao diện
+cd ../backend
+set -a; . ./.env; set +a
+STATIC_DIR=../frontend/dist uvicorn app.main:app --port 8000
+```
+
+Rồi mở http://localhost:8000. Không có Gemini key thì app vẫn chạy ở chế độ dự phòng (phân tích bằng từ khóa).
+
+Chạy test backend: `cd backend && pip install -r requirements-dev.txt && pytest -q`. Trong test, LLM luôn được giả lập nên không tốn quota.
+
+## Công nghệ
+
+| Phần | Dùng |
+|---|---|
+| Giao diện | React 19, React Router, TypeScript, Vite, Tailwind CSS |
+| Máy chủ | Python 3.12, FastAPI, Pydantic v2, SQLModel |
+| AI | Google Gemini: `gemini-3.5-flash-lite` (phân tích, đề xuất luật), `gemini-embedding-001` (tìm vụ tương tự) |
+| Dữ liệu | SQLite khi chạy trên máy, Neon Postgres khi deploy |
+| Hạ tầng | Docker, Render, GitHub Actions (chạy test) |
+
+## Tài sản có sẵn
+
+- Toàn bộ mã nguồn do nhóm viết trong thời gian cuộc thi. Lịch sử git bắt đầu từ 27/11/2026.
+- **Dữ liệu:** không dùng bộ dữ liệu bên ngoài. Mọi tình huống, giao dịch, ví, nhân vật và ảnh chat đều là dữ liệu tổng hợp do nhóm viết hoặc sinh bằng script.
+- **Thương hiệu:** ví thử nghiệm mang tên trung tính VietWallet, không dùng logo MoMo. Tên MoMo chỉ xuất hiện ở 2 kênh hỗ trợ chính thức (tổng đài, trang báo cáo lừa đảo). Hai kênh này lấy từ trang chính thức và đã được kiểm chứng.
+- **Dịch vụ bên ngoài:** Google Gemini API, Render, Neon Postgres, cron-job.org (giữ cho server không ngủ). Tất cả đều dùng gói miễn phí.
+
+## Thư viện mã nguồn mở
+
+| Thư viện | License |
+|---|---|
+| FastAPI, Pydantic, SQLModel, PyJWT, slowapi, limits, pytest | MIT |
+| Uvicorn, httpx, NumPy, python-dotenv | BSD-3-Clause |
+| google-genai | Apache-2.0 |
+| psycopg | LGPL-3.0, chỉ dùng như thư viện, không sửa mã |
+| React, React Router, Radix UI Dialog, Vite, Tailwind CSS, openapi-typescript | MIT |
+| TypeScript | Apache-2.0 |
+
+Danh sách đầy đủ có trong `backend/requirements*.txt` và `frontend/package.json`. Các thư viện được cài nguyên bản, không sửa mã.
+
+## Công cụ AI đã dùng
+
+| Công cụ | Dùng vào việc gì |
+|---|---|
+| **Google Gemini** (`gemini-3.5-flash-lite`, `gemini-embedding-001`) | Nằm trong sản phẩm: phân tích báo cáo và đoạn chat, đề xuất luật phòng vệ, tìm vụ tương tự |
+| **Claude Code** (Anthropic) | Hỗ trợ lập trình: viết và sửa code giao diện, rà soát, viết tài liệu. Mọi thay đổi đều do thành viên xem lại và quyết định |
+
+Đề xuất của AI không bao giờ tự bật luật. Mọi quyết định chặn hay cho qua đều đi qua quy tắc cố định và bước duyệt của con người.
+
+---
+
 Tài liệu sản phẩm chi tiết: [`SCAMRELAY_ABOUT.md`](SCAMRELAY_ABOUT.md) · Tài liệu kỹ thuật: [`SPEC.md`](SPEC.md)
