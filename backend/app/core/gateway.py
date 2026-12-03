@@ -338,7 +338,8 @@ def submit(s: Session, workspace_id: str, req: SubmitChallengeRequest) -> Submit
 
         # 4) đọc lại luật; 5) StagePolicy; 7) max với mức sàn
         row = s.get(RelayRuleRow, ch.rule_id)
-        reasons = list(floor.reasons)
+        issuance_reasons = [reason for reason in tx.reason_codes if reason in ("RULE_MATCH", "INFLOW_CONVERGENCE")]
+        reasons = list(dict.fromkeys([*floor.reasons, *issuance_reasons]))
         action = stage_action(row.stage, outcome) if row is not None else None
         if action is None:
             reasons.append("RULE_NO_LONGER_ACTIVE")
