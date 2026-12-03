@@ -1,6 +1,7 @@
 # 00 · Product spec: ScamRelay Agent Upgrade (bản tối 03/12)
 
-> Đọc file này trước. Hạn: **code xong 22:30, deploy 22:40, khóa 23:15.** Hạn nộp 23:59, sau đó không deploy lại.
+> Đọc file này trước. Hạn: **code xanh 22:55, deploy 23:05, khóa 23:40.** Hạn nộp 23:59, sau đó không deploy lại.
+> Bao đã đồng ý phần backend và hợp đồng (03/12).
 > Thứ tự ưu tiên: chạy được trên live > đúng sự thật > đẹp. Có gì không kịp thì cắt theo §6.
 
 ## 1. Câu chuyện sản phẩm
@@ -62,8 +63,8 @@ Ba tác tử, một bộ điều phối có kiểm soát:
 
 ## 6. Thứ tự cắt khi trễ (cắt từ dưới lên)
 
-1. **MVP, bắt buộc:** báo cáo sau giao dịch → hồ sơ → Investigation + Defense chạy thật, có trace → FraudOps duyệt → Tuấn được bảo vệ. Judge Mode có thư viện tình huống bấm "Chèn".
-2. Risk Assessment cho tình huống lạ (`POST /v1/risk/assess`).
+1. **MVP, bắt buộc:** báo cáo sau giao dịch → hồ sơ → Investigation + Defense chạy thật, có trace → FraudOps duyệt → Tuấn được bảo vệ. Judge Mode có thư viện tình huống bấm "Chèn". **Risk Assessment cho tình huống lạ (`POST /v1/risk/assess`) chạy thật** (nhóm có nhiều key Gemini, xoay vòng bằng keyring hiện có).
+2. Tool giả lập `external_check` (B8b).
 3. Trang Tổng quan.
 4. Kéo-thả (giữ nút "Chèn").
 5. Hồ sơ seed mẫu; "Yêu cầu điều tra thêm".
@@ -83,7 +84,6 @@ Phần nào quá lớn để làm thật tối nay thì **giả lập có nhãn*
 |---|---|---|
 | MCP web search ("kiểm tra nguồn ngoài") | Tool giả lập `external_check`: đọc `backend/data/external_check_mock.json` (dữ liệu tổng hợp, 3–5 mục chung chung như "thủ đoạn X đang được cảnh báo rộng rãi"), chỉ nhận `tactic_family` (**không bao giờ gửi PII hay ghi chú giao dịch**) | Có MCP server tìm kiếm + allowlist |
 | Bộ điều phối LangGraph | Python thuần, các node như LangGraph (không gọi là LangGraph) | Sau cuộc thi |
-| Đánh giá tình huống lạ (Risk, P1) | Nếu 22:00 chưa xong: giả lập ở frontend với `mockRisk`, chip "Mô phỏng", **chỉ trong Judge Mode** | Khi B8 xong |
 | Trang Tổng quan (P2) | Đếm thật từ `GET /v1/cases` ở frontend, không cần endpoint | Khi B9 xong |
 
-Phần **không được giả lập**: Investigation, Defense, kiểm thử hồi quy, duyệt, bảo vệ người sau. Đây là lõi của câu chuyện và phải chạy thật.
+Phần **không được giả lập**: Risk Assessment, Investigation, Defense, kiểm thử hồi quy, duyệt, bảo vệ người sau. Đây là lõi của câu chuyện và phải chạy thật.

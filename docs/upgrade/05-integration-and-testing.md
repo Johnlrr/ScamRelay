@@ -4,17 +4,18 @@
 
 | Giờ | bao | linh |
 |---|---|---|
-| 21:00–21:15 | Đọc 00–02, **khóa hợp đồng** | Đọc 00–02, khóa hợp đồng |
-| 21:15–22:00 | B1 → B6 | L1 → L5 trên mock |
-| **22:00 · Mốc 1** | Push `bao`; báo endpoint chạy local | Pull `origin/bao` vào nhánh thử, `gen:types`, tắt mock |
-| 22:00–22:30 | B7 test, B8 nếu kịp | Nối thật, L6 nếu kịp |
-| **22:30 · Mốc 2** | `pytest -q` xanh | `npm run build` xanh + QA |
-| 22:30–22:40 | — | Merge `bao` rồi `linh` vào `main` (linh làm), chạy lại pytest + build trên `main` |
-| **22:40** | — | `scripts/deploy.sh` từ `main` |
-| 22:50–23:15 | Theo dõi log Render | Smoke trên live (mục 4) |
-| **23:15 · Khóa** | Hỏng thì tắt công tắc (mục 5) | Không deploy nữa sau 23:30 |
+| 21:00–21:15 | Đọc 00–02, **khóa hợp đồng** (bao đã đồng ý) | Đọc 00–02, khóa hợp đồng |
+| 21:15–22:15 | B1 → B6, B8 | L1 → L6 trên mock |
+| **22:15 · Mốc 1** | Push `bao`; báo endpoint chạy local | Pull `origin/bao` vào nhánh thử, `gen:types`, tắt mock |
+| 22:15–22:55 | B7 test, B8b, B9–B10 nếu kịp | Nối thật, L7–L8 nếu kịp |
+| **22:55 · Mốc 2 (dừng cứng)** | `pytest -q` xanh | `npm run build` xanh + luồng tay 1–7 ở local |
+| 22:55–23:05 | — | Merge `bao` rồi `linh` vào `main` (linh làm), chạy lại pytest + build trên `main` |
+| **23:05** | — | `scripts/deploy.sh` từ `main` |
+| 23:15–23:35 | Theo dõi log Render | Smoke trên live (mục 4) |
+| **23:40 · Khóa** | Hỏng thì tắt công tắc (mục 5) | Không deploy code nữa; chỉ đổi biến môi trường đến 23:50 |
 
 Không kịp Mốc 2 thì **không merge**, giữ bản `main` hiện tại. Nếu chỉ một phía xong: frontend tự ẩn UI mới khi `/v1/features` trả 404.
+Slide sinh sau khi khóa (khoảng 15 phút), chỉ dựa trên những gì smoke trên live đã qua (mục 6).
 
 ## 2. Git
 
@@ -49,7 +50,7 @@ Render → Environment:
 - `AGENT_CASES=0`: ẩn toàn bộ phần mới, app quay về luồng cũ.
 - `RISK_ASSESS=0`: chỉ tắt đánh giá tình huống lạ.
 
-Đổi biến môi trường thì Render tự khởi động lại, mất khoảng 1–2 phút. Chỉ làm trước 23:59.
+Đổi biến môi trường thì Render tự khởi động lại, mất khoảng 1–2 phút. Làm muộn nhất 23:50.
 
 ## 6. Bằng chứng và slide
 

@@ -14,7 +14,7 @@ LLM và embedding **luôn mock** trong pytest. Mục tiêu: `pytest -q` xanh ở
 | B5 | MVP | Defense: REUSE / UPDATE / NEW_RULE → `compile_rule_route` → `regression_test` (compile **không** tự chạy kiểm thử) → nếu `benign_flagged>0` thì `fix_suggestions`, lưu phương án `recommended` vào proposal. **Không áp** phương án (áp qua `edit_draft` sẽ ghi `edited_by_human=true` sai sự thật); người duyệt áp ở B6 | **mới** `agents/defense.py` | 25' |
 | B6 | MVP | API `POST /v1/cases`, `GET /v1/cases`, `GET /v1/cases/{id}`, `POST /v1/cases/{id}/decision` | `routers/cases.py` | 25' |
 | B7 | MVP | Test | **mới** `tests/test_agent_cases.py` | 20' |
-| B8 | P1 | `POST /v1/risk/assess` (dry-run layer1, retrieval, 1 lần LLM khi có ngữ cảnh) | **mới** `agents/risk.py`, `routers/cases.py` | 25' |
+| B8 | **MVP** | `POST /v1/risk/assess` (dry-run layer1, retrieval, 1 lần LLM khi có ngữ cảnh) | **mới** `agents/risk.py`, `routers/cases.py` | 25' |
 | B8b | P1 | Tool giả lập `external_check(tactic_family) -> list[str]` (00 §7): một bước `kind:"TOOL", simulated:true` sau `retrieve_related`; **không** đưa vào phân loại | **mới** `agents/external_check.py`, `backend/data/external_check_mock.json` | 10' |
 | B9 | P2 | `GET /v1/fraudops/overview` | `routers/cases.py` | 10' |
 | B10 | P2 | 2–3 hồ sơ seed `is_seed=True`, không có AgentRun, chạy trong `/v1/demo/reset` | `routers/support.py` hoặc hàm seed hiện có | 10' |
