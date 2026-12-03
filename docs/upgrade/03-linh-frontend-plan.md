@@ -36,7 +36,11 @@ Mục tiêu: `npm run build` xanh ở mọi commit. Commit nhỏ, không ghi tê
 **L4.** Lịch sử đã có từ `GET /v1/wallets/{id}/transactions`. Giao dịch `COMMITTED` có nút "Báo cáo giao dịch này", mở form gồm:
 - mô tả (bắt buộc), ảnh tùy chọn, checkbox "Đồng ý chuyển hồ sơ cho FraudOps" (mặc định bật).
 
-Gửi `POST /v1/incidents/analyze {text, image_base64, consent_handoff, protect_wallet_id}`, rồi `POST /v1/cases {incident_id, transaction_id, source:"POST_TX_REPORT"}`. Màn kết quả gồm:
+Gửi `POST /v1/incidents/analyze {text, image_base64, consent_handoff, protect_wallet_id}`, rồi `POST /v1/cases {incident_id, transaction_id, source:"POST_TX_REPORT"}`.
+- **Chỉ gọi `/v1/cases` khi đã tick đồng ý.** Bỏ tick thì chỉ hiện hỗ trợ nạn nhân.
+- 409 `CASE_EXISTS` thì lấy case_id trong message và hiện link.
+
+Màn kết quả gồm:
 - 3 việc cần làm (`actions`, đã có component hiện thẻ hành động: dùng lại, **không tự thêm hotline**);
 - "Giữ bằng chứng: chụp màn hình, không xóa tin nhắn";
 - mã hồ sơ.
@@ -51,6 +55,8 @@ Gửi `POST /v1/incidents/analyze {text, image_base64, consent_handoff, protect_
   5. Đề xuất phòng vệ kèm `RegressionHero` (truyền `regression` và `previousRegression = regression_before`).
   6. Dòng thời gian tác tử (`agent-trace.tsx`: mỗi bước có agent, node, kind, summary, ms; RUNNING thì có spinner và `aria-live="polite"`).
   7. Thanh quyết định: Duyệt (chọn stage ASK_ONLY / ENFORCE_HOLD; ô `override_reason` khi `benign_flagged>0`), Sửa (sang `/ops?rule=`), Từ chối, Yêu cầu thêm.
+     - Khi `proposal.fix_applied` có giá trị: checkbox **"Áp phương án sửa đề xuất trước khi duyệt"**, mặc định bật, gửi `apply_fix`. Hiện "trước → sau" bằng `RegressionHero`. Ghi rõ "Tác tử chỉ đề xuất; phương án được áp khi bạn duyệt".
+     - Lỗi 409 từ approve (`APPROVE_LOCKED`, `CORROBORATION_REQUIRED`, `INVALID_STAGE_TRANSITION`): hiện nguyên `message_vi` ngay cạnh nút, không đóng màn.
 - Poll 2 giây khi RUNNING, dừng ở 90 giây.
 
 ## Tiêu chí xong (MVP)

@@ -69,9 +69,9 @@ class DefenseProposal(BaseModel):
     rule_id: str | None = None                          # luật được tạo / dùng lại (stage DRAFT/SHADOW, chưa chạy)
     based_on_rule_id: str | None = None                 # khi UPDATE / REUSE
     reason_vi: str
-    regression: RegressionResult | None = None          # sau vòng sửa nếu có
-    regression_before: RegressionResult | None = None   # trước khi sửa
-    fix_applied: FixSuggestion | None = None
+    regression: RegressionResult | None = None          # của phương án sửa (thử trên bản sao); None nếu không cần sửa
+    regression_before: RegressionResult | None = None   # luật vừa biên dịch
+    fix_applied: FixSuggestion | None = None            # phương án ĐỀ XUẤT, CHƯA áp; người duyệt áp bằng apply_fix
 
 class AgentRunView(BaseModel):
     run_id: str; status: Literal["RUNNING", "DONE", "FAILED", "BUDGET_EXHAUSTED"]
@@ -106,7 +106,8 @@ resp: 202 CaseDetail   // status "INVESTIGATING", run.status "RUNNING"
 ```
 - Frontend gọi **sau** `POST /v1/incidents/analyze` (giữ nguyên endpoint đó, với `consent_handoff: true`). Kết quả analyze vẫn hiện hỗ trợ nạn nhân như cũ.
 - Server kiểm tra incident và transaction thuộc workspace, tạo `CaseRecord` + `AgentRun`, rồi chạy orchestrator bằng `BackgroundTasks`.
-- Lỗi: 404 `INCIDENT_NOT_FOUND`, 404 `TRANSACTION_NOT_FOUND`, 409 `CASE_EXISTS` (incident đã có case thì trả `case_id` trong message), 503 `AGENT_DISABLED`.
+- Lỗi: 403 `CONSENT_REQUIRED` (incident chưa đồng ý chia sẻ: frontend **không gọi** endpoint này khi người dùng bỏ tick), 404 `INCIDENT_NOT_FOUND`, 404 `TRANSACTION_NOT_FOUND`, 409 `CASE_EXISTS` (incident đã có case thì trả `case_id` trong message), 503 `AGENT_DISABLED`.
+- `CaseRecord` và `AgentRun` nằm trong `WORKSPACE_TABLES`: nút reset demo xóa sạch.
 
 ### `GET /v1/cases?classification=&status=` → `CaseSummary[]` (mới nhất trước, tối đa 100)
 ### `GET /v1/cases/{case_id}` → `CaseDetail`
@@ -116,6 +117,7 @@ Frontend poll mỗi 2 giây khi `run.status == "RUNNING"`, dừng sau 90 giây v
 ```json
 req:  {"action": "APPROVE" | "REJECT" | "REQUEST_INFO" | "REVISE",
        "stage": "ASK_ONLY" | "ENFORCE_HOLD",   // chỉ khi APPROVE
+       "apply_fix": false,                     // APPROVE: true = áp phương án sửa tác tử đề xuất (proposal.fix_applied) rồi kiểm thử lại rồi duyệt
        "ttl_hours": 24, "override_reason": null, "note_vi": "…"}
 resp: CaseDetail
 ```
