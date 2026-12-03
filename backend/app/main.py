@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from app import config
 from app.db import DbEmbeddingCache, init_db
 from app.ratelimit import LlmRateLimitMiddleware
-from app.routers import fraudops, gateway, incidents, support
+from app.routers import cases, fraudops, gateway, incidents, support
 from app.routers.errors import install_error_handlers
 
 log = logging.getLogger("scamrelay")
@@ -56,6 +56,7 @@ app.include_router(incidents.router)
 app.include_router(fraudops.router)
 app.include_router(gateway.router)
 app.include_router(support.router)
+app.include_router(cases.router)
 
 
 # ---- SPA tĩnh (bản build frontend). Đường dẫn lạ không thuộc API → index.html để router phía client xử lý.

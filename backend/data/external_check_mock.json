@@ -1,0 +1,15 @@
+{
+  "_note": "Dữ liệu tổng hợp cho bước 'kiểm tra nguồn ngoài (mô phỏng)' (docs/upgrade/00 §7). Không phải kết quả tìm kiếm thật. Chỉ tra theo tactic_family; không chứa hotline, link, số tài khoản. Không chứa thủ đoạn của các tình huống Lạ trong Judge Mode.",
+  "simulated": true,
+  "entries": {
+    "FAKE_HKD_TAX_VERIFICATION": [
+      "Thủ đoạn giả danh cán bộ thuế đòi phí xác minh hộ kinh doanh đang được cảnh báo rộng rãi."
+    ],
+    "RECOVERY_FEE_SCAM": [
+      "Thủ đoạn đòi phí để lấy lại tiền đã mất đang được cảnh báo rộng rãi."
+    ],
+    "FAKE_SUPPORT_REMOTE_APP": [
+      "Thủ đoạn giả nhân viên hỗ trợ, yêu cầu cài ứng dụng điều khiển từ xa đang được cảnh báo rộng rãi."
+    ]
+  }
+}

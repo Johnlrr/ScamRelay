@@ -69,6 +69,20 @@ RULE_MATCH_NOTICE_VI = (
     "Nội dung bạn vừa nhập: “{note}”. Nội dung này khớp với một thủ đoạn đã được báo cáo."
 )
 
+# ---- Tác tử (docs/upgrade). Kill switch đọc lúc gọi, đổi biến môi trường trên Render là có hiệu lực sau khởi động lại.
+def agent_cases_enabled() -> bool:
+    return os.environ.get("AGENT_CASES", "1") != "0"
+
+
+def risk_assess_enabled() -> bool:
+    return os.environ.get("RISK_ASSESS", "1") != "0"
+
+
+AGENT_RUN_TIMEOUT_S = _env_float("AGENT_RUN_TIMEOUT_S", 60)
+AGENT_MAX_LLM_CALLS = 2
+AGENT_STALE_RUN_S = 120
+RELATED_THRESHOLD = 0.75                          # vụ liên quan (01 §4); KNOWN dùng SEMANTIC_THRESHOLD
+
 # ---- Hạ tầng
 DATABASE_URL = _env_str("DATABASE_URL", "sqlite:///./dev.db")
 JWT_SECRET = _env_str("JWT_SECRET", "dev-only-secret-change-me")

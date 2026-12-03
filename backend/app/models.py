@@ -212,5 +212,40 @@ class EmbeddingCacheRow(SQLModel, table=True):
     created_at: datetime = _created()
 
 
+class CaseRecord(SQLModel, table=True):
+    """Hồ sơ của tác tử (docs/upgrade/02 §2). Bảng mới; không sửa bảng cũ."""
+
+    __tablename__ = "agent_case"
+    id: str = Field(primary_key=True)            # "CASE-" + hex
+    workspace_id: str = Field(index=True)
+    incident_id: str | None = None
+    transaction_id: str | None = None
+    source: str                                  # POST_TX_REPORT / USER_REPORT / RISK_ASSESS / SEED
+    status: str = "NEW"
+    classification: str | None = None            # SUSPECTED_FRAUD / LIKELY_LEGIT / UNCERTAIN
+    novelty: str | None = None                   # KNOWN / EVOLUTION / NEW
+    explanation_vi: str = ""
+    missing_info_vi: list[str] = _json([])
+    related_json: list[dict] = _json([])
+    proposal_json: dict | None = _json()
+    evidence_json: dict = _json({})              # chỉ text đã che PII; không lưu ảnh
+    decision_json: list[dict] = _json([])        # [{action, by, at, note_vi}]
+    is_seed: bool = False
+    created_at: datetime = _created()
+    updated_at: datetime = _created()
+
+
+class AgentRun(SQLModel, table=True):
+    __tablename__ = "agent_run"
+    id: str = Field(primary_key=True)            # "RUN-" + hex
+    workspace_id: str = Field(index=True)
+    case_id: str = Field(index=True)
+    status: str = "RUNNING"                      # RUNNING / DONE / FAILED / BUDGET_EXHAUSTED
+    steps_json: list[dict] = _json([])
+    llm_calls: int = 0
+    started_at: datetime = _created()
+    finished_at: datetime | None = _dt()
+
+
 WORKSPACE_TABLES = (Wallet, Account, Transaction, Incident, ContainmentPolicy, ExternalAction,
-                    RelayRuleRow, RuleEvent, Challenge, Receipt)
+                    RelayRuleRow, RuleEvent, Challenge, Receipt, CaseRecord, AgentRun)

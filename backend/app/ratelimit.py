@@ -22,7 +22,7 @@ from limits.strategies import MovingWindowRateLimiter
 from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-LIMITED_PATHS = frozenset({"/v1/incidents/analyze", "/v1/fraudops/rules/compile"})
+LIMITED_PATHS = frozenset({"/v1/incidents/analyze", "/v1/fraudops/rules/compile", "/v1/cases", "/v1/risk/assess"})
 SESSION_LIMIT = parse(os.environ.get("RATE_LIMIT_SESSION", "10/minute"))
 IP_LIMIT = parse(os.environ.get("RATE_LIMIT_IP", "100/day"))
 ENABLED = os.environ.get("RATE_LIMIT_ENABLED", "1") != "0"
