@@ -124,8 +124,8 @@ function App() {
   const roleNavigation = features.agent_cases && !inDemo;
   const isAdmin = location.pathname.startsWith('/ops');
   const functionalNavigation = roleNavigation && isAdmin ? <>
-    <NavLink to="/ops/overview">Tổng quan</NavLink><NavLink to="/ops/cases">Hồ sơ</NavLink><NavLink to="/ops" end>Luật phòng vệ</NavLink>
-  </> : roleNavigation ? <><NavLink to="/judge">Ví thử nghiệm</NavLink><NavLink to="/wallet/history">Lịch sử giao dịch</NavLink><NavLink to="/app">Kiểm tra tin nhắn</NavLink></> : <><NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink></>;
+    <NavLink to="/ops/overview">Tổng quan</NavLink><NavLink to="/ops/review">Chờ duyệt</NavLink><NavLink to="/ops/cases" end>Hồ sơ</NavLink><NavLink to="/ops" end>Luật phòng vệ</NavLink>
+  </> : roleNavigation ? <><NavLink to="/judge" className={({ isActive }) => isActive || location.pathname === '/wallet' ? 'active' : undefined}>Ví thử nghiệm</NavLink><NavLink to="/wallet/history">Lịch sử giao dịch</NavLink><NavLink to="/app">Kiểm tra tin nhắn</NavLink></> : <><NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink></>;
   const secondaryNavigation = <>
     {!roleNavigation && <NavLink to="/ops">Quản trị viên</NavLink>}
     {(!roleNavigation || !isAdmin) && <NavLink to="/demo">Demo</NavLink>}
@@ -145,7 +145,7 @@ function App() {
         <nav aria-label="Chức năng chính" className="primary-nav">
           {functionalNavigation}
         </nav>
-        {roleNavigation && <span className="judge-mode-label">Judge mode</span>}
+        {roleNavigation && !isAdmin && <button type="button" className="judge-mode-label judge-mode-switch" aria-pressed={location.pathname === '/judge'} disabled={Boolean(workBlock) || resetting} title={location.pathname === '/judge' ? 'Tắt để dùng ví như người dùng thật, không có tình huống và gợi ý' : 'Bật để hiện thư viện tình huống mô phỏng'} onClick={() => navigate(location.pathname === '/judge' ? '/wallet' : '/judge')}>Judge mode: {location.pathname === '/judge' ? 'Bật' : 'Tắt'}</button>}
         <nav aria-label="Không gian làm việc và tài khoản" className="secondary-nav">{secondaryNavigation}</nav>
         <div className="mobile-menu">
           <button type="button" className="button secondary" aria-label="Mở điều hướng" aria-expanded={mobileMenu} onClick={() => setMobileMenu(true)}><Icon name="menu" /></button>
@@ -188,6 +188,7 @@ function App() {
         <Route path="/judge" element={<AgentAccess><JudgePage /></AgentAccess>} />
         <Route path="/wallet/history" element={<AgentAccess><TransactionHistoryPage /></AgentAccess>} />
         <Route path="/ops/cases" element={<AgentAccess><CasesPage /></AgentAccess>} />
+        <Route path="/ops/review" element={<AgentAccess><CasesPage key="review" pending /></AgentAccess>} />
         <Route path="/ops/overview" element={<AgentAccess><OpsOverview /></AgentAccess>} />
         <Route path="/ops/cases/:id" element={<AgentAccess><CasePage /></AgentAccess>} />
         <Route path="/demo" element={<DemoLanding onStart={() => { setConfirm(true); setError(''); }} disabled={resetting || Boolean(workBlock)} loginRequest={loginRequest} />} />

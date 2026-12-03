@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Accordion } from './accordion';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -16,19 +17,19 @@ type Transfer = Schema<'TransferRequest'>;
 type Result = Schema<'EvaluateResponse'> | Schema<'SubmitChallengeResponse'>;
 export type WalletPrefill = Transfer & { nonce: number; submit?: boolean };
 
-export function WalletPage({ prefill }: { prefill?: WalletPrefill } = {}) {
+export function WalletPage({ prefill, attachment }: { prefill?: WalletPrefill; attachment?: ReactNode } = {}) {
   const { session } = useWorkspace();
   return <section className="task-page wallet-page stack">
     <div className="page-intro">
       <h1 tabIndex={-1}>Ví thử nghiệm</h1>
       <p>Thử chuyển tiền và xem cách ScamRelay bảo vệ giao dịch. Số dư và tiền chuyển đều là mô phỏng.</p>
     </div>
-    <div className="task-body">{session ? <WalletExperience prefill={prefill} /> : <div className="panel stack"><p>Đăng nhập để sử dụng ví thử nghiệm.</p><Link className="button primary self-start" to="/login?next=%2Fwallet">Đăng nhập</Link></div>}</div>
+    <div className="task-body">{session ? <WalletExperience prefill={prefill} attachment={attachment} /> : <div className="panel stack"><p>Đăng nhập để sử dụng ví thử nghiệm.</p><Link className="button primary self-start" to="/login?next=%2Fwallet">Đăng nhập</Link></div>}</div>
   </section>;
 }
 
 // One controller and one rendered experience for the desktop frame and mobile.
-function WalletExperience({ prefill }: { prefill?: WalletPrefill }) {
+function WalletExperience({ prefill, attachment }: { prefill?: WalletPrefill; attachment?: ReactNode }) {
   const features = useAgentFeatures();
   const { call, revision, session, lastTransfer, rememberTransfer, demo, setDemo } = useWorkspace();
   const guidedTransfer = demo ? demo.transfer : lastTransfer;
@@ -300,6 +301,7 @@ function WalletExperience({ prefill }: { prefill?: WalletPrefill }) {
             onChange={(event) => setAmount(event.target.value)} required disabled={formLocked} placeholder="1.200.000" /></label>
           <label>Nội dung chuyển khoản <span className="optional">Không bắt buộc</span><input name="transfer-note" autoComplete="off" value={note} maxLength={120}
             onChange={(event) => setNote(event.target.value)} disabled={formLocked} placeholder="Nhập nội dung giao dịch" /></label>
+          {attachment}
           <button ref={formButton} className="button primary" disabled={!wallet || busy || pending || !guidedReady}>{busy ? 'Đang xử lý…' : 'Kiểm tra và chuyển'}</button>
         </form>}
         <ErrorNotice error={error} />

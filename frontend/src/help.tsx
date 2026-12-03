@@ -1,5 +1,7 @@
 import { Accordion } from './accordion';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { sampleChats } from './demo-mocks';
+import { chatArtifact } from './scenario-artifact';
 import { messageOf, modeLabels, money, provenanceLabels, type Schema } from './api';
 import { contactHref, emptyReport, ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
 import { incidentTitle, unclassifiedIncidentTitle } from './incident-title';
@@ -72,6 +74,8 @@ export function HelpPage() {
   const update = (patch: Partial<typeof report>) => setReport((current) => ({ ...current, ...patch }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [picker, setPicker] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const evidenceField = useRef<HTMLTextAreaElement>(null);
@@ -124,7 +128,16 @@ export function HelpPage() {
       {!result && <>
         <form onSubmit={analyze} className="panel stack chat-composer">
           <label>Đoạn chat hoặc mô tả<textarea ref={evidenceField} name="evidence" autoComplete="off" value={evidence} onChange={(event) => update({ evidence: event.target.value })}
-            placeholder="Nhập nội dung cần kiểm tra…" rows={5} maxLength={6000} required disabled={busy} aria-describedby="processing-notice" /></label>
+            placeholder="Dán đoạn chat hoặc mô tả tình huống…" rows={5} maxLength={6000} required disabled={busy} aria-describedby="processing-notice" /></label>
+          <div className="chat-upload stack">
+            <button type="button" className="button secondary self-start" aria-expanded={picker} disabled={busy} onClick={() => setPicker(value => !value)}>Tải ảnh đoạn chat lên</button>
+            {picker && <fieldset className="sample-chat-picker"><legend>Chọn một ảnh chụp đoạn chat</legend>
+              <div className="sample-chat-grid">{sampleChats.map(sample => <button key={sample.id} type="button" className="sample-chat" aria-pressed={picked === sample.id} disabled={busy} onClick={() => { setPicked(sample.id); setPicker(false); update({ evidence: sample.chat }); }}>
+                <img src={'data:image/jpeg;base64,' + chatArtifact(sample.chat)} alt="" /><span>{sample.title}</span></button>)}</div>
+              <p className="muted">Bản demo dùng ảnh chat mô phỏng và đọc phần chữ đi kèm. Sau này sản phẩm sẽ nhận ảnh chụp màn hình đoạn chat thật của người dùng.</p>
+            </fieldset>}
+            {picked && !picker && (() => { const sample = sampleChats.find(item => item.id === picked); return sample ? <figure className="wallet-chat-preview"><img src={'data:image/jpeg;base64,' + chatArtifact(sample.chat)} alt={'Ảnh chat mô phỏng: ' + sample.title} /><figcaption>Ảnh mô phỏng · nội dung chữ đã được điền vào ô trên để kiểm tra.</figcaption></figure> : null; })()}
+          </div>
           <p className="privacy" id="processing-notice">Che thông tin cá nhân trước khi gửi. Nội dung được xử lý bởi Google Gemini.</p>
           <label className="check"><input type="checkbox" checked={proxy} onChange={(event) => update({ proxy: event.target.checked })} disabled={busy} />
             Tôi là người thân kích hoạt hộ</label>

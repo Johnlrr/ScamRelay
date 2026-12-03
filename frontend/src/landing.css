@@ -114,3 +114,7 @@
 .landing-journey ol { grid-template-columns:minmax(0, 1fr); }
 .landing-journey a, .landing-journey .journey-text { min-width:0; }
 .landing-journey small { overflow-wrap:anywhere; }
+.landing-journey li.is-first a { background:linear-gradient(135deg, #F7E3EC, #FFFFFF); border-color:#FFFFFF; color:#2D1420; box-shadow:0 10px 30px rgb(174 36 94 / 35%); }
+.landing-journey li.is-first a:hover { background:linear-gradient(135deg, #FFFFFF, #F7E3EC); }
+.landing-journey li.is-first small { color:#5A3A48; }
+.landing-journey .journey-start { margin-left:auto; flex:none; align-self:center; padding:.25rem .6rem; border-radius:999px; background:#AE245E; color:#fff; font-size:.75rem; font-weight:700; }

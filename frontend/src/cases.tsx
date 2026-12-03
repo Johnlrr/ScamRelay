@@ -1,3 +1,5 @@
+import { caseImage, chatForNote } from './demo-mocks';
+import { chatArtifact } from './scenario-artifact';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { dateTime, messageOf, money } from './api';
@@ -10,12 +12,12 @@ import { ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
 import { recordDefenseApproval } from './transfer-learning';
 
 const text = (value: unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-export function CasesPage() {
+export function CasesPage({ pending = false }: { pending?: boolean } = {}) {
   const api = useAgentApi();
   const { revision } = useWorkspace();
   const [rows, setRows] = useState<CaseSummary[] | null>(null);
   const [classification, setClassification] = useState<Classification | ''>('');
-  const [status, setStatus] = useState<CaseStatus | ''>('');
+  const [status, setStatus] = useState<CaseStatus | ''>(pending ? 'NEEDS_REVIEW' : '');
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -24,7 +26,8 @@ export function CasesPage() {
     return () => { active = false; };
   }, [classification, status, revision, retry]);
   return <section className="task-page cases-page stack">
-    <div className="page-intro"><h1 tabIndex={-1}>Hồ sơ điều tra</h1><p>Báo cáo được xem xét, kiểm chứng và chờ quyết định của chuyên viên.</p></div>
+    {pending ? <div className="page-intro"><h1 tabIndex={-1}>Chờ duyệt</h1><p>Tác tử đã điều tra và đề xuất xong. Các hồ sơ dưới đây dừng lại chờ chuyên viên quyết định: duyệt, sửa luật, từ chối hoặc yêu cầu thêm thông tin. Không luật nào được kích hoạt khi chưa có người duyệt.</p></div>
+      : <div className="page-intro"><h1 tabIndex={-1}>Hồ sơ điều tra</h1><p>Báo cáo được xem xét, kiểm chứng và chờ quyết định của chuyên viên.</p></div>}
     <div className="case-filters"><div className="scenario-groups" aria-label="Lọc phân loại">
       <button type="button" aria-pressed={!classification} onClick={() => setClassification('')}>Tất cả</button>
       {Object.entries(classificationLabels).map(([key, label]) => <button type="button" key={key} aria-pressed={classification === key} onClick={() => setClassification(key as Classification)}>{label}</button>)}
@@ -107,7 +110,7 @@ export function CasePage() {
         <div className="case-labels"><span>{record.classification ? classificationLabels[record.classification] : 'Đang điều tra'}</span>{record.novelty && <span>{noveltyLabels[record.novelty]}</span>}<span>{caseStatusLabels[record.status]}</span></div>
       </header>
       <div className="case-detail-layout"><div className="case-evidence stack">
-        <section className="case-section stack"><h2>Bằng chứng gốc</h2><blockquote className="case-quote">{text(record.evidence.text_masked) || 'Chưa có nội dung bằng chữ.'}</blockquote>
+        <section className="case-section stack"><h2>Bằng chứng gốc</h2><blockquote className="case-quote">{text(record.evidence.text_masked) || 'Chưa có nội dung bằng chữ.'}</blockquote><CaseChatImage caseId={record.case_id} note={text(record.evidence.transfer_note)} />
           <dl className="case-facts">{['transfer_note','amount_vnd','to_account_id'].map(key => { const value = record.evidence[key]; return value == null || value === '' ? null : <div key={key}><dt>{key === 'transfer_note' ? 'Nội dung chuyển khoản' : key === 'amount_vnd' ? 'Số tiền' : 'Người nhận'}</dt><dd>{key === 'amount_vnd' && typeof value === 'number' ? money(value) : text(value)}</dd></div>; })}</dl>
         </section>
         <section className="case-section stack"><h2>Nhận định và căn cứ</h2><p>{record.explanation_vi || 'Đang tổng hợp căn cứ.'}</p>
@@ -142,4 +145,12 @@ export function CasePage() {
       {record.decisions.length > 0 && <Accordion title="Lịch sử quyết định"><ul className="clean-list">{record.decisions.map((item, index) => <li key={index}><strong>{({ APPROVE:'Duyệt', REJECT:'Từ chối', REQUEST_INFO:'Yêu cầu thêm', REVISE:'Sửa luật' } as Record<string,string>)[text(item.action)] || text(item.action)}</strong> · {text(item.by)}<p>{text(item.note_vi)}</p>{text(item.at) && <small>{dateTime(text(item.at))}</small>}</li>)}</ul></Accordion>}
     </>}
   </section>;
+}
+
+function CaseChatImage({ caseId, note }: { caseId: string; note?: string | null }) {
+  const own = caseImage(caseId);
+  const chat = own ? null : chatForNote(note);
+  if (!own && !chat) return null;
+  return <figure className="case-chat-image"><img src={'data:image/jpeg;base64,' + (own ?? chatArtifact(chat!))} alt="Ảnh chụp đoạn chat kèm hồ sơ" />
+    <figcaption>{own ? 'Ảnh người báo cáo gửi kèm.' : 'Ảnh chat mô phỏng của tình huống có cùng nội dung chuyển khoản.'} <span className="simulation-chip">Mô phỏng</span></figcaption></figure>;
 }
