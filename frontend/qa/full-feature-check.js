@@ -134,12 +134,12 @@ async (page) => {
   check(initialTransfer.status === 'CHALLENGE_JIT','Rule did not ask purpose');
   check((await answer(0)).decision === 'ALLOW_WITH_WARNING','Benign answer did not allow with warning');
   check(await balance('W-HUNG') === initialBalance-1200000,'Allowed transfer debit incorrect');
-  await page.locator('.wallet-test-tools > summary').click();
-  await page.getByRole('checkbox',{name:'So sánh Bộ chấm hành vi và ScamRelay'}).check();
+  check(await page.getByRole('checkbox',{name:'Hiện so sánh hai lớp bảo vệ'}).isChecked(),'Comparison must be enabled by default');
   check(await page.locator('.comparison strong').count() === 2,'Decision comparison missing');
   const feedback = await requestResult('/feedback',() => page.getByRole('button',{name:'Báo nhầm',exact:true}).click());
   await page.getByText(feedback.message_vi,{exact:true}).waitFor();
   checks.push('benign purpose, debit, comparison and false-positive feedback');
+  await page.locator('.wallet-test-tools > summary').click();
   const replay = await requestResult('/evaluate-transfer',() => page.getByRole('button',{name:'Chạy lại giao dịch vừa rồi',exact:true}).click());
   check(replay.status === 'CHALLENGE_JIT','Replay did not evaluate current policy');
   check((await answer(0)).decision === 'ALLOW_WITH_WARNING','Replay answer failed');

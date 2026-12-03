@@ -130,8 +130,7 @@ async (page) => {
   check((await page.locator('.balance-proof dd').allTextContents()).every(value => value.includes('8.000.000')), 'Stopped transfer changed balance');
   await page.evaluate(() => scrollTo(0, 0));
   check(await visibleInViewport(page.locator('.receipt-amount')), 'Desktop stopped amount below first screen');
-  await page.locator('.wallet-test-tools > summary').click();
-  await page.getByRole('checkbox', {name:'So sánh Bộ chấm hành vi và ScamRelay'}).check();
+  check(await page.getByRole('checkbox', {name:'Hiện so sánh hai lớp bảo vệ'}).isChecked(), 'Comparison must be enabled by default');
   check(await page.locator('.comparison strong').count() === 2, 'Desktop comparison decisions missing');
   await capture('wallet-result-desktop');
   await page.setViewportSize({ width: 390, height: 844 });
