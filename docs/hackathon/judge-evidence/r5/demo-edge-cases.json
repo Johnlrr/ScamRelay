@@ -1,0 +1,25 @@
+{
+  "result": "PASS",
+  "checks": [
+    "reload preserves workspace",
+    "stats match API",
+    "late response isolation",
+    "stats retry and empty state",
+    "focus and visibility refresh",
+    "upgrade is informational",
+    "reset failure",
+    "offline retry",
+    "duplicate submit",
+    "sharing refusal",
+    "pending navigation guard",
+    "reset clears progress",
+    "logout clears progress",
+    "expired session clears progress"
+  ],
+  "viewports": [
+    320,
+    390,
+    768,
+    1365
+  ]
+}

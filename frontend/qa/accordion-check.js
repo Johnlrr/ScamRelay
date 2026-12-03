@@ -1,5 +1,6 @@
 async page => {
-  const base='http://127.0.0.1:8010';
+  const base=new URL(page.url()).origin;
+  if(!['127.0.0.1','localhost'].includes(new URL(base).hostname))throw new Error('QA requires the isolated local server');
   const check=(ok,message)=>{if(!ok)throw new Error(message);};
   await page.route('**/*',route=>route.continue());
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -36,6 +37,18 @@ async page => {
   check(await details.evaluate(node=>getComputedStyle(node,'::details-content').transitionDuration.split(',').every(value=>parseFloat(value)===0)),'Reduced motion disables content transitions');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(base+'/ops');
+  // Auth QA có thể đã đặt lại workspace: tạo ca local nếu không còn luật, không phụ thuộc phiên trước.
+  if(!await page.locator('.ops-sidebar .list-item').count()){
+    await page.evaluate(async()=>{
+      const session=JSON.parse(sessionStorage.getItem('scamrelay-demo-session'));
+      const headers={'Content-Type':'application/json',Authorization:'Bearer '+session.access_token};
+      const post=async(path,body={})=>{const r=await fetch(path,{method:'POST',headers,body:JSON.stringify(body)});if(!r.ok)throw new Error('Accordion local fixture failed');return r.json();};
+      const incident=await post('/v1/incidents/analyze',{text:'Có người yêu cầu phí xác minh hộ kinh doanh.',consent_handoff:true});
+      const rule=await post('/v1/fraudops/rules/compile',{incident_id:incident.incident_id});
+      await post(`/v1/fraudops/rules/${rule.rule_id}/regression-test`);
+    });
+    await page.reload();
+  }
   await page.locator('.ops-sidebar .list-item').first().click();
   check(await page.locator('.product-shell details:not(.accordion)').count()===0,'All FraudOps disclosures use the shared accordion');
   const matrix=page.locator('.regression-body .accordion > summary');

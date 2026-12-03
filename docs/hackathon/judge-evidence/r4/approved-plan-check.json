@@ -1,0 +1,47 @@
+{
+  "result": "PASS",
+  "checks": [
+    "mobile save then test; retry without extra version",
+    "editor retains draft and adjacent false positive",
+    "activation action in first mobile viewport; response clock",
+    "shared form and challenge across breakpoint; desktop frame alignment",
+    "no preselection; close and reopen preserves pending selection",
+    "failed balance refresh stays unknown; retry reads server balance",
+    "receipt and comparison in mobile sheets; stopped amount in first viewport, retry is secondary",
+    "Thu empty-note context from server",
+    "used and expired challenges stay uncommitted",
+    "first clean regression reaches approval without fake edit (mock response)"
+  ],
+  "layouts": [
+    {
+      "screen": "editor",
+      "width": 1440,
+      "editorBottom": 600,
+      "exampleTop": 363
+    },
+    {
+      "screen": "challenge",
+      "width": 959
+    },
+    {
+      "screen": "challenge",
+      "width": 960
+    },
+    {
+      "screen": "challenge",
+      "width": 320
+    },
+    {
+      "screen": "challenge",
+      "width": 390
+    },
+    {
+      "screen": "challenge",
+      "width": 1440
+    }
+  ],
+  "stoppedDecision": "STOP_AND_EXPLAIN",
+  "balanceBefore": 8000000,
+  "balanceAfter": 8000000,
+  "cleanSaves": 0
+}

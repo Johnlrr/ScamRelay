@@ -1,0 +1,23 @@
+{
+  "result": "PASS",
+  "checks": [
+    "wallet and form reserve loaded geometry before fetch",
+    "comparison visible and on by default",
+    "information hover, tap, Escape, viewport bounds",
+    "mobile Escape preserves parent dialog"
+  ],
+  "layouts": [
+    {
+      "width": 1440,
+      "loadingHeight": 792.96875,
+      "loadedHeight": 792.96875,
+      "formShift": 0
+    },
+    {
+      "width": 390,
+      "loadingHeight": 701.890625,
+      "loadedHeight": 701.890625,
+      "formShift": 0
+    }
+  ]
+}

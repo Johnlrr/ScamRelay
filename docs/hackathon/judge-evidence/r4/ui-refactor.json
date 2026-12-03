@@ -1,0 +1,15 @@
+{
+  "result": "FAIL_KNOWN_BASELINE",
+  "assertion": "Contrast failures",
+  "note": "Lỗi bộ đo nền gradient đã ghi trong kế hoạch; không sửa checker hoặc landing. Các kiểm tra trước assertion cuối không ném lỗi.",
+  "failures": [
+    {"state":"/","kind":"text","text":"Bạn đã đăng nhập","ratio":1.04,"pass":false},
+    {"state":"/","kind":"text","text":"Workspace đã sẵn sàng.","ratio":1.54,"pass":false},
+    {"state":"landing-login-mobile","kind":"text","text":"Dùng tài khoản giám khảo được cấp.","ratio":1.54,"pass":false},
+    {"state":"landing-login-mobile","kind":"text","text":"Tên đăng nhập","ratio":1.04,"pass":false},
+    {"state":"landing-login-mobile","kind":"text","text":"Mật khẩu","ratio":1.04,"pass":false},
+    {"state":"landing-login-mobile","kind":"control","text":"control border: INPUT","ratio":1.18,"pass":false},
+    {"state":"landing-login-mobile","kind":"control","text":"control border: INPUT","ratio":1.18,"pass":false},
+    {"state":"landing-login-mobile","kind":"control","text":"focus outline","ratio":2.72,"pass":false}
+  ]
+}

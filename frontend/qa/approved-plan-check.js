@@ -94,7 +94,7 @@ async (page) => {
   await click('Kiểm tra và chuyển');
   dialog = page.getByRole('dialog');
   await dialog.waitFor();
-  check(await dialog.getByRole('radio').count() === 4 && await dialog.locator('input:checked').count() === 0, 'Challenge choices changed');
+  check(await dialog.getByRole('radio').count() === 5 && await dialog.locator('input:checked').count() === 0, 'Challenge choices changed');
   const frameBounds = await page.locator('.wallet-device').boundingBox();
   const dialogBounds = await dialog.boundingBox();
   check(frameBounds.width <= 414 && frameBounds.width >= 350 && Math.abs(dialogBounds.width-frameBounds.width)<2 && Math.abs(dialogBounds.x-frameBounds.x)<2, 'Wallet and intervention must share the phone frame on desktop');
@@ -130,8 +130,7 @@ async (page) => {
   check((await page.locator('.balance-proof dd').allTextContents()).every(value => value.includes('8.000.000')), 'Stopped transfer changed balance');
   await page.evaluate(() => scrollTo(0, 0));
   check(await visibleInViewport(page.locator('.receipt-amount')), 'Desktop stopped amount below first screen');
-  await page.locator('.wallet-test-tools > summary').click();
-  await page.getByRole('checkbox', {name:'So sánh Bộ chấm hành vi và ScamRelay'}).check();
+  check(await page.getByRole('checkbox', {name:'Hiện so sánh hai lớp bảo vệ'}).isChecked(), 'Comparison must be enabled by default');
   check(await page.locator('.comparison strong').count() === 2, 'Desktop comparison decisions missing');
   await capture('wallet-result-desktop');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -157,7 +156,7 @@ async (page) => {
   await dialog.waitFor();
   check(thu.reason_codes.includes('INFLOW_CONVERGENCE') && Boolean(thu.challenge.context_notice_vi), 'Missing actual Thu convergence context');
   check(await dialog.locator('.context-notice').innerText() === thu.challenge.context_notice_vi, 'Server context notice was lost');
-  check(await dialog.getByRole('radio').count() === 4 && await dialog.locator('input:checked').count() === 0, 'Thu challenge preselected');
+  check(await dialog.getByRole('radio').count() === 5 && await dialog.locator('input:checked').count() === 0, 'Thu challenge preselected');
   await capture('wallet-thu-mobile');
   for (const code of ['CHALLENGE_USED', 'CHALLENGE_EXPIRED']) {
     await dialog.getByRole('radio').first().check();

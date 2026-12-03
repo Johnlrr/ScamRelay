@@ -1,5 +1,6 @@
 import asyncio
 import re
+import threading
 
 
 from app.core.assembler import assemble_rule
@@ -111,11 +112,23 @@ def test_benign_corpus_meets_spec():
         assert 0 < x["amount_vnd"] <= 50_000_000
 
 
-def test_regression_does_not_block_event_loop():
+def test_regression_does_not_block_event_loop(monkeypatch):
     """Hotfix 03/12: vòng lặp chạy ở luồng phụ; event loop vẫn phục vụ request khác (health check Render)."""
     rule = rule_from()
     m = SemanticMatcher(FakeEmbedder(), dim=64)
     big = CORPUS * 400   # 2.000 mẫu: đủ lâu để đo
+    from app.core import regression as regression_module
+
+    entered, release = threading.Event(), threading.Event()
+    explain = regression_module.layer1_explain
+
+    def gated_explain(*args, **kwargs):
+        if not entered.is_set():
+            entered.set()
+            assert release.wait(2), "Event loop không chạy được trong khi worker đang quét"
+        return explain(*args, **kwargs)
+
+    monkeypatch.setattr(regression_module, "layer1_explain", gated_explain)
 
     async def scenario():
         anchors = await m.prepare_anchors(semantic_phrases(rule))
@@ -126,13 +139,19 @@ def test_regression_does_not_block_event_loop():
         async def ticker():
             nonlocal ticks
             while not done.is_set():
-                ticks += 1
+                if entered.is_set():
+                    ticks += 1
+                    if ticks > 10:
+                        release.set()
                 await asyncio.sleep(0)
 
         t = asyncio.create_task(ticker())
-        r = await run_regression(rule, anchors, matcher=m, corpus=big)
-        done.set()
-        await t
+        try:
+            r = await run_regression(rule, anchors, matcher=m, corpus=big)
+        finally:
+            done.set()
+            release.set()
+            await t
         return r, ticks
 
     r, ticks = run(scenario())

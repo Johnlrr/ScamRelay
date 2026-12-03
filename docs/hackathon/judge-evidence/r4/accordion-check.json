@@ -1,0 +1,18 @@
+{
+  "result": "PASS",
+  "checks": [
+    "keyboard Enter/Space",
+    "right chevron and rotation",
+    "smooth expansion and collapse",
+    "reduced motion",
+    "consistent FraudOps and dialog disclosures",
+    "icon close and focus restoration",
+    "mobile overflow"
+  ],
+  "heights": {
+    "closed": 49,
+    "opening": 111.984375,
+    "expanded": 475,
+    "closing": 375.953125
+  }
+}

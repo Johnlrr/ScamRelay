@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "checks": [
+    "function-first home",
+    "anonymous analysis",
+    "optional sharing",
+    "safe reset",
+    "5-step demo",
+    "pending challenge blocks exit",
+    "mode isolation"
+  ],
+  "balanceBefore": "6.800.000 ₫",
+  "decision": "STOP_AND_EXPLAIN"
+}
