@@ -16,3 +16,13 @@
 - Linh xác nhận bước mô phỏng có căn cứ được dùng trong phân loại; tooltip ghi nguồn mô phỏng,
   không dùng câu “không ảnh hưởng kết luận” bị lệch với 00 §7 và 01 §4.
 - Landing: giữ bố cục/nền/đường nối; thay ba thẻ bằng nội dung cộng đồng được linh cung cấp.
+
+
+## Chốt tích hợp local 22:18 — 03/12
+- Frontend: a867502, de57f19; build production xanh, VITE_MOCK_AGENT=0; type sinh từ backend thật.
+- Backend chỉ merge trên nhánh thử test/linh-bao-upgrade-2213 (ea32b56), không merge vào linh/main.
+- API thật: bước 2 cho qua; bước 3 chuyển + tạo hồ sơ đạt; bước 4 có 6 bước nhưng thiếu regression; bước 5 HTTP 200 đóng hồ sơ không tạo luật (proposal NONE); bước 1 và 6 chưa đạt vì chưa có luật hoạt động.
+- Bước 7 API trả NOVEL/UNCERTAIN, degraded=true; chưa hoàn tất kiểm tra Hủy bằng trình duyệt trên backend thật.
+- Log local có Gemini ConnectError, đang dùng fallback; không kết luận lỗi do backend hay key. Cần kiểm tra kết nối Gemini trước khi kiểm thử lại.
+- Dashboard mock có 3 hồ sơ tổng hợp được gắn nhãn Mô phỏng. Dashboard thật chỉ đếm dữ liệu API; workspace ban đầu chưa có hồ sơ mẫu.
+- Chưa push, chưa merge main, chưa deploy; chưa đạt điều kiện chạy đủ 1–7.
