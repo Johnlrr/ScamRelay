@@ -12,7 +12,7 @@ Mục tiêu: `npm run build` xanh ở mọi commit. Commit nhỏ, không ghi tê
 | L3 | MVP | Judge Mode: ví trái + thư viện tình huống phải, nút "Chèn" | **mới** `src/judge.tsx`, `src/judge-scenarios.ts`; dùng lại `WalletPage` (`src/wallet.tsx`) | 35' |
 | L4 | MVP | Lịch sử giao dịch + "Báo cáo giao dịch này" → analyze → `POST /v1/cases` → hỗ trợ nạn nhân + link hồ sơ | sửa `src/wallet.tsx`; **mới** `src/report-transaction.tsx` | 30' |
 | L5 | MVP | Danh sách hồ sơ + chi tiết hồ sơ + dòng thời gian tác tử + nút quyết định | **mới** `src/cases.tsx`, `src/agent-trace.tsx`; dùng lại `RegressionHero` | 40' |
-| L6 | P1 | Risk Assessment trong Judge Mode: chèn chat → `POST /v1/risk/assess` → cảnh báo, "Vẫn chuyển" / "Hủy" | sửa `src/judge.tsx` | 20' |
+| L6 | **MVP** | Risk Assessment trong Judge Mode: chèn chat → `POST /v1/risk/assess` → cảnh báo, "Vẫn chuyển" / "Hủy" | sửa `src/judge.tsx` | 20' |
 | L7 | P2 | Tổng quan FraudOps | **mới** `src/ops-overview.tsx` | 15' |
 | L8 | P2 | Kéo-thả artifact (HTML5 DnD, giữ nút Chèn cho bàn phím) | `src/judge.tsx` | 10' |
 
@@ -54,7 +54,7 @@ Màn kết quả gồm:
   4. Vụ và luật liên quan (link sang luật).
   5. Đề xuất phòng vệ kèm `RegressionHero` (truyền `regression` và `previousRegression = regression_before`).
   6. Dòng thời gian tác tử (bước `simulated:true` có chip "Mô phỏng" kèm tooltip "Bước giả lập, không ảnh hưởng kết luận"; `agent-trace.tsx`: mỗi bước có agent, node, kind, summary, ms; RUNNING thì có spinner và `aria-live="polite"`).
-  7. Thanh quyết định: Duyệt (chọn stage ASK_ONLY / ENFORCE_HOLD; ô `override_reason` khi `benign_flagged>0`), Sửa (sang `/ops?rule=`), Từ chối, Yêu cầu thêm.
+  7. Thanh quyết định: Duyệt (chọn stage, **mặc định ASK_ONLY**; ENFORCE_HOLD vẫn chọn được nhưng ghi chú "cần ≥ 2 báo cáo cùng thủ đoạn", lỗi `CORROBORATION_REQUIRED` hiện nguyên văn; ô `override_reason` khi `benign_flagged>0`), Sửa (sang `/ops?rule=`), Từ chối, Yêu cầu thêm.
      - Khi `proposal.fix_applied` có giá trị: checkbox **"Áp phương án sửa đề xuất trước khi duyệt"**, mặc định bật, gửi `apply_fix`. Hiện "trước → sau" bằng `RegressionHero`. Ghi rõ "Tác tử chỉ đề xuất; phương án được áp khi bạn duyệt".
      - Lỗi 409 từ approve (`APPROVE_LOCKED`, `CORROBORATION_REQUIRED`, `INVALID_STAGE_TRANSITION`): hiện nguyên `message_vi` ngay cạnh nút, không đóng màn.
 - Poll 2 giây khi RUNNING, dừng ở 90 giây.
