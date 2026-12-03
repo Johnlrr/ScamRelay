@@ -29,6 +29,14 @@
 .product-shell .button:active:not(:disabled) { transform:translateY(1px); box-shadow:none; }
 .product-shell .button.secondary { border-color:var(--line-strong); }
 .product-shell .text-button,.product-shell .support-link { font-weight:400; }
+.product-shell .site-main button.text-button:not(.surface-close),body:has(.product-shell) .surface-dialog button.text-button:not(.surface-close) { min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:5px; color:var(--wine); background:var(--action-soft); font-size:.875rem; font-weight:500; text-decoration:none; box-shadow:0 1px 0 rgb(255 255 255 / 50%) inset; transition:background-color 150ms var(--ease),border-color 150ms var(--ease),box-shadow 150ms var(--ease); }
+.product-shell .site-main button.text-button:hover:not(:disabled),body:has(.product-shell) .surface-dialog button.text-button:hover:not(:disabled) { border-color:var(--line-strong); background-color:rgb(241 228 232 / 40%); box-shadow:0 2px 8px rgb(174 36 94 / 8%); }
+.product-shell .button.compact { min-height:44px; padding:10px 15px; font-size:.875rem; font-weight:500; }
+.product-shell .button.compact.secondary { background-image:var(--action-soft); }
+.product-shell .button.quiet { border-color:var(--line); color:var(--wine); background:linear-gradient(125deg,rgb(255 255 255 / 38%),rgb(241 228 232 / 24%)); box-shadow:0 1px 0 rgb(255 255 255 / 45%) inset; }
+.product-shell .button.quiet:hover { background-color:rgb(241 228 232 / 35%); border-color:var(--line-strong); }
+.product-shell .demo-toolbar { gap:16px; }
+.product-shell .demo-toolbar .actions { gap:8px; }
 .product-shell :is(input:not([type=checkbox],[type=radio]),textarea,select),body:has(.product-shell) .surface-dialog :is(input:not([type=checkbox],[type=radio]),textarea,select) { border-radius:var(--radius-control); border-color:var(--line-strong); padding:12px 14px; font-size:1rem; line-height:1.5; color:var(--ink); background:rgb(255 255 255 / 45%); box-shadow:0 1px 2px rgb(71 39 54 / 3%),0 1px 0 rgb(255 255 255 / 75%) inset; transition:background-color 160ms var(--ease),border-color 160ms var(--ease),box-shadow 160ms var(--ease); }
 .product-shell :is(input,textarea,select):focus-visible { border-color:var(--rose); outline:2px solid var(--rose); outline-offset:2px; }
 .product-shell label:not(.check) { font-size:.8125rem; font-weight:600; }
@@ -160,29 +168,33 @@
 .product-shell .action-list>li:before { position:absolute; left:0; border-radius:0; background:none; color:var(--rose); font-weight:400; }
 .product-shell .help-details { margin-top:8px; }
 .product-shell .story-handoff { padding:20px 24px; background:var(--success-bg); border:0; border-left:2px solid var(--success-text); border-radius:4px; }
-.product-shell .wallet-layout { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr); gap:32px; align-items:start; }
-.product-shell .wallet-device { width:100%; max-width:none; border:1px solid var(--line); border-radius:8px; box-shadow:var(--surface-shadow); background:var(--paper); overflow:hidden; }
-.product-shell .wallet-brand { background:#4A2035; background-image:linear-gradient(120deg,#321523,#71344E); color:white; padding:20px 28px; border-radius:0; font-size:.9375rem; gap:10px; }
+.product-shell .wallet-layout { display:grid; grid-template-columns:minmax(0,414px) minmax(0,470px); justify-content:center; gap:clamp(36px,6vw,88px); align-items:start; max-width:1080px; margin-inline:auto; }
+.product-shell .wallet-device { position:relative; width:100%; max-width:414px; margin-inline:auto; border:7px solid var(--wine); border-radius:34px; box-shadow:0 1px 0 rgb(255 255 255 / 65%) inset,0 20px 56px rgb(45 20 32 / 13%); background:linear-gradient(145deg,rgb(255 255 255 / 82%),rgb(241 228 232 / 70%)); overflow:hidden; }
+.product-shell .wallet-hardware { height:26px; display:grid; place-items:center; }
+.product-shell .wallet-hardware>span { width:52px; height:5px; border-radius:4px; background:var(--wine); opacity:.7; }
+.product-shell .wallet-brand { background:#4A2035; background-image:linear-gradient(120deg,#321523,#71344E); color:white; padding:16px 22px; border-radius:0; font-size:.9375rem; gap:10px; }
 .product-shell .wallet-brand .brand-mark { display:none; }
 .product-shell .wallet-brand small { margin-left:auto; color:var(--blush); font-size:.75rem; font-weight:400; }
-.product-shell .wallet-flow { padding:28px; gap:22px; }
+.product-shell .wallet-flow { padding:22px; gap:18px; }
 .product-shell .wallet-flow>h1 { font-size:1.375rem; font-weight:600; }
-.product-shell .wallet-account { display:grid; grid-template-columns:1fr 1.5fr; align-items:center; gap:26px; padding-bottom:24px; border-bottom:1px solid var(--line); }
+.product-shell .wallet-account { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; padding-bottom:20px; border-bottom:1px solid var(--line); }
 .product-shell .balance-card { padding:0; background:transparent; color:var(--ink); }
-.product-shell .balance-card strong { font-size:clamp(1.5rem,2.6vw,2.125rem); color:var(--wine); font-weight:600; line-height:1.35; letter-spacing:-.055em; }
+.product-shell .balance-card strong { font-size:2rem; color:var(--wine); font-weight:600; line-height:1.35; letter-spacing:-.055em; }
 .product-shell .balance-card small { color:var(--muted); font-size:.75rem; }
 .product-shell .wallet-form { padding:0; border:0; background:transparent; gap:20px; }
 .product-shell .wallet-comparison { background:var(--surface-blush); border:1px solid var(--line); border-radius:7px; padding:24px; box-shadow:var(--surface-shadow); }
 .product-shell .wallet-comparison h2 { font-size:1.125rem; color:var(--wine); }
 .product-shell .wallet-comparison p { font-size:.8125rem; line-height:1.8; }
 .product-shell .wallet-device>footer { padding:16px; border-top:1px solid var(--line); }
+.product-shell .wallet-device>footer::after { content:''; display:block; width:84px; height:4px; border-radius:4px; background:var(--wine); opacity:.5; margin:14px auto 0; }
 .product-shell .wallet-flow>.outcome { padding:0; border:0; text-align:left; background:transparent; }
 .product-shell .rule-lifecycle { box-shadow:none; display:flex; align-items:center; justify-content:space-between; gap:20px; padding:16px 0; border:0; border-top:1px solid var(--line); border-radius:0; background:transparent; }
-.product-shell .rule-lifecycle>.button { width:auto; border:0; padding-inline:0; font-weight:400; text-decoration:underline; }
+.product-shell .rule-lifecycle>.button { width:auto; border:1px solid rgb(171 57 69 / 30%); padding-inline:16px; font-weight:500; text-decoration:none; background:linear-gradient(125deg,rgb(250 240 241 / 72%),rgb(255 255 255 / 32%)); }
 .product-shell .outcome .receipt-emblem { display:none; }
 .product-shell .outcome .receipt-amount { font-size:2.75rem; color:var(--wine); line-height:1.3; font-weight:600; }
 .product-shell .outcome--hold .receipt-amount { color:var(--warning); }
 .product-shell .outcome[data-decision=BLOCK] .receipt-amount { color:var(--critical); }
+.product-shell .outcome[data-decision=STOP_AND_EXPLAIN] .receipt-amount { color:var(--success-text); }
 .product-shell .outcome h2 { font-size:1.5rem; font-weight:600; }
 .product-shell .balance-proof strong { font-size:1rem; letter-spacing:-.02em; color:var(--ink); }
 .product-shell .wallet-receipt-details .panel { padding-inline:0; border:0; }
@@ -239,7 +251,7 @@ body:has(.product-shell) .surface-dialog .selectable-list { gap:0; }
 body:has(.product-shell) .surface-dialog .list-item { display:grid; gap:6px; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:18px 0; background:var(--paper); }
 body:has(.product-shell) .surface-dialog .list-item strong { color:var(--wine); }
 body:has(.product-shell) .surface-dialog .list-item small { font-size:.75rem; }
-body:has(.product-shell) .wallet-dialog { position:fixed; inset:50% auto auto 50%; transform:translate(-50%,-50%); width:min(560px,calc(100vw - 40px)); max-height:calc(100dvh - 40px); }
+body:has(.product-shell) .wallet-dialog { position:fixed; top:auto; right:auto; bottom:var(--frame-bottom,20px); left:var(--frame-left,50%); transform:none; width:var(--frame-width,414px); max-height:calc(100dvh - 40px); border-radius:24px; }
 body:has(.product-shell) .purpose-options label { border-radius:5px; }
 body:has(.product-shell) .purpose-options .icon { display:none; }
 .product-shell .ops-page .icon:not(button .icon) { display:none; }
@@ -304,11 +316,12 @@ body:has(.product-shell) .purpose-options .icon { display:none; }
   .product-shell .wallet-page>.page-intro { display:block; }
   .product-shell .site-main:has(.wallet-page) { width:calc(100% - 40px); padding-top:28px; }
   .product-shell .wallet-layout { display:block; }
-  .product-shell .wallet-device { border:1px solid var(--line); border-radius:8px; }
+  .product-shell .wallet-layout { max-width:430px; gap:24px; }
+  .product-shell .wallet-device { border:5px solid var(--wine); border-radius:28px; justify-self:center; }
   .product-shell .wallet-brand { padding:18px 20px; }
   .product-shell .wallet-flow { padding:18px; gap:16px; }
   .product-shell .wallet-flow>h1 { display:none; }
-  .product-shell .wallet-account { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; padding-bottom:16px; align-items:end; }
+  .product-shell .wallet-account { grid-template-columns:minmax(0,1fr); gap:16px; padding-bottom:16px; }
   .product-shell .wallet-account .balance-card { align-self:center; }
   .product-shell .wallet-device .balance-card strong { font-size:1.5rem; }
   .product-shell .wallet-form { gap:14px; }
@@ -447,3 +460,13 @@ body:has(.product-shell) input:disabled { cursor:not-allowed; }
 @media (prefers-reduced-motion:reduce) {
   .product-shell *,.product-shell *::before,.product-shell *::after,body:has(.product-shell) .surface-dialog,body:has(.product-shell) .surface-dialog *::before,body:has(.product-shell) .surface-dialog *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 }
+
+/* 03/12 vòng giám khảo: hiện giao dịch sạch bị hỏi nhầm ngay dưới con số kiểm thử */
+.product-shell .flagged-examples { margin-top:14px; padding-top:12px; border-top:1px solid var(--on-wine-line); }
+.product-shell .flagged-examples>span { display:block; font-size:.75rem; color:var(--on-wine-muted); }
+.product-shell .flagged-examples ul { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; }
+.product-shell .flagged-examples li { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; font-size:.9375rem; color:var(--on-wine); }
+.product-shell .flagged-examples q { quotes:'“' '”'; border-left:2px solid var(--on-wine-warning); padding-left:10px; }
+.product-shell .flagged-examples small { font-variant-numeric:tabular-nums; color:var(--on-wine-muted); font-size:.8125rem; }
+.product-shell .escalation-note h2 { font-size:1.125rem; }
+.product-shell .escalation-note p { font-size:.875rem; line-height:1.6; }

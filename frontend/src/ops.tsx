@@ -107,7 +107,8 @@ function OpsWorkspace() {
     setDirty(false);
     setPhraseEntries({});
     setOverride('');
-    setApprovalStage(demo?.step === 4 && value?.stage === 'SHADOW_LOG' ? 'ASK_ONLY' : null);
+    // Từ nháp chỉ có một giai đoạn hợp lệ (Hỏi mục đích), nên chọn sẵn; điều kiện duyệt vẫn giữ nguyên.
+    setApprovalStage(value?.stage === 'SHADOW_LOG' ? 'ASK_ONLY' : null);
     setRollbackConfirm(false);
   }
 
@@ -192,7 +193,8 @@ function OpsWorkspace() {
 
   async function suggestFixes() {
     if (!rule || unsaved || !editable(rule.stage)) return;
-    await run('Đang kiểm thử các cách sửa…', async () => {
+    const checked = rule.regression?.benign_checked;
+    await run(`Đang thử từng cách sửa trên ${checked ? checked.toLocaleString('vi-VN') + ' giao dịch sạch' : 'bản sao của luật'}. Có thể mất khoảng 20 giây.`, async () => {
       const result = await call<Schema<'FixSuggestionsResponse'>>(rulePath(rule.rule_id) + '/fix-suggestions', { method: 'POST' });
       if (result.rule_id === rule.rule_id && result.rule_version === rule.version) setSuggestions(result);
     });
@@ -272,6 +274,7 @@ function OpsWorkspace() {
   const validStage = approvalStage === 'ASK_ONLY' ? askOnlyAllowed : approvalStage === 'ENFORCE_HOLD' && !enforceReason;
   const guidedApprovalReady = !demo || (demo.step === 4 && demo.completed >= 3 && demo.ruleId === rule?.rule_id && demo.savedVersion === rule?.version && flags === 0 && approvalStage === 'ASK_ONLY' && ttl === '24');
   const canApprove = Boolean(!unsaved && regression && validStage && (!flags || override.trim().length >= 15) && guidedApprovalReady);
+  const isLive = rule?.stage === 'ASK_ONLY' || rule?.stage === 'ENFORCE_HOLD';
   const question = rule?.rule?.jit_purpose_question;
   const approvalHint = unsaved ? 'Lưu bản sửa và chạy lại kiểm thử.'
     : !regression ? 'Chạy kiểm thử cho phiên bản hiện tại trước khi duyệt.'
@@ -309,7 +312,7 @@ function OpsWorkspace() {
   return <div className="ops-layout">
     <ResponsiveDetail title="Hàng đợi và luật phòng vệ" trigger="Mở hàng đợi và luật" inline={!incident} dialog={Boolean(incident)} open={queueOpen} onOpenChange={setQueueOpen} busy={Boolean(busy)}>
     <aside className="panel stack ops-sidebar">
-      <div className="section-title"><h2>Hàng đợi sự cố</h2><button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => void run('Đang làm mới…', refresh)}>Làm mới</button></div>
+      <div className="section-title"><h2>Hàng đợi sự cố</h2><button type="button" className="button secondary compact" disabled={Boolean(busy)} onClick={() => void run('Đang làm mới…', refresh)}>Làm mới</button></div>
       {!!incidents?.length && <div className="queue-table-header" aria-hidden="true"><span>Báo cáo / thủ đoạn</span><span>Thời gian gửi</span><span>Số tiền được yêu cầu</span></div>}
       {!incidents ? <p className="muted">Đang tải sự cố…</p> : incidents.length === 0 ? <p className="muted">Chưa có báo cáo đồng ý chia sẻ trong workspace.</p> :
         <ul className="clean-list selectable-list">{incidents.map((item) => <li key={item.incident_id}>
@@ -372,9 +375,12 @@ function OpsWorkspace() {
         </div>
         <div className="ops-aside stack">
         <section className="panel stack ops-section approval-panel">
-          <div className={'approval-lock' + (canApprove ? ' is-ready' : '')}><Icon name={canApprove ? 'unlock' : 'lock'} />{canApprove ? 'Đủ điều kiện duyệt' : 'Điều kiện duyệt'}</div>
-          {(rule.stage === 'SHADOW_LOG' || rule.stage === 'ASK_ONLY') && <form id="rule-approve" className="stack approve-form" onSubmit={approve}>
-            <h2 id="approval-heading" tabIndex={-1}>Duyệt luật</h2>
+          {rule.stage === 'ASK_ONLY' && enforceReason ? <div className="stack escalation-note">
+            <h2 id="approval-heading" tabIndex={-1}>Nâng giai đoạn</h2>
+            <p className="muted">Giữ giao dịch khi khớp thủ đoạn chưa mở được. {enforceReason}</p>
+          </div> : <div className={'approval-lock' + (canApprove ? ' is-ready' : '')}><Icon name={canApprove ? 'unlock' : 'lock'} />{canApprove ? 'Đủ điều kiện duyệt' : 'Điều kiện duyệt'}</div>}
+          {(rule.stage === 'SHADOW_LOG' || (rule.stage === 'ASK_ONLY' && !enforceReason)) && <form id="rule-approve" className="stack approve-form" onSubmit={approve}>
+            <h2 id="approval-heading" tabIndex={-1}>{rule.stage === 'ASK_ONLY' ? 'Nâng giai đoạn' : 'Duyệt luật'}</h2>
             <Accordion className="approval-options" open={Boolean(regression && flags === 0)} title={<>Giai đoạn và thời hạn</>}><div className="stack">
             <fieldset className="stack approval-stages" disabled={Boolean(busy)}>
               <legend>Giai đoạn áp dụng</legend>
@@ -441,11 +447,11 @@ function OpsWorkspace() {
         {['ASK_ONLY', 'ENFORCE_HOLD'].includes(rule.stage) && <RuleStatsCard key={rule.rule_id + ':' + rule.stage + ':' + statsRevision} ruleId={rule.rule_id} />}
         {['DRAFT_INVALID', 'SHADOW_LOG', 'ASK_ONLY', 'ENFORCE_HOLD'].includes(rule.stage) && <section className="panel stack rule-lifecycle">
           {rule.expires_at && <p className="muted">Hết hạn {dateTime(rule.expires_at)}.</p>}
-          <button type="button" className="button destructive self-start" disabled={Boolean(busy) || unsaved} onClick={() => setRollbackConfirm(true)}>Thu hồi luật</button>
-          <Surface title="Thu hồi luật" open={rollbackConfirm} onOpenChange={setRollbackConfirm} busy={Boolean(busy)}>
-            <p>Thu hồi sẽ ngừng áp dụng luật này cho giao dịch mới.</p>
+          <button type="button" className="button destructive self-start" disabled={Boolean(busy) || unsaved} onClick={() => setRollbackConfirm(true)}>{isLive ? 'Thu hồi luật' : 'Bỏ luật nháp'}</button>
+          <Surface title={isLive ? 'Thu hồi luật' : 'Bỏ luật nháp'} open={rollbackConfirm} onOpenChange={setRollbackConfirm} busy={Boolean(busy)}>
+            <p>{isLive ? 'Thu hồi sẽ ngừng áp dụng luật này cho giao dịch mới.' : 'Luật nháp chưa áp dụng cho giao dịch nào. Bỏ nháp sẽ đưa luật về trạng thái đã thu hồi.'}</p>
             <ErrorNotice error={error} />
-            <div className="actions"><button type="button" className="button danger" disabled={Boolean(busy)} onClick={rollback}>Xác nhận thu hồi</button>
+            <div className="actions"><button type="button" className="button danger" disabled={Boolean(busy)} onClick={rollback}>{isLive ? 'Xác nhận thu hồi' : 'Xác nhận bỏ nháp'}</button>
             <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => setRollbackConfirm(false)}>Hủy</button></div>
           </Surface>
         </section>}

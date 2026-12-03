@@ -25,7 +25,7 @@ async (page) => {
       await page.setViewportSize({width,height});
       await page.evaluate(()=>document.fonts.ready);
       await page.waitForTimeout(350);
-      await page.screenshot({path:`docs/design/after/${name}-${size}.png`,fullPage:true,animations:'disabled'});
+      await page.screenshot({path:`frontend/qa/artifacts/depth/${name}-${size}.png`,fullPage:true,animations:'disabled'});
     }
     await page.setViewportSize({width:1365,height:900});
   };
@@ -46,7 +46,7 @@ async (page) => {
   await page.evaluate(() => sessionStorage.clear());
   await page.reload();
   await page.setViewportSize({width:1365, height:900});
-  await page.getByRole('heading', {name:'Kiểm tra dấu hiệu lừa đảo trước khi chuyển tiền.', exact:true}).waitFor();
+  await page.getByRole('heading', {name:'Báo cáo. Để không ai trở thành nạn nhân tiếp theo.', exact:true}).waitFor();
   check(!await page.locator('.landing-login').evaluate(node => node.open), 'Desktop landing login must start collapsed');
   check(await page.getByRole('textbox', {name:'Đoạn chat hoặc mô tả'}).count() === 0, 'Landing is still analysis page');
   await page.getByRole('link', {name:'Kiểm tra ngay', exact:true}).click();

@@ -1,5 +1,6 @@
 async (page) => {
   page.setDefaultTimeout(15000);
+  await page.setViewportSize({width:1365,height:900});
   const base = new URL(page.url()).origin;
   if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('QA requires the isolated local server');
   const openDetail = async (label) => {
