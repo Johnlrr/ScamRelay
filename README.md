@@ -96,7 +96,7 @@ Mở web là vào thẳng, không cần đăng nhập. Thanh trên cùng có 3 l
 ```bash
 # 1. Backend
 cd backend
-python -m venv .venv && . .venv/bin/activate      # Windows: .venvScriptsctivate
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env    # điền GEMINI_API_KEY, JWT_SECRET (≥ 32 ký tự), JUDGE_ACCOUNTS=admin:123456
 
