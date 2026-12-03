@@ -26,7 +26,7 @@ function LoginPage() {
   return session ? workBlock ? <p role="status">Đang mở trang…</p> : <Navigate to={target} replace /> : <section className="task-page stack">
     <div className="page-intro"><h1 tabIndex={-1}>Đăng nhập</h1><p>Truy cập ví thử nghiệm và không gian làm việc chống gian lận.</p></div>
     <LoginForm title="Tài khoản truy cập" />
-    <Link className="support-link" to="/app">Tiếp tục kiểm tra không cần đăng nhập</Link>
+    <Link className="button quiet self-start" to="/app">Tiếp tục kiểm tra không cần đăng nhập</Link>
   </section>;
 }
 
@@ -149,8 +149,8 @@ function App() {
       {inDemo && demo && <div className="demo-toolbar">
         <span>Demo có hướng dẫn</span>
         <div className="actions">
-          <button type="button" className="text-button" disabled={Boolean(workBlock) || resetting} onClick={() => { setConfirm(true); setError(''); }}>Bắt đầu lại demo</button>
-          <Link className="support-link" to="/app">Thoát demo</Link>
+          <button type="button" className="button secondary compact" disabled={Boolean(workBlock) || resetting} onClick={() => { setConfirm(true); setError(''); }}>Bắt đầu lại demo</button>
+          <Link className="button quiet compact" to="/app">Thoát demo</Link>
         </div>
       </div>}
       {inDemo && session && <Surface title="Bắt đầu lượt demo mới" open={confirm} onOpenChange={setConfirm} busy={resetting} className="reset-panel"

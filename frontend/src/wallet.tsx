@@ -217,6 +217,9 @@ function WalletExperience() {
 
   const decision = result?.decision;
   const paid = decision === 'ALLOW' || decision === 'ALLOW_WITH_WARNING';
+  // Khi tiền đã được giữ lại, lời giải thích và kênh chính thức đứng trước; nút xem lại chỉ là thao tác phụ.
+  const reviewButton = (tone: 'primary' | 'secondary') => <button type="button" className={'button ' + tone} disabled={busy}
+    onClick={() => { setResult(null); setEvaluation(null); setError(''); window.requestAnimationFrame(() => formButton.current?.focus()); }}>Xem lại giao dịch</button>;
   const receipt = <div className="receipt-details stack">
     <dl>
       <div><dt>Biên lai</dt><dd><code>{result?.receipt_id ?? 'Chưa có biên lai'}</code></dd></div>
@@ -251,6 +254,7 @@ function WalletExperience() {
 
   return <div className="wallet-layout">
     <div className="wallet-device" ref={frame}>
+      <div className="wallet-hardware" aria-hidden="true"><span /></div>
       <div className="wallet-brand"><span className="brand-mark"><Icon name="wallet" /></span>VietWallet <small>Sandbox</small></div>
       <div className="stack wallet-flow">
         {!result && <h1>Chuyển tiền</h1>}
@@ -287,11 +291,14 @@ function WalletExperience() {
           <strong className="receipt-amount">{paid ? transaction ? money(transaction.amount_vnd) : 'Đang cập nhật biên lai…' : '0 đ rời ví'}</strong>
           <dl className="balance-proof"><div><dt>Số dư trước</dt><dd>{balanceBefore == null ? 'Chưa cập nhật' : money(balanceBefore)}</dd></div>
             <div className="balance-card"><dt>Số dư sau</dt><dd><strong>{balanceAfter == null ? 'Chưa cập nhật' : money(balanceAfter)}</strong></dd></div></dl>
-          <button type="button" className="button primary" disabled={busy} onClick={() => { setResult(null); setEvaluation(null); setError(''); window.requestAnimationFrame(() => formButton.current?.focus()); }}>Xem lại giao dịch</button>
+          {paid && reviewButton('primary')}
           {result.message_vi && <p>{result.message_vi}</p>}
           {'tactic_alert_vi' in result && result.tactic_alert_vi && <p>{result.tactic_alert_vi}</p>}
-          {result.retry_after && <p>Có thể thử lại sau {dateTime(result.retry_after)}.</p>}
           <ContactLinks channels={result.official_channels} />
+          {!paid && <>
+            {result.retry_after && <p className="muted">Có thể thử lại sau {dateTime(result.retry_after)}.</p>}
+            {reviewButton('secondary')}
+          </>}
           {evaluation?.matched_rule_id && !reported && <button type="button" className="text-button" disabled={busy} onClick={feedback}>Báo nhầm</button>}
           {reported && <Notice tone="success">{reported}</Notice>}
         </section>}

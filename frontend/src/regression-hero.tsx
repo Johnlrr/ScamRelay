@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { Schema } from './api';
+import { money, type Schema } from './api';
 import { ResponsiveDetail } from './responsive-surface';
 import { Notice } from './workspace';
 
@@ -18,6 +18,12 @@ export function RegressionHero({ regression, previousRegression, approvalHint }:
             <div className="after-value metric-value" key={regression.rule_version + ':' + regression.benign_flagged}><strong>{regression.benign_flagged}</strong><small>v{regression.rule_version} · / {regression.benign_checked.toLocaleString('vi-VN')}</small></div>
           </div> : <strong className="metric-value" key={regression.rule_version + ':' + regression.benign_flagged}>{regression.benign_flagged}<span className="metric-denominator">/ {regression.benign_checked.toLocaleString('vi-VN')}</span></strong>}
           <p>{regression.benign_flagged ? 'Sửa ngữ cảnh khớp nhầm trước khi duyệt.' : 'Không có khớp nhầm trong tập đã thử.'}</p>
+          {regression.benign_flagged > 0 && regression.flagged_examples.length > 0 && <div className="flagged-examples">
+            <span>Giao dịch sạch bị hỏi nhầm</span>
+            <ul>{regression.flagged_examples.slice(0, 2).map((item, index) => <li key={index}>
+              <q>{item.transfer_note}</q><small>{money(item.amount_vnd)}</small>
+            </li>)}</ul>
+          </div>}
         </div>
         <div className="metric variant-metric"><span>Biến thể khớp luật</span><strong className={regression.variants_triggered === regression.variants_checked ? 'variant-complete' : undefined}>{regression.variants_triggered}/{regression.variants_checked}</strong>
           <div className="variant-chips" aria-hidden="true">{Array.from({ length: regression.variants_checked }, (_, index) =>

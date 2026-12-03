@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Icon } from './icon';
+import { Accordion } from './accordion';
 import { LoginForm, useWorkspace } from './workspace';
 
 const stages = [
@@ -20,16 +21,25 @@ export function LandingPage({ loginRequest, onSignedIn }: { loginRequest: number
     handledLoginRequest.current = loginRequest;
     if (!requested) return;
     setExpanded(true);
+    let active = true;
     const frame = window.requestAnimationFrame(() => {
-      login.current?.scrollIntoView({ block: 'nearest' });
-      login.current?.querySelector<HTMLInputElement>('input[name="username"]')?.focus();
+      const container = login.current;
+      if (!container) return;
+      const focusForm = () => {
+        if (!active || !container.open) return;
+        container.scrollIntoView({ block: 'nearest' });
+        container.querySelector<HTMLInputElement>('input[name="username"]')?.focus();
+      };
+      const transitions = container.getAnimations({ subtree: true });
+      if (transitions.length) void Promise.allSettled(transitions.map(transition => transition.finished)).then(focusForm);
+      else focusForm();
     });
-    return () => window.cancelAnimationFrame(frame);
+    return () => { active = false; window.cancelAnimationFrame(frame); };
   }, [loginRequest, hash]);
 
   return <section className="landing-hero" aria-labelledby="landing-title">
     <div className="landing-intro">
-      <h1 id="landing-title" tabIndex={-1}>Kiểm tra dấu hiệu lừa đảo trước khi chuyển tiền.</h1>
+      <h1 id="landing-title" tabIndex={-1}>Báo cáo. Để không ai trở thành nạn nhân tiếp theo.</h1>
       <p>Dán nội dung đáng ngờ để nhận hướng dẫn. Chia sẻ báo cáo giúp chuyên viên xây luật bảo vệ người tiếp theo.</p>
       <div className="landing-actions">
         <Link className="button primary" to="/demo">Xem demo có hướng dẫn</Link>
@@ -40,13 +50,12 @@ export function LandingPage({ loginRequest, onSignedIn }: { loginRequest: number
       </li>)}</ol>
     {session ? <section className="panel stack landing-account" aria-labelledby="account-title">
       <h2 id="account-title">Bạn đã đăng nhập</h2>
-      <p className="muted">Tiếp tục kiểm tra nội dung, thử giao dịch hoặc xử lý báo cáo trong workspace.</p>
+      <p className="muted">Workspace đã sẵn sàng.</p>
       <Link className="button primary" to="/app">Vào ứng dụng</Link>
-    </section> : <details id="dang-nhap" className="landing-login" ref={login} open={expanded}
+    </section> : <Accordion title="Đăng nhập workspace" id="dang-nhap" className="landing-login" ref={login} open={expanded}
       onInputCapture={() => setExpanded(true)} onToggle={event => setExpanded(event.currentTarget.open)}>
-      <summary>Đăng nhập workspace</summary>
       <LoginForm title="Đăng nhập ScamRelay" onSuccess={onSignedIn} />
-    </details>}
+    </Accordion>}
     </div>
     <figure className="relay-scene">
       <figcaption>Minh họa luồng demo</figcaption>

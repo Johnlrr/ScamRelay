@@ -334,12 +334,12 @@ async (page) => {
 
   await page.goto(base + '/ops');
   await page.locator('.ops-sidebar .list-item').last().click();
-  await page.getByRole('button', { name: 'Thu hồi luật', exact: true }).click();
+  await page.getByRole('button', { name: /^(Thu hồi luật|Bỏ luật nháp)$/ }).click();
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
   await page.locator('[role=dialog]').waitFor({state:'detached'});
-  check(await page.getByRole('button', { name: 'Thu hồi luật', exact: true }).isVisible(), 'Cancel rollback changed rule');
-  await page.getByRole('button', { name: 'Thu hồi luật', exact: true }).click();
-  await page.getByRole('button', { name: 'Xác nhận thu hồi', exact: true }).click();
+  check(await page.getByRole('button', { name: /^(Thu hồi luật|Bỏ luật nháp)$/ }).isVisible(), 'Cancel rollback changed rule');
+  await page.getByRole('button', { name: /^(Thu hồi luật|Bỏ luật nháp)$/ }).click();
+  await page.getByRole('button', { name: /^Xác nhận (thu hồi|bỏ nháp)$/ }).click();
   await page.getByText('Đã thu hồi luật.', { exact: true }).waitFor();
 
   await page.goto(base + '/help');

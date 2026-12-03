@@ -1,5 +1,5 @@
 /* One disclosure language for operational pages and their portalled dialogs. */
-body:has(.product-shell) .accordion {
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion {
   --accordion-hover:rgb(174 36 94 / 5%);
   border:0;
   border-bottom:1px solid var(--line);
@@ -8,7 +8,7 @@ body:has(.product-shell) .accordion {
   background:transparent;
   box-shadow:none;
 }
-body:has(.product-shell) .accordion>summary {
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion>summary {
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -24,14 +24,14 @@ body:has(.product-shell) .accordion>summary {
   line-height:1.6;
   transition:background-color 150ms ease-in-out,color 150ms ease-in-out;
 }
-body:has(.product-shell) .accordion>summary::marker { content:''; }
-body:has(.product-shell) .accordion>summary::-webkit-details-marker { display:none; }
-body:has(.product-shell) .accordion-label { min-width:0; }
-body:has(.product-shell) .accordion-chevron { flex:0 0 18px; transition:transform 250ms ease-in-out; }
-body:has(.product-shell) .accordion[open]>summary { color:var(--wine); }
-body:has(.product-shell) .accordion[open]>summary>.accordion-chevron { transform:rotate(180deg); }
-body:has(.product-shell) .accordion>:not(summary) { margin-block:8px 16px; }
-body:has(.product-shell) .accordion::details-content { display:flow-root; }
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion>summary::marker { content:''; }
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion>summary::-webkit-details-marker { display:none; }
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion-label { min-width:0; }
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion-chevron { flex:0 0 18px; transition:transform 250ms ease-in-out; }
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion[open]>summary { color:var(--wine); }
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion[open]>summary>.accordion-chevron { transform:rotate(180deg); }
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion>:not(summary) { margin-block:8px 16px; }
+:is(body:has(.product-shell),body:has(.landing-shell)) .accordion::details-content { display:flow-root; }
 .product-shell .ops-workbench .accordion { --accordion-hover:rgb(241 228 232 / 8%); border-color:var(--on-wine-line); }
 .product-shell .ops-workbench .accordion>summary { color:var(--on-wine-muted); }
 .product-shell .ops-workbench .accordion[open]>summary { color:var(--on-wine); }
@@ -55,26 +55,26 @@ body:has(.product-shell) .draft-meta .tag { background:transparent; padding:0; }
 .product-shell .detail-trigger:not(:disabled),.product-shell .fix-option .button.secondary:not(:disabled) { background-image:var(--action-soft); box-shadow:0 1px 0 rgb(255 255 255 / 60%) inset,0 3px 10px rgb(174 36 94 / 7%); }
 .product-shell .ops-workbench .detail-trigger:not(:disabled),.product-shell .ops-workbench .fix-option .button.secondary:not(:disabled) { background-image:linear-gradient(125deg,rgb(241 228 232 / 15%),rgb(241 228 232 / 3%)); box-shadow:0 1px 0 rgb(255 255 255 / 12%) inset,0 3px 10px rgb(24 8 17 / 6%); }
 @media (hover:hover) {
-  body:has(.product-shell) .accordion>summary:hover { background:var(--accordion-hover); }
+  :is(body:has(.product-shell),body:has(.landing-shell)) .accordion>summary:hover { background:var(--accordion-hover); }
   body:has(.product-shell) .surface-close:hover:not(:disabled) { color:var(--wine); background:rgb(174 36 94 / 7%); }
 }
 @media (prefers-reduced-motion:no-preference) {
   @supports (interpolate-size:allow-keywords) {
-    body:has(.product-shell) .accordion { interpolate-size:allow-keywords; }
-    body:has(.product-shell) .accordion::details-content {
+    :is(body:has(.product-shell),body:has(.landing-shell)) .accordion { interpolate-size:allow-keywords; }
+    :is(body:has(.product-shell),body:has(.landing-shell)) .accordion::details-content {
       block-size:0;
       opacity:0;
       overflow:clip;
       transition:block-size 250ms ease-in-out,opacity 250ms ease-in-out,content-visibility 250ms;
       transition-behavior:allow-discrete;
     }
-    body:has(.product-shell) .accordion[open]::details-content { block-size:auto; opacity:1; }
+    :is(body:has(.product-shell),body:has(.landing-shell)) .accordion[open]::details-content { block-size:auto; opacity:1; }
   }
 }
 @media (prefers-reduced-motion:reduce) {
-  body:has(.product-shell) .accordion,
-  body:has(.product-shell) .accordion>summary,
-  body:has(.product-shell) .accordion-chevron,
-  body:has(.product-shell) .accordion::details-content,
+  :is(body:has(.product-shell),body:has(.landing-shell)) .accordion,
+  :is(body:has(.product-shell),body:has(.landing-shell)) .accordion>summary,
+  :is(body:has(.product-shell),body:has(.landing-shell)) .accordion-chevron,
+  :is(body:has(.product-shell),body:has(.landing-shell)) .accordion::details-content,
   body:has(.product-shell) .surface-close { animation:none!important; transition:none!important; }
 }

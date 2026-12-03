@@ -97,7 +97,7 @@ async (page) => {
   check(await dialog.getByRole('radio').count() === 4 && await dialog.locator('input:checked').count() === 0, 'Challenge choices changed');
   const frameBounds = await page.locator('.wallet-device').boundingBox();
   const dialogBounds = await dialog.boundingBox();
-  check(frameBounds.width > 560 && dialogBounds.width <= 560 && Math.abs(dialogBounds.x + dialogBounds.width/2 - 720) < 2, 'Desktop transaction and intervention must fit the financial workspace');
+  check(frameBounds.width <= 414 && frameBounds.width >= 350 && Math.abs(dialogBounds.width-frameBounds.width)<2 && Math.abs(dialogBounds.x-frameBounds.x)<2, 'Wallet and intervention must share the phone frame on desktop');
   await dialog.getByRole('radio').nth(2).check();
   await capture('wallet-question-desktop');
   for (const width of [959, 960, 320, 390, 1440]) {
@@ -129,7 +129,7 @@ async (page) => {
   await page.waitForFunction(() => document.querySelector('.balance-proof > div:last-child dd')?.textContent.includes('8.000.000'));
   check((await page.locator('.balance-proof dd').allTextContents()).every(value => value.includes('8.000.000')), 'Stopped transfer changed balance');
   await page.evaluate(() => scrollTo(0, 0));
-  check(await visibleInViewport(page.getByRole('button', { name: 'Xem lại giao dịch', exact: true })), 'Desktop result primary action below first screen');
+  check(await visibleInViewport(page.locator('.receipt-amount')), 'Desktop stopped amount below first screen');
   await page.locator('.wallet-test-tools > summary').click();
   await page.getByRole('checkbox', {name:'So sánh Bộ chấm hành vi và ScamRelay'}).check();
   check(await page.locator('.comparison strong').count() === 2, 'Desktop comparison decisions missing');
@@ -138,7 +138,7 @@ async (page) => {
   await page.locator('#outcome-title').focus();
   check(await page.evaluate(() => document.activeElement.id === 'outcome-title'), 'Outcome heading cannot receive focus');
   await page.evaluate(() => scrollTo(0, 0));
-  check(await visibleInViewport(page.getByRole('button', { name: 'Xem lại giao dịch', exact: true })), 'Result primary action below first screen');
+  check(await visibleInViewport(page.locator('.receipt-amount')), 'Stopped amount below first screen');
   await capture('wallet-result-mobile');
   await click('Chi tiết biên lai');
   check((await page.getByRole('dialog').innerText()).includes(stopped.receipt_id), 'Receipt not from response');
@@ -146,7 +146,7 @@ async (page) => {
   await click('Xem so sánh');
   check(await page.getByRole('dialog', { name: 'Cùng một giao dịch', exact: true }).isVisible(), 'Mobile comparison is not a sheet');
   await page.keyboard.press('Escape');
-  checks.push('shared form and challenge across breakpoint; desktop frame alignment', 'no preselection; close and reopen preserves pending selection', 'failed balance refresh stays unknown; retry reads server balance', 'receipt and comparison in mobile sheets; result action in first viewport');
+  checks.push('shared form and challenge across breakpoint; desktop frame alignment', 'no preselection; close and reopen preserves pending selection', 'failed balance refresh stays unknown; retry reads server balance', 'receipt and comparison in mobile sheets; stopped amount in first viewport, retry is secondary');
 
   await click('Xem lại giao dịch');
   await page.getByRole('combobox', { name: 'Ví gửi', exact: true }).selectOption('W-THU');

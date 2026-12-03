@@ -138,3 +138,22 @@ def test_regression_does_not_block_event_loop():
     r, ticks = run(scenario())
     assert r.benign_checked == len(big) and r.benign_flagged == 400   # kết quả không đổi so với chạy đồng bộ
     assert ticks > 10   # chạy đồng bộ trên event loop thì ticker không được chạy lần nào trước khi xong
+
+
+def test_regression_reuses_benign_vectors_across_runs():
+    """Hotfix 502 (03/12): tập sạch chỉ embed/đọc cache một lần mỗi matcher; các lượt sau chỉ embed biến thể."""
+    rule = rule_from()
+    m = SemanticMatcher(FakeEmbedder(), dim=64)
+    anchors = run(m.prepare_anchors(semantic_phrases(rule)))
+    first = run(run_regression(rule, anchors, matcher=m, corpus=CORPUS))
+    seen: list[int] = []
+    real = m.embed_texts
+
+    async def spy(texts):
+        seen.append(len(texts))
+        return await real(texts)
+
+    m.embed_texts = spy
+    second = run(run_regression(rule, anchors, matcher=m, corpus=CORPUS))
+    assert seen == [len(rule.variants)]
+    assert second.model_dump(exclude={"seconds"}) == first.model_dump(exclude={"seconds"})
