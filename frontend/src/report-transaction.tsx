@@ -6,6 +6,8 @@ import { recordReportedTransfer } from './transfer-learning';
 import { Surface } from './responsive-surface';
 import { useAgentApi } from './role-switch';
 import { contactHref, ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
+import { mockHistory, rememberCaseImage, sampleChats } from './demo-mocks';
+import { chatArtifact } from './scenario-artifact';
 
 export async function readEvidenceImage(file: File): Promise<string> {
   if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 8_000_000) throw new Error('Chọn ảnh JPG, PNG hoặc WebP, tối đa 8 MB.');
@@ -54,7 +56,12 @@ export function TransactionHistory({ walletId, changeKey, suspended, reportId, o
     {rows?.map(row => <article className="history-row" key={row.id}>
       <div><h3>{row.transfer_note || 'Không có nội dung'}</h3><p className="muted">{dateTime(row.created_at)} · {row.to_account_id}</p></div>
       <div><strong>{money(row.amount_vnd)}</strong><p>{row.decision ? decisionLabels[row.decision] : 'Đang chờ xử lý'}</p></div>
-      {row.status === 'COMMITTED' && <button className="button secondary compact" type="button" onClick={() => setReport(row)}>Báo cáo giao dịch này</button>}
+      {row.status === 'COMMITTED' && <button className="button danger compact report-scam-button" type="button" onClick={() => setReport(row)}>Báo cáo bị lừa</button>}
+    </article>)}
+    {rows && (mockHistory[walletId] ?? []).map(row => <article className="history-row history-row--mock" key={row.id}>
+      <div><h3>{row.note} <span className="simulation-chip">Mô phỏng</span></h3><p className="muted">{row.daysAgo} ngày trước · {row.to}</p></div>
+      <div><strong>{money(row.amount)}</strong><p>{row.result}</p></div>
+      <span className="muted history-mock-hint">Giao dịch mẫu để lịch sử không trống, không báo cáo được.</span>
     </article>)}
     {report && <ReportTransaction transaction={report} onClose={() => {setReport(null);onReportClose?.();}} />}
   </section>;
@@ -79,6 +86,7 @@ function ReportTransaction({ transaction, onClose }: { transaction: Schema<'Tran
     try {
       const record = await api.createCase({ incident_id: analysis.incident_id, transaction_id: transaction.id, source: 'POST_TX_REPORT' });
       setCaseId(record.case_id);
+      if (image) rememberCaseImage(record.case_id, image);
       if (session) recordReportedTransfer(session.workspace_id + ':' + revision, transaction, record.case_id);
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === 'CASE_EXISTS') {
@@ -104,10 +112,16 @@ function ReportTransaction({ transaction, onClose }: { transaction: Schema<'Tran
     <p>{money(transaction.amount_vnd)} · {transaction.transfer_note || 'Không có nội dung'}</p>
     {!result ? <form className="stack" onSubmit={submit}>
       <label>Mô tả sự việc<textarea rows={4} maxLength={5000} required value={description} disabled={busy} onChange={event => setDescription(event.target.value)} /></label>
-      <label>Ảnh bằng chứng (tùy chọn)<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || reading} onChange={async event => {
+      <label>Ảnh chụp đoạn chat hoặc bằng chứng (tùy chọn)<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || reading} onChange={async event => {
         const file = event.target.files?.[0]; setImage(null); setError(''); if (!file) return;
         setReading(true); try { setImage(await readEvidenceImage(file)); } catch (cause) { setError(messageOf(cause)); } finally { setReading(false); }
       }} /></label>
+      <fieldset className="sample-chat-picker"><legend>Hoặc chọn ảnh chụp đoạn chat mẫu</legend>
+        <div className="sample-chat-grid">{sampleChats.map(sample => { const shot = chatArtifact(sample.chat); return <button key={sample.id} type="button" className="sample-chat" aria-pressed={image === shot} disabled={busy || reading} onClick={() => setImage(image === shot ? null : shot)}>
+          <img src={'data:image/jpeg;base64,' + shot} alt="" /><span>{sample.title}</span></button>; })}</div>
+        <p className="muted">Ảnh mẫu là mô phỏng. Bản thật sẽ nhận ảnh chụp màn hình đoạn chat của chính người dùng.</p>
+      </fieldset>
+      {image && <figure className="risk-image-preview"><img src={'data:image/jpeg;base64,' + image} alt="Ảnh đoạn chat sẽ gửi kèm báo cáo" /><figcaption>Ảnh này được gửi kèm báo cáo và hiện trong hồ sơ của quản trị viên.</figcaption></figure>}
       <p className="privacy">Che thông tin cá nhân trước khi gửi. Nội dung được xử lý bởi Google Gemini.</p>
       <label className="check"><input type="checkbox" checked={consent} disabled={busy} onChange={event => setConsent(event.target.checked)} /> Đồng ý chuyển hồ sơ cho quản trị viên</label>
       <p className="muted">Bỏ chọn vẫn nhận được hướng dẫn hỗ trợ.</p>

@@ -17,21 +17,17 @@ export function LandingPage(_props: { loginRequest: number; onSignedIn: () => vo
   return <section className="landing-hero" aria-labelledby="landing-title">
     <div className="landing-intro">
       <h1 id="landing-title" tabIndex={-1}>Báo cáo. Để không ai trở thành nạn nhân tiếp theo.</h1>
-      <p>Dán nội dung đáng ngờ để nhận hướng dẫn. Chia sẻ báo cáo giúp chuyên viên xây luật bảo vệ người tiếp theo.</p>
-      <div className="landing-actions">
-        <Link className="button primary" to="/demo">Xem demo có hướng dẫn</Link>
-        <Link className="support-link" to="/app">Kiểm tra ngay</Link>
-      </div>
+      <p>Nhận tin nhắn hay cuộc gọi lạ? Kiểm tra trước khi chuyển tiền. Mỗi báo cáo được chuyên viên duyệt thành luật, để người sau gặp cùng thủ đoạn được cảnh báo kịp.</p>
+    <nav className="landing-journey" aria-labelledby="journey-title">
+      <h2 id="journey-title">Xem demo theo 3 bước</h2>
+      <ol className="clean-list">{journey.map((step, index) => <li key={step.to} className={index === 0 ? 'is-first' : undefined}>
+        <Link to={step.to}><span className="journey-index" aria-hidden="true">{index + 1}</span>
+          <span className="journey-text"><strong>{step.title}</strong><small>{step.detail}</small></span>{index === 0 && <span className="journey-start">Bắt đầu ở đây</span>}</Link>
+      </li>)}</ol>
+    </nav>
       <ol className="landing-relay clean-list" aria-label="Từ báo cáo đến bảo vệ giao dịch">{stages.map(stage => <li key={stage.label}>
         <Icon name={stage.icon} /><span>{stage.label}</span>
       </li>)}</ol>
-    <nav className="landing-journey" aria-labelledby="journey-title">
-      <h2 id="journey-title">Xem demo theo 3 bước</h2>
-      <ol className="clean-list">{journey.map((step, index) => <li key={step.to}>
-        <Link to={step.to}><span className="journey-index" aria-hidden="true">{index + 1}</span>
-          <span className="journey-text"><strong>{step.title}</strong><small>{step.detail}</small></span></Link>
-      </li>)}</ol>
-    </nav>
     </div>
     <figure className="relay-scene">
       <figcaption>Từ một báo cáo đến sự bảo vệ cộng đồng</figcaption>
