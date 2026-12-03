@@ -261,9 +261,17 @@ def _issue_challenge(s: Session, row_tx: Transaction, row: RelayRuleRow, rule: R
                      baseline: BaselineView, *, reason: str = "RULE_MATCH",
                      context_notice_vi: str | None = None) -> EvaluateResponse:
     q = rule.jit_purpose_question
+    options = [o.model_dump() for o in q.options]
+    if config.COACHED_CHALLENGE:
+        unclear_index = next((i for i, option in enumerate(options) if option["outcome"] == "UNCLEAR"), len(options))
+        options.insert(unclear_index, {
+            "id": new_id("OPT"), "label_vi": config.COACHED_OPTION_LABEL_VI, "outcome": "TACTIC_MATCH",
+        })
+        if reason == "RULE_MATCH":
+            context_notice_vi = config.RULE_MATCH_NOTICE_VI.format(note=row_tx.transfer_note)
     ch = Challenge(
         id=new_id("CH"), workspace_id=row_tx.workspace_id, tx_id=row_tx.id, rule_id=row.id, rule_version=row.version,
-        options_json=[o.model_dump() for o in q.options], floor_decision=floor.decision,
+        options_json=options, floor_decision=floor.decision,
         floor_reasons=list(floor.reasons), expires_at=utcnow() + timedelta(minutes=config.CHALLENGE_TTL_MINUTES),
     )
     row_tx.status = "PENDING_CHALLENGE"
@@ -276,7 +284,7 @@ def _issue_challenge(s: Session, row_tx: Transaction, row: RelayRuleRow, rule: R
     return EvaluateResponse(
         tx_id=row_tx.id, status="CHALLENGE_JIT", decision=None,
         challenge=ChallengeOut(challenge_id=ch.id, question_vi=q.question_vi,
-                               options=[ChallengeOptionOut(id=o.id, label_vi=o.label_vi) for o in q.options],
+                               options=[ChallengeOptionOut(id=o["id"], label_vi=o["label_vi"]) for o in options],
                                anti_coaching_notice_vi=q.anti_coaching_notice_vi, expires_at=ch.expires_at,
                                context_notice_vi=context_notice_vi),
         baseline=baseline, reason_codes=list(row_tx.reason_codes), matched_rule_id=row.id, receipt_id=None,
@@ -330,7 +338,8 @@ def submit(s: Session, workspace_id: str, req: SubmitChallengeRequest) -> Submit
 
         # 4) đọc lại luật; 5) StagePolicy; 7) max với mức sàn
         row = s.get(RelayRuleRow, ch.rule_id)
-        reasons = list(floor.reasons)
+        issuance_reasons = [reason for reason in tx.reason_codes if reason in ("RULE_MATCH", "INFLOW_CONVERGENCE")]
+        reasons = list(dict.fromkeys([*floor.reasons, *issuance_reasons]))
         action = stage_action(row.stage, outcome) if row is not None else None
         if action is None:
             reasons.append("RULE_NO_LONGER_ACTIVE")

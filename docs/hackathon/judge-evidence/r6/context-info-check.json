@@ -1,0 +1,11 @@
+{
+  "result": "PASS",
+  "checks": [
+    "Giải thích kết quả kiểm thử luật @ 1440",
+    "Giải thích giai đoạn và thời hạn áp dụng @ 1440",
+    "Giải thích kết quả kiểm thử luật @ 390",
+    "Giải thích giai đoạn và thời hạn áp dụng @ 390",
+    "Giải thích biện pháp bảo vệ ví @ 1440",
+    "Giải thích biện pháp bảo vệ ví @ 390"
+  ]
+}

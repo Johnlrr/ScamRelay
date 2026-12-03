@@ -41,7 +41,7 @@ export function RuleStatsCard({ ruleId }: { ruleId: string }) {
     && Object.values(data.answered).every((value) => value === 0) && !data.last_hit_at;
   return <section className="panel stack rule-stats" aria-labelledby="rule-stats-title" aria-busy={loading}>
     <div className="section-title"><h2 id="rule-stats-title">Sau khi bật</h2>
-      <button type="button" className="text-button" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>Làm mới</button></div>
+      <button type="button" className="button secondary compact" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>Làm mới</button></div>
     {loading && <p role="status">Đang tải thống kê…</p>}
     <ErrorNotice error={error} />
     {error && <button type="button" className="button secondary self-start" onClick={() => setRefresh((value) => value + 1)}>Thử lại thống kê</button>}

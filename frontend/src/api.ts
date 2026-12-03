@@ -16,14 +16,22 @@ export async function request<T>(
   const headers = new Headers({ Accept: 'application/json' });
   if (options.token) headers.set('Authorization', 'Bearer ' + options.token);
   if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+  const method = options.method ?? 'GET';
+  const send = () => fetch(path, {
+    method,
+    headers,
+    credentials: 'same-origin',
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  // Chỉ GET mới lặp lại an toàn. PUT /draft tăng phiên bản và ghi audit mỗi lần gọi, nên không tự thử lại.
+  const idempotent = method === 'GET';
   let response: Response;
   try {
-    response = await fetch(path, {
-      method: options.method ?? 'GET',
-      headers,
-      credentials: 'same-origin',
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
+    response = await send();
+    if (idempotent && [502, 503, 504].includes(response.status)) {
+      await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      response = await send();
+    }
   } catch {
     throw new Error('Không kết nối được với hệ thống. Kiểm tra kết nối trước khi thao tác lại.');
   }

@@ -1,5 +1,6 @@
 async (page) => {
   page.setDefaultTimeout(15000);
+  await page.setViewportSize({width:1365,height:900});
   const base = new URL(page.url()).origin;
   if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('QA requires the isolated local server');
   const openDetail = async (label) => {
@@ -7,6 +8,9 @@ async (page) => {
     if (await trigger.isVisible().catch(() => false)) await trigger.click();
   };
   const nav = async (name) => {
+    const overlay = page.getByRole('dialog');
+    if (await page.locator('[role=dialog][data-state=open]').count()) await overlay.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await page.locator('[role=dialog]').waitFor({state:'detached'});
     const direct = page.getByRole('link', { name, exact: true });
     if (await direct.isVisible().catch(() => false)) return direct.click();
     await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
@@ -33,10 +37,12 @@ async (page) => {
   const login = async () => {
     await page.getByRole('textbox', {name:'Tên đăng nhập'}).fill('judge_01');
     await page.getByLabel('Mật khẩu', {exact:true}).fill('local-demo-only');
+    check(await page.getByRole('textbox', {name:'Tên đăng nhập'}).inputValue() === 'judge_01' && await page.getByLabel('Mật khẩu', {exact:true}).inputValue() === 'local-demo-only', 'Login focus moved during input');
     await page.getByRole('button', {name:'Đăng nhập', exact:true}).click();
   };
   await page.getByRole('link', {name:'ScamRelay', exact:true}).click();
-  await page.locator('header').getByRole('link', {name:'Đăng nhập',exact:true}).click();
+  await page.locator('.landing-header').waitFor({state:'visible'});
+  await page.locator('.landing-header').getByRole('link', {name:'Đăng nhập',exact:true}).click();
   await page.getByRole('textbox', {name:'Tên đăng nhập'}).fill('judge_01');
   await page.getByLabel('Mật khẩu', {exact:true}).fill('incorrect-local-password');
   await page.getByRole('button', {name:'Đăng nhập', exact:true}).click();
@@ -63,7 +69,7 @@ async (page) => {
   check(!await page.locator('.landing-login').evaluate(node => node.open), 'Mobile login expanded by default');
   await page.getByRole('link', {name:'Đăng nhập',exact:true}).click();
   await page.getByRole('textbox', {name:'Tên đăng nhập'}).waitFor();
-  check(await page.getByRole('textbox', {name:'Tên đăng nhập'}).evaluate(node => node === document.activeElement), 'Header login did not focus username');
+  await page.waitForFunction(()=>document.activeElement?.matches('input[name="username"]'));
   await page.getByRole('textbox', {name:'Tên đăng nhập'}).fill('judge_01');
   await page.getByLabel('Mật khẩu', {exact:true}).fill('local-demo-only');
   await page.setViewportSize({width:1365,height:900});
@@ -104,7 +110,7 @@ async (page) => {
   await page.locator('header').getByRole('link', {name:'Đăng nhập',exact:true}).click();
   await page.getByRole('textbox', {name:'Tên đăng nhập'}).waitFor();
   check(new URL(page.url()).pathname === '/demo', 'Demo login left the current page');
-  check(await page.getByRole('textbox', {name:'Tên đăng nhập'}).evaluate(node => node === document.activeElement), 'Demo header did not focus the login form');
+  await page.waitForFunction(()=>document.activeElement?.matches('input[name="username"]'));
   await login();
   await page.getByRole('button', {name:'Bắt đầu demo', exact:true}).click();
   await page.getByRole('button', {name:'Xác nhận đặt lại', exact:true}).click();

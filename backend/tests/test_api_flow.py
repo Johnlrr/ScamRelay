@@ -140,7 +140,7 @@ def test_golden_demo_flow(client):
     # 7) chú Hùng sau khi có luật → bị hỏi; chọn TACTIC_MATCH → STOP_AND_EXPLAIN, 0đ rời ví
     r = c.post("/v1/gateway/evaluate-transfer", headers=h, json=HUNG_TX).json()
     assert r["status"] == "CHALLENGE_JIT" and r["decision"] is None and r["matched_rule_id"] == rid
-    assert len(r["challenge"]["options"]) == 4
+    assert len(r["challenge"]["options"]) == 5   # 4 phương án của luật + lựa chọn đang được hướng dẫn khi phát câu hỏi
     assert all(set(o) == {"id", "label_vi"} for o in r["challenge"]["options"])               # INV-12
     assert r["challenge"]["anti_coaching_notice_vi"] == config.ANTI_COACHING_NOTICE_VI
     ch = r["challenge"]["challenge_id"]

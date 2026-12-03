@@ -9,6 +9,9 @@ async (page) => {
     if (await trigger.isVisible().catch(() => false)) await trigger.click();
   };
   const nav = async (name) => {
+    const overlay = page.getByRole('dialog');
+    if (await page.locator('[role=dialog][data-state=open]').count()) await overlay.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await page.locator('[role=dialog]').waitFor({state:'detached'});
     const direct = page.getByRole('link', { name, exact: true });
     if (await direct.isVisible().catch(() => false)) return direct.click();
     await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
@@ -198,14 +201,14 @@ async (page) => {
   for (const width of widths) {
     await page.setViewportSize({ width, height: 844 });
     await overflow('ops-populated', width);
-    const columns = await page.locator('.ops-layout').evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
-    check(columns === (width >= 960 ? 2 : 1), 'Wrong ops breakpoint at ' + width);
-    await page.locator('.section-nav a[href="#rule-test"]').click();
-    const navBounds = await page.locator('.section-nav').boundingBox();
+    const layout = await page.locator('.review-layout').evaluate(node => ({display:getComputedStyle(node).display, columns:getComputedStyle(node).gridTemplateColumns.split(' ').length}));
+    check(width >= 960 ? layout.display === 'grid' && layout.columns === 2 : layout.display === 'flex', 'Wrong review breakpoint at ' + width);
+    check(!await page.locator('.ops-sidebar').isVisible(), 'Permanent sidebar returned / ' + width);
+    await page.locator('#rule-test').scrollIntoViewIfNeeded();
     const testBounds = await page.locator('#rule-test').boundingBox();
-    check(testBounds.y >= -1 && (width < 960 || navBounds.y >= -1 && testBounds.y >= navBounds.y + navBounds.height - 1), 'Navigation hides the test section / ' + width);
+    check(testBounds.y >= -1, 'Test section hidden / ' + width);
   }
-  const approve = page.getByRole('button', { name: 'Duyệt luật', exact: true });
+  const approve = page.locator('#rule-approve .button.primary');
   if (!await page.locator('.approval-options').evaluate(node => node.open)) await page.locator('.approval-options > summary').click();
   await page.getByRole('radio', { name: 'Hỏi mục đích', exact: true }).check();
   check(await approve.isDisabled(), 'Flagged rule approved without override');
@@ -213,11 +216,15 @@ async (page) => {
   check(await approve.isDisabled(), 'Short override accepted');
   await page.getByRole('textbox', { name: 'Lý do ghi đè nếu vẫn muốn duyệt' }).fill('Kiểm tra giao diện bằng dữ liệu tổng hợp.');
   check(await approve.isEnabled(), 'Valid override no longer permitted');
+  await page.setViewportSize({width:1365,height:936});
+  await openDetail('Sửa bản nháp');
   await page.getByRole('textbox', { name: 'Cụm loại trừ', exact: true }).fill('dịch vụ kế toán');
-  await page.locator('.section-nav a[href="#rule-approve"]').click();
+  await page.getByRole('dialog').getByRole('button',{name:'Đóng',exact:true}).click();
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
+  check(await approve.isDisabled(), 'Closing editor changed pending-phrase gating');
+  await openDetail('Sửa bản nháp');
   check(await page.getByRole('textbox', { name: 'Cụm loại trừ', exact: true }).inputValue() === 'dịch vụ kế toán', 'Section navigation discarded a pending phrase');
   check(await approve.isDisabled(), 'Section navigation changed approval gating');
-  await page.locator('.section-nav a[href="#rule-draft"]').click();
   await page.locator('.exclusion-editor').getByRole('button', { name: 'Thêm', exact: true }).click();
   check(await approve.isDisabled(), 'Dirty draft allowed approval');
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
@@ -225,6 +232,8 @@ async (page) => {
   check(await approve.isDisabled(), 'Stale regression allowed approval');
   await page.getByRole('button', { name: 'Chạy kiểm thử', exact: true }).click();
   await page.locator('.metric--success').waitFor();
+  await page.getByRole('dialog').getByRole('button',{name:'Đóng',exact:true}).click();
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
   await page.getByRole('radio', { name: 'Hỏi mục đích', exact: true }).check();
   await approve.click();
   await page.getByRole('heading', { name: 'Sau khi bật', exact: true }).waitFor();
@@ -325,11 +334,12 @@ async (page) => {
 
   await page.goto(base + '/ops');
   await page.locator('.ops-sidebar .list-item').last().click();
-  await page.getByRole('button', { name: 'Thu hồi luật', exact: true }).click();
+  await page.getByRole('button', { name: /^(Thu hồi luật|Bỏ luật nháp)$/ }).click();
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
-  check(await page.getByRole('button', { name: 'Thu hồi luật', exact: true }).isVisible(), 'Cancel rollback changed rule');
-  await page.getByRole('button', { name: 'Thu hồi luật', exact: true }).click();
-  await page.getByRole('button', { name: 'Xác nhận thu hồi', exact: true }).click();
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
+  check(await page.getByRole('button', { name: /^(Thu hồi luật|Bỏ luật nháp)$/ }).isVisible(), 'Cancel rollback changed rule');
+  await page.getByRole('button', { name: /^(Thu hồi luật|Bỏ luật nháp)$/ }).click();
+  await page.getByRole('button', { name: /^Xác nhận (thu hồi|bỏ nháp)$/ }).click();
   await page.getByText('Đã thu hồi luật.', { exact: true }).waitFor();
 
   await page.goto(base + '/help');

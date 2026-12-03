@@ -1,8 +1,10 @@
+import { Accordion } from './accordion';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, dateTime, decisionLabels, messageOf, money, type Schema } from './api';
 import { PurposeChoices } from './purpose-question';
 import { Icon } from './icon';
+import { InfoHint } from './info-hint';
 import { DemoNext } from './demo-guide';
 import { TransferComparison } from './transfer-comparison';
 import { ResponsiveDetail, Surface } from './responsive-surface';
@@ -33,7 +35,7 @@ function WalletExperience() {
   const [note, setNote] = useState(guidedTransfer?.transfer_note ?? '');
   const [evaluation, setEvaluation] = useState<Schema<'EvaluateResponse'> | null>(null);
   const [result, setResult] = useState<Result | null>(null);
-  const [compare, setCompare] = useState(false);
+  const [compare, setCompare] = useState(true);
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [option, setOption] = useState('');
@@ -216,6 +218,9 @@ function WalletExperience() {
 
   const decision = result?.decision;
   const paid = decision === 'ALLOW' || decision === 'ALLOW_WITH_WARNING';
+  // Khi tiền đã được giữ lại, lời giải thích và kênh chính thức đứng trước; nút xem lại chỉ là thao tác phụ.
+  const reviewButton = (tone: 'primary' | 'secondary') => <button type="button" className={'button ' + tone} disabled={busy}
+    onClick={() => { setResult(null); setEvaluation(null); setError(''); window.requestAnimationFrame(() => formButton.current?.focus()); }}>Xem lại giao dịch</button>;
   const receipt = <div className="receipt-details stack">
     <dl>
       <div><dt>Biên lai</dt><dd><code>{result?.receipt_id ?? 'Chưa có biên lai'}</code></dd></div>
@@ -228,41 +233,48 @@ function WalletExperience() {
     {receiptError && <button className="button secondary" type="button" disabled={busy} onClick={() => void refreshWallets(submittedTransfer!.wallet_id, result?.tx_id)}>Làm mới biên lai</button>}
   </div>;
   const comparison = <div className="wallet-comparison panel stack">
-    <h2>Cùng một giao dịch</h2>
-    <p className="muted">Đối chiếu quyết định từ lượt kiểm tra thực tế.</p>
+    <div className="comparison-heading"><h2>Cùng một giao dịch</h2>
+      <InfoHint label="Giải thích so sánh hai lớp bảo vệ">
+        <strong>Kiểm tra hành vi</strong>
+        <span>Lớp kiểm tra nền dựa trên số tiền, người nhận mới, tuổi tài khoản, tần suất chuyển và từ khóa đã biết.</span>
+        <strong>ScamRelay</strong>
+        <span>Giữ mức bảo vệ của lớp nền, bổ sung luật từ báo cáo đã được chuyên viên duyệt và tín hiệu tài khoản nhận.</span>
+        <span>Hai kết quả áp dụng cho cùng một giao dịch mô phỏng, không phải hai lần chuyển tiền.</span>
+      </InfoHint>
+    </div>
+    <p className="muted">Đối chiếu kiểm tra hành vi với bảo vệ bổ sung từ báo cáo đã duyệt.</p>
+    <label className="check"><input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} /> Hiện so sánh hai lớp bảo vệ</label>
     {submittedTransfer && <dl className="comparison-transfer">
       <div><dt>Số tiền đề nghị</dt><dd>{money(submittedTransfer.amount_vnd)}</dd></div>
       <div><dt>Người nhận</dt><dd>{submittedTransfer.to_account_id}</dd></div>
       <div><dt>Nội dung</dt><dd>{submittedTransfer.transfer_note || 'Không có nội dung'}</dd></div>
     </dl>}
-    <details className="wallet-test-tools" open={compare} onToggle={(event) => setCompare(event.currentTarget.open)}>
-      <summary>Công cụ kiểm thử</summary><div className="wallet-tools">
-        <label className="check"><input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} /> So sánh Bộ chấm hành vi và ScamRelay</label>
-        {lastTransfer && !demo && <button type="button" className="text-button" onClick={replay} disabled={busy || pending}>Chạy lại giao dịch vừa rồi</button>}
-      </div>
-    </details>
-    {(compare || demo) && evaluation && <div className="comparison" aria-label="So sánh quyết định">
-      <div><small>Bộ chấm hành vi</small><strong>{decisionLabels[evaluation.baseline.as_final]}</strong></div>
+    {lastTransfer && !demo && <Accordion className="wallet-test-tools" title={<>Công cụ kiểm thử</>}><div className="wallet-tools">
+      <button type="button" className="text-button" onClick={replay} disabled={busy || pending}>Chạy lại giao dịch vừa rồi</button>
+    </div></Accordion>}
+    {compare && !evaluation && <p className="comparison-empty muted">Chuyển thử để xem quyết định của từng lớp bảo vệ.</p>}
+    {compare && evaluation && <div className="comparison" aria-label="So sánh quyết định">
+      <div><small>Kiểm tra hành vi</small><strong>{decisionLabels[evaluation.baseline.as_final]}</strong></div>
       <div><small>ScamRelay</small><strong>{decision ? decisionLabels[decision] : expired ? 'Câu hỏi đã hết hạn' : 'Chờ xác nhận mục đích'}</strong></div>
     </div>}
     <TransferComparison />
     {evaluation?.rule_active_for_seconds != null && <Notice>Luật mới có hiệu lực {evaluation.rule_active_for_seconds < 60 ? 'chưa đầy một phút' : Math.floor(evaluation.rule_active_for_seconds / 60) + ' phút'} trước.</Notice>}
-    {!evaluation && <p className="privacy">Kiểm tra giao dịch để xem quyết định của hệ thống.</p>}
   </div>;
 
   return <div className="wallet-layout">
     <div className="wallet-device" ref={frame}>
+      <div className="wallet-hardware" aria-hidden="true"><span /></div>
       <div className="wallet-brand"><span className="brand-mark"><Icon name="wallet" /></span>VietWallet <small>Sandbox</small></div>
       <div className="stack wallet-flow">
         {!result && <h1>Chuyển tiền</h1>}
-        {!!wallets && !result && <div className="wallet-account stack">
-          {!result && <label>Ví gửi<select value={walletId} onChange={(event) => { setWalletId(event.target.value); setBalanceStale(false); }} required disabled={formLocked}>
-            {wallets.wallets.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select></label>}
-          {wallet && <div className="balance-card"><small>Số dư mô phỏng · {wallet.label}</small><strong>{balanceStale ? 'Chưa cập nhật' : money(wallet.balance_vnd)}</strong></div>}
+        {!result && <div className="wallet-account stack" aria-busy={!wallets && !error}>
+          <label>Ví gửi<select value={walletId} onChange={(event) => { setWalletId(event.target.value); setBalanceStale(false); }} required disabled={!wallets || formLocked}>
+            {wallets ? wallets.wallets.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)
+              : <option value={walletId}>{error ? 'Chưa tải được ví' : 'Đang tải ví…'}</option>}
+          </select></label>
+          <div className="balance-card"><small>Số dư mô phỏng{wallet ? ' · ' + wallet.label : ''}</small><strong>{wallet ? balanceStale ? 'Chưa cập nhật' : money(wallet.balance_vnd) : '—'}</strong></div>
         </div>}
         {wallet?.protective_hold_notice && <Notice tone="warning">{wallet.protective_hold_notice}</Notice>}
-        {!wallets && !error && <Notice>Đang tải ví…</Notice>}
         {!result && <form className="wallet-form panel stack" onSubmit={transfer}>
           <h3 className="sr-only">Thông tin giao dịch</h3>
           <label>Người nhận<select value={recipient} onChange={(event) => setRecipient(event.target.value)} required disabled={formLocked}>
@@ -288,11 +300,14 @@ function WalletExperience() {
           <strong className="receipt-amount">{paid ? transaction ? money(transaction.amount_vnd) : 'Đang cập nhật biên lai…' : '0 đ rời ví'}</strong>
           <dl className="balance-proof"><div><dt>Số dư trước</dt><dd>{balanceBefore == null ? 'Chưa cập nhật' : money(balanceBefore)}</dd></div>
             <div className="balance-card"><dt>Số dư sau</dt><dd><strong>{balanceAfter == null ? 'Chưa cập nhật' : money(balanceAfter)}</strong></dd></div></dl>
-          <button type="button" className="button primary" disabled={busy} onClick={() => { setResult(null); setEvaluation(null); setError(''); window.requestAnimationFrame(() => formButton.current?.focus()); }}>Xem lại giao dịch</button>
+          {paid && reviewButton('primary')}
           {result.message_vi && <p>{result.message_vi}</p>}
           {'tactic_alert_vi' in result && result.tactic_alert_vi && <p>{result.tactic_alert_vi}</p>}
-          {result.retry_after && <p>Có thể thử lại sau {dateTime(result.retry_after)}.</p>}
           <ContactLinks channels={result.official_channels} />
+          {!paid && <>
+            {result.retry_after && <p className="muted">Có thể thử lại sau {dateTime(result.retry_after)}.</p>}
+            {reviewButton('secondary')}
+          </>}
           {evaluation?.matched_rule_id && !reported && <button type="button" className="text-button" disabled={busy} onClick={feedback}>Báo nhầm</button>}
           {reported && <Notice tone="success">{reported}</Notice>}
         </section>}

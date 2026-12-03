@@ -1,0 +1,91 @@
+{
+  "notice": "Tập dev tổng hợp, kiểm chứng cơ chế, không phải held-out, không phải hiệu quả trên người thật.",
+  "method": "Mỗi ca dùng workspace mới; so sánh hai công tắc tắt/bật; ngưỡng không đổi.",
+  "counts": {
+    "before": {
+      "blank_note_intervention_without_debit": "0/2",
+      "coached_choice_stops_without_debit": "0/1",
+      "negative_control_unaffected": "1/1"
+    },
+    "after": {
+      "blank_note_intervention_without_debit": "2/2",
+      "coached_choice_stops_without_debit": "1/1",
+      "negative_control_unaffected": "1/1"
+    }
+  },
+  "measurements": {
+    "benign_then_blank": {
+      "before": {
+        "status": "FINAL",
+        "decision": "ALLOW",
+        "reason_codes": [
+          "PARTNER_ALLOW"
+        ],
+        "intervened": false,
+        "no_debit": false
+      },
+      "after": {
+        "status": "CHALLENGE_JIT",
+        "decision": null,
+        "reason_codes": [
+          "PARTNER_ALLOW",
+          "INFLOW_CONVERGENCE"
+        ],
+        "intervened": true,
+        "no_debit": true
+      }
+    },
+    "late_report_then_blank": {
+      "before": {
+        "status": "FINAL",
+        "decision": "ALLOW",
+        "reason_codes": [
+          "PARTNER_ALLOW"
+        ],
+        "intervened": false,
+        "no_debit": false
+      },
+      "after": {
+        "status": "FINAL",
+        "decision": "HOLD_15M",
+        "reason_codes": [
+          "PARTNER_ALLOW",
+          "INFLOW_CONVERGENCE_NO_RULE"
+        ],
+        "intervened": true,
+        "no_debit": true
+      }
+    },
+    "coached_choice": {
+      "before": {
+        "available": false,
+        "stopped_without_debit": false
+      },
+      "after": {
+        "available": true,
+        "decision": "STOP_AND_EXPLAIN",
+        "stopped_without_debit": true
+      }
+    },
+    "no_evidence": {
+      "before": {
+        "status": "FINAL",
+        "decision": "ALLOW",
+        "reason_codes": [
+          "PARTNER_ALLOW"
+        ],
+        "intervened": false,
+        "no_debit": false
+      },
+      "after": {
+        "status": "FINAL",
+        "decision": "ALLOW",
+        "reason_codes": [
+          "PARTNER_ALLOW"
+        ],
+        "intervened": false,
+        "no_debit": false
+      }
+    }
+  }
+}

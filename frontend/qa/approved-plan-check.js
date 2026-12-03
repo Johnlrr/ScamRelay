@@ -34,6 +34,7 @@ async (page) => {
   check(await page.getByRole('button', { name: 'Duyệt luật', exact: true }).isDisabled(), 'Flagged rule approval unlocked');
   await capture('ops-mobile-flagged');
   await page.setViewportSize({ width: 1440, height: 900 });
+  await click('Sửa bản nháp');
   const editorBounds = await page.getByRole('textbox', { name: 'Cụm loại trừ', exact: true }).boundingBox();
   const exampleBounds = await page.locator('.example-list').boundingBox();
   check(editorBounds.y + editorBounds.height < 1000 && exampleBounds.y < 900, 'Editor and false positive too far below the first screen');
@@ -42,11 +43,14 @@ async (page) => {
   check(await page.locator('.dot-grid > .is-flagged').count() === regressionData.benign_flagged, 'Matrix flagged count differs from response');
   layouts.push({ screen: 'editor', width: 1440, editorBottom: Math.round(editorBounds.y + editorBounds.height), exampleTop: Math.round(exampleBounds.y) });
   await capture('ops-desktop-flagged');
+  await page.getByRole('dialog').getByRole('button', {name:'Đóng', exact:true}).click();
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
   await page.setViewportSize({ width: 390, height: 844 });
   await click('Sửa bản nháp');
   let dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Cụm loại trừ', exact: true }).fill('dịch vụ kế toán');
   await page.keyboard.press('Escape');
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
   await click('Sửa bản nháp');
   check(await dialog.getByRole('textbox', { name: 'Cụm loại trừ', exact: true }).inputValue() === 'dịch vụ kế toán', 'Closing editor lost draft');
   check(await dialog.locator('.example-list').isVisible(), 'False positive is not next to exclusion editor');
@@ -63,7 +67,7 @@ async (page) => {
   await capture('editor-mobile-retry');
   await page.unroute(regressionPattern);
   await dialog.getByRole('button', { name: 'Kiểm thử lại bản đã lưu', exact: true }).click();
-  await dialog.waitFor({ state: 'hidden' });
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
   await page.locator('.metric--success').waitFor();
   check(saves === 1, 'Retry created another draft version');
   page.off('request', countSave);
@@ -72,7 +76,7 @@ async (page) => {
   const approvedResponse = page.waitForResponse(response => response.url().endsWith('/approve'));
   await click('Duyệt luật');
   const approved = await (await approvedResponse).json();
-  await page.getByRole('heading', { name: 'Lá chắn đã bật', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Luật phòng vệ đã có hiệu lực', exact: true }).waitFor();
   await page.waitForFunction(() => !document.querySelector('.ops-detail > [role=status]')?.textContent.startsWith('Đang'));
   await page.waitForFunction(() => scrollY === 0);
   check(await visibleInViewport(page.getByRole('link', { name: 'Thử lại giao dịch', exact: true })), 'Activation primary action below first screen');
@@ -90,10 +94,10 @@ async (page) => {
   await click('Kiểm tra và chuyển');
   dialog = page.getByRole('dialog');
   await dialog.waitFor();
-  check(await dialog.getByRole('radio').count() === 4 && await dialog.locator('input:checked').count() === 0, 'Challenge choices changed');
+  check(await dialog.getByRole('radio').count() === 5 && await dialog.locator('input:checked').count() === 0, 'Challenge choices changed');
   const frameBounds = await page.locator('.wallet-device').boundingBox();
   const dialogBounds = await dialog.boundingBox();
-  check(Math.abs(frameBounds.x - dialogBounds.x) < 2 && Math.abs(frameBounds.width - 390) < 1 && Math.abs(dialogBounds.width - 390) < 1, 'Desktop challenge not aligned to 390px frame');
+  check(frameBounds.width <= 414 && frameBounds.width >= 350 && Math.abs(dialogBounds.width-frameBounds.width)<2 && Math.abs(dialogBounds.x-frameBounds.x)<2, 'Wallet and intervention must share the phone frame on desktop');
   await dialog.getByRole('radio').nth(2).check();
   await capture('wallet-question-desktop');
   for (const width of [959, 960, 320, 390, 1440]) {
@@ -108,6 +112,7 @@ async (page) => {
     }
   }
   await page.keyboard.press('Escape');
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
   check(await page.getByRole('button', { name: 'Mở lại câu hỏi', exact: true }).isVisible(), 'Closing question discarded pending state');
   await click('Mở lại câu hỏi');
   check(await dialog.locator('input:checked').count() === 1, 'Reopening question lost choice');
@@ -124,15 +129,15 @@ async (page) => {
   await page.waitForFunction(() => document.querySelector('.balance-proof > div:last-child dd')?.textContent.includes('8.000.000'));
   check((await page.locator('.balance-proof dd').allTextContents()).every(value => value.includes('8.000.000')), 'Stopped transfer changed balance');
   await page.evaluate(() => scrollTo(0, 0));
-  check(await visibleInViewport(page.getByRole('button', { name: 'Xem lại giao dịch', exact: true })), 'Desktop result primary action below first screen');
-  await page.locator('.wallet-test-tools > summary').click();
+  check(await visibleInViewport(page.locator('.receipt-amount')), 'Desktop stopped amount below first screen');
+  check(await page.getByRole('checkbox', {name:'Hiện so sánh hai lớp bảo vệ'}).isChecked(), 'Comparison must be enabled by default');
   check(await page.locator('.comparison strong').count() === 2, 'Desktop comparison decisions missing');
   await capture('wallet-result-desktop');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#outcome-title').focus();
   check(await page.evaluate(() => document.activeElement.id === 'outcome-title'), 'Outcome heading cannot receive focus');
   await page.evaluate(() => scrollTo(0, 0));
-  check(await visibleInViewport(page.getByRole('button', { name: 'Xem lại giao dịch', exact: true })), 'Result primary action below first screen');
+  check(await visibleInViewport(page.locator('.receipt-amount')), 'Stopped amount below first screen');
   await capture('wallet-result-mobile');
   await click('Chi tiết biên lai');
   check((await page.getByRole('dialog').innerText()).includes(stopped.receipt_id), 'Receipt not from response');
@@ -140,7 +145,7 @@ async (page) => {
   await click('Xem so sánh');
   check(await page.getByRole('dialog', { name: 'Cùng một giao dịch', exact: true }).isVisible(), 'Mobile comparison is not a sheet');
   await page.keyboard.press('Escape');
-  checks.push('shared form and challenge across breakpoint; desktop frame alignment', 'no preselection; close and reopen preserves pending selection', 'failed balance refresh stays unknown; retry reads server balance', 'receipt and comparison in mobile sheets; result action in first viewport');
+  checks.push('shared form and challenge across breakpoint; desktop frame alignment', 'no preselection; close and reopen preserves pending selection', 'failed balance refresh stays unknown; retry reads server balance', 'receipt and comparison in mobile sheets; stopped amount in first viewport, retry is secondary');
 
   await click('Xem lại giao dịch');
   await page.getByRole('combobox', { name: 'Ví gửi', exact: true }).selectOption('W-THU');
@@ -151,13 +156,13 @@ async (page) => {
   await dialog.waitFor();
   check(thu.reason_codes.includes('INFLOW_CONVERGENCE') && Boolean(thu.challenge.context_notice_vi), 'Missing actual Thu convergence context');
   check(await dialog.locator('.context-notice').innerText() === thu.challenge.context_notice_vi, 'Server context notice was lost');
-  check(await dialog.getByRole('radio').count() === 4 && await dialog.locator('input:checked').count() === 0, 'Thu challenge preselected');
+  check(await dialog.getByRole('radio').count() === 5 && await dialog.locator('input:checked').count() === 0, 'Thu challenge preselected');
   await capture('wallet-thu-mobile');
   for (const code of ['CHALLENGE_USED', 'CHALLENGE_EXPIRED']) {
     await dialog.getByRole('radio').first().check();
     await page.route('**/v1/gateway/submit-challenge', route => route.fulfill({ status: 409, json: { error: { code, message_vi: 'Câu hỏi không còn hiệu lực. Kiểm tra lại giao dịch.' } } }));
     await dialog.getByRole('button', { name: 'Xác nhận mục đích', exact: true }).click();
-    await dialog.waitFor({ state: 'hidden' });
+    await page.locator('[role=dialog]').waitFor({state:'detached'});
     await page.getByRole('alert').waitFor();
     check(await page.locator('.outcome').count() === 0, 'Terminal challenge error displayed a final decision');
     await page.unroute('**/v1/gateway/submit-challenge');

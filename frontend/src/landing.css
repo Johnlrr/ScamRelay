@@ -20,9 +20,20 @@
 .landing-relay .icon { color:var(--relay); }
 .landing-login { max-width:25rem; margin-top:1.25rem; border-top:1px solid rgb(246 220 232 / 30%); scroll-margin-block:1rem; }
 .landing-login summary { color:var(--hero-muted); }
-.landing-login .login-form { margin-block:.5rem 1rem; padding:1.25rem; color:var(--ink); background:white; }
+.landing-login .login-form { margin-block:.5rem 1rem; padding:1.25rem; }
 .landing-login .login-form :focus-visible { outline-color:var(--brand-pressed); }
 .landing-account { margin-top:1.5rem; padding:1.25rem; max-width:27rem; color:var(--ink); }
+.landing-shell .landing-login.accordion { --wine:var(--hero-muted); --line:rgb(241 228 232 / 24%); --accordion-hover:rgb(241 228 232 / 8%); max-width:25rem; margin-top:1.25rem; border-top:1px solid var(--line); border-bottom:0; }
+.landing-shell .landing-login.accordion>summary { color:var(--hero-muted); }
+.landing-shell :is(.landing-login .login-form,.landing-account) { --brand:#AE245E; --brand-pressed:#8B1D4B; --ink:#2D1420; --muted:#4E3040; color:var(--ink); background:linear-gradient(135deg,rgb(255 255 255 / 95%),rgb(241 228 232 / 92%) 58%,rgb(213 161 184 / 88%)); border:1px solid rgb(255 255 255 / 34%); border-radius:6px; box-shadow:0 1px 0 rgb(255 255 255 / 45%) inset,0 12px 36px rgb(10 3 8 / 12%); gap:18px; }
+.landing-shell .landing-login .login-form>h2 { display:none; }
+.landing-shell .landing-account h2 { font-size:1.25rem; font-weight:600; }
+.landing-shell :is(.landing-login .login-form,.landing-account) .muted { color:var(--muted); font-size:.875rem; }
+.landing-shell .landing-login .login-form label { color:var(--ink); font-weight:500; font-size:.875rem; }
+.landing-shell .landing-login .login-form input { min-height:48px; border:1px solid #8B7480; border-radius:5px; background:rgb(255 255 255 / 38%); color:var(--ink); box-shadow:0 1px 0 rgb(255 255 255 / 45%) inset; }
+.landing-shell .landing-login .login-form input:focus-visible { outline:2px solid #AE245E; outline-offset:3px; }
+.landing-shell .landing-login .login-form input:autofill { -webkit-text-fill-color:#2D1420; box-shadow:0 0 0 1000px #F1E4E8 inset; }
+.landing-shell :is(.landing-login .login-form,.landing-account) .button.primary { border-radius:5px; background:#AE245E; background-image:linear-gradient(125deg,rgb(241 228 232 / 12%),transparent); box-shadow:0 1px 0 rgb(255 255 255 / 22%) inset,0 3px 10px rgb(83 20 49 / 15%); }
 .relay-scene { width:min(100%,590px); min-width:0; justify-self:end; }
 .relay-scene figcaption { color:var(--hero-muted); font-size:.8125rem; }
 .relay-stage { position:relative; min-height:520px; isolation:isolate; border-radius:1.5rem; background:radial-gradient(circle,rgb(255 174 204 / 23%) 1px,transparent 1.25px) center / 20px 20px; }

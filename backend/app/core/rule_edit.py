@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import time
 from dataclasses import dataclass
 
@@ -193,7 +192,9 @@ async def suggest_fixes(draft: RelayRuleDraft, reg: RegressionResult, *, rule_id
         c.draft = scoped
         return c, await run_regression(rule, anchors)
 
-    tested = [x for x in await asyncio.gather(*(test(i, c) for i, c in enumerate(_candidates(draft, reg)))) if x]
+    # Thử lần lượt, không gather: 3 lượt hồi quy song song tranh nhau CPU (GIL) trên Render 0,1 CPU và làm
+    # server lỡ health check (502, 03/12). Thứ tự kết quả giữ nguyên nhờ sort theo `order` bên dưới.
+    tested = [x for i, c in enumerate(_candidates(draft, reg)) if (x := await test(i, c))]
     tested.sort(key=lambda x: (x[1].benign_flagged, -x[1].variants_triggered, x[0].order))
     out = [FixSuggestion(id=f"F{i + 1}", kind=c.kind, title_vi=c.title_vi, detail_vi=c.detail_vi,
                          added_exclusions=c.added, removed_anchors=c.removed, draft=c.draft,

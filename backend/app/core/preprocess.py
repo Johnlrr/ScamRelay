@@ -51,8 +51,13 @@ def load_abbreviations() -> dict[str, str]:
     return {norm(k): norm(v) for k, v in raw.items()}
 
 
+@lru_cache(maxsize=65536)
 def norm_match(text: str) -> str:
-    """SPEC §8.1: norm() rồi mở rộng viết tắt theo TỪ NGUYÊN VẸN. Dùng cho mọi phía của so khớp."""
+    """SPEC §8.1: norm() rồi mở rộng viết tắt theo TỪ NGUYÊN VẸN. Dùng cho mọi phía của so khớp.
+
+    Hàm thuần (bảng viết tắt nạp một lần) nên nhớ kết quả: kiểm thử hồi quy gọi ~12.700 lần mỗi lượt trên cùng
+    tập sạch, chiếm phần lớn CPU trên Render (hotfix 502, 03/12).
+    """
     abbr = load_abbreviations()
     tokens = norm(text).split()
     return " ".join(abbr.get(tok, tok) for tok in tokens)

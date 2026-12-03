@@ -5,6 +5,8 @@ phải dồn tiền của nhiều nạn nhân về một số ít tài khoản. 
 
 - **Bằng chứng**: (E1) một giao dịch tới `R` mà người gửi đã tự chọn phương án khớp thủ đoạn của một luật; hoặc
   (E2) một giao dịch tới `R` từ ví đang được khoanh vùng vì bị thao túng (nạn nhân đã báo cáo).
+  Khi INFLOW_RECIPIENT_EVIDENCE bật, thêm (E3) câu hỏi phát vì nội dung khớp luật, bất kể câu trả lời, và
+  (E4) giao dịch trước khi chủ ví được khoanh vùng do báo cáo bị thao túng. Câu hỏi hội tụ không tự tạo E3.
 - **Người gửi lần đầu**: các ví đã chuyển tới `R` trong cửa sổ mà trước đó chưa từng chuyển tới `R` và `R` không
   nằm trong danh bạ của ví (tính cả người đang gửi).
 
@@ -26,14 +28,43 @@ from sqlmodel import Session, select
 
 from app import config
 from app.core.stage_policy import LIVE_STAGES
-from app.models import Challenge, RelayRuleRow, Transaction, Wallet, utcnow
+from app.models import Challenge, ContainmentPolicy, Incident, RelayRuleRow, RuleEvent, Transaction, Wallet, utcnow
 
 
 @dataclass
 class InflowSignal:
     evidence_tx_ids: list[str]
     first_time_senders: int
-    linked_rule_id: str | None            # luật đang hiệu lực của bằng chứng E1 gần nhất (nếu có)
+    linked_rule_id: str | None            # luật đang hiệu lực gắn với bằng chứng; E4 nối qua báo cáo nguồn
+
+
+def _late_report_evidence(s: Session, workspace_id: str, txs: list[Transaction]) -> list[tuple[Transaction, str | None]]:
+    """Gắn lệnh chuyển trước đó với lần kích hoạt khoanh vùng do báo cáo, trong cùng workspace."""
+    wallet_ids = {tx.wallet_id for tx in txs}
+    policies = s.exec(select(ContainmentPolicy).where(
+        ContainmentPolicy.workspace_id == workspace_id, ContainmentPolicy.wallet_id.in_(wallet_ids),
+        ContainmentPolicy.mode == "MANIPULATION", ContainmentPolicy.active == True)).all()  # noqa: E712
+    if not policies:
+        return []
+    incident_ids = {policy.incident_id for policy in policies}
+    reports = {report.id: report for report in s.exec(select(Incident).where(
+        Incident.workspace_id == workspace_id, Incident.id.in_(incident_ids))).all()}
+    rules = s.exec(select(RelayRuleRow).where(
+        RelayRuleRow.workspace_id == workspace_id, RelayRuleRow.source_incident_id.in_(incident_ids),
+        RelayRuleRow.stage.in_(LIVE_STAGES)).order_by(RelayRuleRow.activated_at.desc(), RelayRuleRow.created_at.desc())).all()
+    now = utcnow()
+    linked: dict[str, str] = {}
+    for row in rules:
+        if row.rule_json and (row.expires_at is None or row.expires_at > now):
+            linked.setdefault(row.source_incident_id, row.id)
+    evidence = []
+    for tx in txs:
+        for policy in policies:
+            report = reports.get(policy.incident_id)
+            if (policy.wallet_id == tx.wallet_id and policy.created_at >= tx.created_at
+                    and report is not None and report.protected_wallet_id == tx.wallet_id):
+                evidence.append((tx, linked.get(report.id)))
+    return evidence
 
 
 def inflow_signal(s: Session, workspace_id: str, to_account_id: str, sender_wallet_id: str) -> InflowSignal | None:
@@ -50,13 +81,33 @@ def inflow_signal(s: Session, workspace_id: str, to_account_id: str, sender_wall
     by_tx = {t.id: t for t in txs}
     challenges = s.exec(select(Challenge).where(Challenge.workspace_id == workspace_id,
                                                 Challenge.tx_id.in_(list(by_tx)))).all()
+    matched_questions = {ch.id for ch in challenges if "RULE_MATCH" in (by_tx[ch.tx_id].reason_codes or [])}
+    if config.INFLOW_RECIPIENT_EVIDENCE:
+        # Trước nâng cấp, submit làm mất reason phát câu hỏi. Chỉ khôi phục từ audit cùng tx/challenge/luật.
+        legacy = {ch.id: ch for ch in challenges if ch.answered_outcome != "TACTIC_MATCH"
+                  and not any(reason in ("RULE_MATCH", "INFLOW_CONVERGENCE")
+                              for reason in (by_tx[ch.tx_id].reason_codes or []))}
+        if legacy:
+            events = s.exec(select(RuleEvent).where(
+                RuleEvent.workspace_id == workspace_id, RuleEvent.event == "CHALLENGE_ISSUED",
+                RuleEvent.rule_id.in_({ch.rule_id for ch in legacy.values()}), RuleEvent.created_at >= since)).all()
+            for event in events:
+                payload = event.payload or {}
+                ch = legacy.get(payload.get("challenge_id"))
+                if (ch is not None and event.rule_id == ch.rule_id and payload.get("tx_id") == ch.tx_id
+                        and payload.get("via") == "RULE_MATCH"):
+                    matched_questions.add(ch.id)
     evidence: list[tuple[Transaction, str | None]] = []
     for ch in challenges:
         if ch.answered_outcome == "TACTIC_MATCH":                                   # E1
             evidence.append((by_tx[ch.tx_id], ch.rule_id))
+        elif config.INFLOW_RECIPIENT_EVIDENCE and ch.id in matched_questions:
+            evidence.append((by_tx[ch.tx_id], ch.rule_id))                           # E3: không phụ thuộc câu trả lời
     e1_ids = {t.id for t, _ in evidence}
     evidence += [(t, None) for t in txs                                             # E2
                  if t.id not in e1_ids and "CONTAINMENT_MANIPULATION" in (t.reason_codes or [])]
+    if config.INFLOW_RECIPIENT_EVIDENCE:
+        evidence += _late_report_evidence(s, workspace_id, txs)                     # E4: báo cáo sau lệnh chuyển
     if not evidence:
         return None
 
@@ -70,7 +121,8 @@ def inflow_signal(s: Session, workspace_id: str, to_account_id: str, sender_wall
             Transaction.to_account_id == to_account_id, Transaction.created_at < since)).first()
         if earlier is None:
             senders.add(wid)
-    self_admitted = any(t.wallet_id == sender_wallet_id and rid for t, rid in evidence)
+    self_admitted = any(ch.answered_outcome == "TACTIC_MATCH" and by_tx[ch.tx_id].wallet_id == sender_wallet_id
+                        for ch in challenges)
     if len(senders) < config.INFLOW_MIN_FIRST_TIME_SENDERS and not self_admitted:
         return None
 
@@ -78,7 +130,8 @@ def inflow_signal(s: Session, workspace_id: str, to_account_id: str, sender_wall
     linked = None
     for _, rid in evidence:
         row = s.get(RelayRuleRow, rid) if rid else None
-        if row is not None and row.stage in LIVE_STAGES and row.rule_json and row.workspace_id == workspace_id:
+        if (row is not None and row.stage in LIVE_STAGES and row.rule_json and row.workspace_id == workspace_id
+                and (row.expires_at is None or row.expires_at > utcnow())):
             linked = row.id
             break
-    return InflowSignal([t.id for t, _ in evidence], len(senders), linked)
+    return InflowSignal(list(dict.fromkeys(t.id for t, _ in evidence)), len(senders), linked)

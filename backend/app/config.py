@@ -43,6 +43,7 @@ OVERRIDE_REASON_MIN_LEN = 15
 # ---- Dòng tiền hội tụ (SPEC §7.3b): người gửi lần đầu tới tài khoản đã có lệnh chuyển từ nạn nhân thì bị hỏi,
 # kể cả khi nội dung chuyển khoản để trống. INFLOW_SIGNAL=0 để tắt nhanh trên server nếu có sự cố.
 INFLOW_SIGNAL = os.environ.get("INFLOW_SIGNAL", "1") != "0"
+INFLOW_RECIPIENT_EVIDENCE = os.environ.get("INFLOW_RECIPIENT_EVIDENCE", "1") != "0"
 INFLOW_WINDOW_HOURS = _env_float("INFLOW_WINDOW_HOURS", 6)
 INFLOW_MIN_FIRST_TIME_SENDERS = _env_int("INFLOW_MIN_FIRST_TIME_SENDERS", 2)
 INFLOW_NOTICE_VI = (
@@ -59,6 +60,13 @@ IMAGE_UNREAD_FACT_VI = "Ảnh chụp màn hình chưa được đọc (phân tí
 ANTI_COACHING_NOTICE_VI = (
     "Nếu có người dặn bạn chọn một đáp án cụ thể ở màn hình này, đó là dấu hiệu lừa đảo. "
     "Hãy dừng lại và gọi kênh chính thức."
+)
+
+# Hai hướng bổ sung 03/12: tắt riêng từng hướng bằng giá trị 0, không đổi luật đã duyệt.
+COACHED_CHALLENGE = os.environ.get("COACHED_CHALLENGE", "1") != "0"
+COACHED_OPTION_LABEL_VI = "Có người đang hướng dẫn tôi chuyển khoản này"
+RULE_MATCH_NOTICE_VI = (
+    "Nội dung bạn vừa nhập: “{note}”. Nội dung này khớp với một thủ đoạn đã được báo cáo."
 )
 
 # ---- Tác tử (docs/upgrade). Kill switch đọc lúc gọi, đổi biến môi trường trên Render là có hiệu lực sau khởi động lại.

@@ -1,9 +1,11 @@
+import { Accordion } from './accordion';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { messageOf, modeLabels, money, provenanceLabels, type Schema } from './api';
 import { contactHref, emptyReport, ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
 import { incidentTitle, unclassifiedIncidentTitle } from './incident-title';
 import { DemoNext } from './demo-guide';
 import { ResponsiveDetail } from './responsive-surface';
+import { InfoHint } from './info-hint';
 
 const demoWallets = [
   { id: 'W-LAN', label: 'Ví cô Lan' },
@@ -136,6 +138,7 @@ export function HelpPage() {
           <button className="button primary" disabled={!evidence.trim() || busy}>{busy ? 'Đang phân tích…' : 'Kiểm tra nội dung'}</button>
         </form>
       </>}
+      {!result && <aside className="checking-context" aria-label="Cách kiểm tra nội dung"><div><span className="context-number">01 / Nhận diện</span><h2>Nhìn rõ lời yêu cầu.</h2><p>Dán tin nhắn hoặc mô tả sự việc. Hệ thống phân tích dấu hiệu thao túng và thông tin bạn cung cấp.</p></div><div><span className="context-number">02 / Hành động</span><h2>Biết việc cần làm.</h2><p>Nhận tối đa ba hướng dẫn trước mắt. Bạn quyết định có chia sẻ báo cáo để giúp bảo vệ người tiếp theo.</p></div></aside>}
       {busy && <div className="panel stack loading" role="status"><p>Đang đọc đoạn chat… (tối đa 30 giây)</p><div /><div /></div>}
       {result && <>
         <section className="panel stack help-result" data-mode={result.mode} aria-labelledby="help-result">
@@ -150,13 +153,22 @@ export function HelpPage() {
               {href && <a className="button secondary" href={href} rel="noreferrer">{action.contact_type === 'tel' ? 'Gọi kênh chính thức' : 'Mở kênh chính thức'}</a>}
             </li>;
           })}</ol></div>
-          {result.protective_hold && <div className="applied-measure stack"><h3>Bảo vệ ví</h3><Notice tone="warning">
+          {result.protective_hold && <div className="applied-measure stack"><div className="heading-with-info"><h3>Bảo vệ ví</h3>
+            <InfoHint label="Giải thích biện pháp bảo vệ ví">
+              <strong>{result.protective_hold.mode === 'COMPROMISE' ? 'Khóa giao dịch đi' : 'Tạm giữ bảo vệ'}</strong>
+              <span>{result.protective_hold.mode === 'COMPROMISE'
+                ? 'Giao dịch đi từ ví bị khóa do có dấu hiệu lộ thông tin hoặc quyền truy cập.'
+                : 'Giao dịch tới người nhận mới được giữ để xác minh qua kênh chính thức. Người nhận quen và đơn vị thu đã xác minh vẫn theo các kiểm tra an toàn khác.'}</span>
+              <span>Biện pháp này bảo vệ ví được chỉ định. Chia sẻ báo cáo và duyệt luật là bước riêng để bảo vệ người tiếp theo.</span>
+              <span>Sandbox chỉ mô phỏng, không khóa hay giữ tiền trong tài khoản ngân hàng thật.</span>
+            </InfoHint>
+          </div><Notice tone="warning">
             Tại lần kiểm tra: đã {result.protective_hold.mode === 'COMPROMISE' ? 'khóa giao dịch đi' : 'áp dụng tạm giữ bảo vệ'} cho {result.protective_hold.wallet_label}.
           </Notice><p className="muted">Ví được kiểm tra lại khi chuyển tiền.</p></div>}
           <button type="button" className="button secondary" onClick={() => exportReport(result)}>Tải bản tóm tắt</button>
         </section>
         <div className="help-details">
-        {session && (!sameWorkspace || !result.consent_handoff) && <ResponsiveDetail title="Chia sẻ báo cáo" trigger="Chia sẻ và tiếp sức" busy={busy}><form onSubmit={(event) => void analyze(event, true)} className="panel stack">
+        {session && (!sameWorkspace || !result.consent_handoff) && <ResponsiveDetail title="Chia sẻ báo cáo" trigger="Chia sẻ và tiếp sức" busy={busy}><form onSubmit={(event) => void analyze(event, true)} className="panel stack report-share-form">
           <h2>Chia sẻ báo cáo</h2>
           <label>Yêu cầu tạm giữ bảo vệ ví<select value={wallet} onChange={(event) => update({ wallet: event.target.value })} disabled={busy}>
             <option value="">Chỉ chia sẻ báo cáo</option>
@@ -183,8 +195,8 @@ export function HelpPage() {
         </form></ResponsiveDetail>
         <ResponsiveDetail title="Nhận định và nội dung đã gửi" trigger="Xem nhận định và bằng chứng" className="help-analysis">
           <div className="panel stack">
-            {incidentTitle(result.analysis.tactic_summary_vi) !== unclassifiedIncidentTitle && <details className="analysis-detail"><summary>Chi tiết nhận định</summary><p>{result.analysis.tactic_summary_vi}</p></details>}
-            <details className="submitted-evidence"><summary>Nội dung vừa gửi</summary>{messages.map((text, index) => <p key={index}>{text}</p>)}</details>
+            {incidentTitle(result.analysis.tactic_summary_vi) !== unclassifiedIncidentTitle && <Accordion className="analysis-detail" title={<>Chi tiết nhận định</>}><p>{result.analysis.tactic_summary_vi}</p></Accordion>}
+            <Accordion className="submitted-evidence" title={<>Nội dung vừa gửi</>}>{messages.map((text, index) => <p key={index}>{text}</p>)}</Accordion>
             {result.analysis.facts.length > 0 && <div className="stack"><h3>Tình tiết và nguồn thông tin</h3><ul className="clean-list fact-list">{result.analysis.facts.map((fact,index) => <li key={index}>{fact.text}<small>{provenanceLabels[fact.provenance]}</small></li>)}</ul></div>}
           </div>
         </ResponsiveDetail>

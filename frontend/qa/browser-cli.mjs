@@ -7,7 +7,8 @@ const reportIndex = args.indexOf('--report');
 const report = reportIndex >= 0 ? args.splice(reportIndex, 2)[1] : null;
 if (args[0] === 'run-file') { args[0] = 'run-code'; args.splice(1, 0, '--filename'); }
 const cli = join(dirname(process.execPath), 'node_modules/npm/bin/npx-cli.js');
-const result = spawnSync(process.execPath, [cli, '--yes', '--package', '@playwright/cli', 'playwright-cli', '-s=scamrelay-app', ...args], { encoding: 'utf8', shell: false, maxBuffer: 16 * 1024 * 1024 });
+const browserSession = process.env.SCAMRELAY_BROWSER_SESSION || 'scamrelay-app';
+const result = spawnSync(process.execPath, [cli, '--yes', '--package', '@playwright/cli', 'playwright-cli', '-s=' + browserSession, ...args], { encoding: 'utf8', shell: false, maxBuffer: 16 * 1024 * 1024 });
 const output = result.stdout || '';
 let reportMissing = false;
 if (report) {

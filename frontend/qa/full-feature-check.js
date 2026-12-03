@@ -7,6 +7,9 @@ async (page) => {
     if (await trigger.isVisible().catch(() => false)) await trigger.click();
   };
   const nav = async (name) => {
+    const overlay = page.getByRole('dialog');
+    if (await page.locator('[role=dialog][data-state=open]').count()) await overlay.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await page.locator('[role=dialog]').waitFor({state:'detached'});
     const direct = page.getByRole('link', { name, exact: true });
     if (await direct.isVisible().catch(() => false)) return direct.click();
     await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
@@ -73,8 +76,10 @@ async (page) => {
   await page.goto(base+'/ops');
   await page.locator('.ops-sidebar .list-item').first().click();
   const rule = await requestResult('/compile',() => page.getByRole('button',{name:'Biên dịch luật',exact:true}).click());
+  await openDetail('Sửa bản nháp');
   await page.getByText('Chỉnh câu mẫu', {exact:true}).click();
   const anchors = page.locator('.phrase-list').filter({has:page.getByRole('heading',{name:'Câu mẫu nhận diện',exact:true})});
+  await anchors.getByRole('button',{name:/^Xóa /}).first().waitFor({state:'visible'});
   const count = await anchors.getByRole('button',{name:/^Xóa /}).count();
   check(count > 0,'Compiled anchors missing');
   await anchors.getByRole('button',{name:/^Xóa /}).first().click();
@@ -92,6 +97,8 @@ async (page) => {
   await page.getByText(/Đã lưu phiên bản/).waitFor();
   await page.getByRole('button',{name:'Chạy kiểm thử',exact:true}).click();
   await page.locator('.metric--success').waitFor();
+  await page.getByRole('dialog').getByRole('button',{name:'Đóng',exact:true}).click();
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
   check(await page.getByRole('radio',{name:'Giữ khi khớp thủ đoạn',exact:true}).isDisabled(),'Enforcement unlocked with one report');
   await page.getByRole('radio',{name:'Hỏi mục đích',exact:true}).check();
   await page.getByRole('spinbutton',{name:'Thời hạn hiệu lực (giờ)'}).fill('0');
@@ -115,7 +122,8 @@ async (page) => {
   const answer = async index => {
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();
-    await dialog.getByRole('radio').nth(index).check();
+    const choices = dialog.getByRole('radio');
+    await (index === 'other' ? choices.last() : choices.nth(index)).check();
     const result = await requestResult('/submit-challenge',() => dialog.getByRole('button',{name:'Xác nhận mục đích',exact:true}).click());
     await page.waitForFunction(() => !document.querySelector('button.button.primary:disabled'));
     decisions.push(result.decision);
@@ -126,12 +134,12 @@ async (page) => {
   check(initialTransfer.status === 'CHALLENGE_JIT','Rule did not ask purpose');
   check((await answer(0)).decision === 'ALLOW_WITH_WARNING','Benign answer did not allow with warning');
   check(await balance('W-HUNG') === initialBalance-1200000,'Allowed transfer debit incorrect');
-  await page.locator('.wallet-test-tools > summary').click();
-  await page.getByRole('checkbox',{name:'So sánh Bộ chấm hành vi và ScamRelay'}).check();
+  check(await page.getByRole('checkbox',{name:'Hiện so sánh hai lớp bảo vệ'}).isChecked(),'Comparison must be enabled by default');
   check(await page.locator('.comparison strong').count() === 2,'Decision comparison missing');
   const feedback = await requestResult('/feedback',() => page.getByRole('button',{name:'Báo nhầm',exact:true}).click());
   await page.getByText(feedback.message_vi,{exact:true}).waitFor();
   checks.push('benign purpose, debit, comparison and false-positive feedback');
+  await page.locator('.wallet-test-tools > summary').click();
   const replay = await requestResult('/evaluate-transfer',() => page.getByRole('button',{name:'Chạy lại giao dịch vừa rồi',exact:true}).click());
   check(replay.status === 'CHALLENGE_JIT','Replay did not evaluate current policy');
   check((await answer(0)).decision === 'ALLOW_WITH_WARNING','Replay answer failed');
@@ -139,7 +147,7 @@ async (page) => {
   checks.push('replay transfer');
   const heldBalance = await balance('W-THU');
   await transfer('W-THU');
-  check((await answer(3)).decision === 'HOLD_15M','Other purpose did not hold 15 minutes');
+  check((await answer('other')).decision === 'HOLD_15M','Other purpose did not hold 15 minutes');
   check(await balance('W-THU') === heldBalance,'Held transfer debited wallet');
   checks.push('unclear purpose and hold without debit');
 

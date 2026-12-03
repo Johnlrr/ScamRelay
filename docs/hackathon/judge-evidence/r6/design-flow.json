@@ -1,0 +1,16 @@
+{
+  "result": "PASS",
+  "checks": [
+    "approve locked before edit",
+    "real fix alternatives",
+    "edit/retest",
+    "measured before/after",
+    "conditional activation",
+    "case selection and removed-trigger focus",
+    "wallet challenge and intervention",
+    "comparison isolated between rules",
+    "denominator mismatch hides comparison (contract fixture)",
+    "nonzero result uses warning (contract fixture)"
+  ],
+  "before": 1
+}

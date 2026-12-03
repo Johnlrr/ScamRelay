@@ -1,3 +1,4 @@
+import { Accordion } from './accordion';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useWorkspace } from './workspace';
@@ -46,17 +47,18 @@ export function DemoGuide() {
     <div className="demo-current"><span className="demo-step-count">Bước {demo.step}/5</span><div className="stack">
     <h2 id="demo-guide-title" tabIndex={-1} ref={heading}>{current.scene}</h2>
     <p className="muted">{current.brief}</p></div></div>
-    <ResponsiveDetail title="5 bước và hướng dẫn" trigger="Xem 5 bước và hướng dẫn" className="demo-outline" open={open} onOpenChange={setOpen}><div className="stack">
+    <ResponsiveDetail title="5 bước và hướng dẫn" trigger="Xem 5 bước và hướng dẫn" className="demo-outline" desktopDisclosure open={open} onOpenChange={setOpen}><div className="stack">
+    <p className="demo-mobile-brief muted">{current.brief}</p>
     <nav aria-label="Các bước demo"><ol className="clean-list demo-steps">{demoSteps.map((step, index) => <li key={step.title}>
       <button type="button" aria-current={demo.step === index + 1 ? 'step' : undefined}
         disabled={Boolean(workBlock) || index + 1 > demo.completed + 1} onClick={() => go(index + 1)}>
         <span aria-hidden="true">{index + 1}</span>{step.title}{demo.completed > index && <small>Đã xong</small>}
       </button>
     </li>)}</ol></nav>
-    <details><summary>Hướng dẫn bước này</summary><div className="stack">
+    <Accordion title={<>Hướng dẫn bước này</>}><div className="stack">
       <p>{completed ? current.done : current.text}</p>
       <small className="muted">Thoát hoặc tải lại sẽ kết thúc hướng dẫn nhưng giữ dữ liệu trong workspace.</small>
-    </div></details>
+    </div></Accordion>
     </div></ResponsiveDetail>
     {workBlock && <p className="muted" role="status">{workBlock}</p>}
     {location.pathname !== current.path && <button type="button" className="button secondary" disabled={Boolean(workBlock)} onClick={() => go(demo.step)}>Mở bước hiện tại</button>}

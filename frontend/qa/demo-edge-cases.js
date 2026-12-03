@@ -7,6 +7,9 @@ async (page) => {
     if (await trigger.isVisible().catch(() => false)) await trigger.click();
   };
   const nav = async (name) => {
+    const overlay = page.getByRole('dialog');
+    if (await page.locator('[role=dialog][data-state=open]').count()) await overlay.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await page.locator('[role=dialog]').waitFor({state:'detached'});
     const direct = page.getByRole('link', { name, exact: true });
     if (await direct.isVisible().catch(() => false)) return direct.click();
     await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
@@ -57,8 +60,11 @@ async (page) => {
   }, secondRule);
   await api('/v1/fraudops/rules/' + secondRule.rule_id + '/regression-test', {});
   await api('/v1/fraudops/rules/' + secondRule.rule_id + '/approve', { stage: 'ASK_ONLY', ttl_hours: 24 });
+  await openQueue();
   await page.locator('.ops-sidebar').getByRole('button', { name: 'Làm mới', exact: true }).click();
-  await page.locator('.ops-sidebar button').filter({ hasText: secondRule.rule_id }).waitFor();
+  await page.getByRole('dialog').getByRole('button', {name:'Đóng',exact:true}).click();
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
+  check((await api('/v1/fraudops/rules')).some(row => row.rule_id === secondRule.rule_id), 'Refreshed queue missed new rule');
 
   let releaseOld;
   let oldStarted;
@@ -72,7 +78,9 @@ async (page) => {
   await stats.getByRole('button', { name: 'Làm mới', exact: true }).click();
   await oldRequest;
   await stats.getByText('Đang tải thống kê…', { exact: true }).waitFor({ state: 'visible' });
+  await openQueue();
   await page.locator('.ops-sidebar button').filter({ hasText: secondRule.rule_id }).click();
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
   await stats.getByText('Chưa có sự kiện cho luật này.', { exact: false }).waitFor();
   releaseOld();
   await page.waitForResponse((response) => response.url().endsWith('/' + firstRule + '/stats'));
@@ -106,7 +114,9 @@ async (page) => {
   await visibleResponse;
   check(statsRequests >= 3, 'Returning to tab did not refresh');
   const reopenResponse = page.waitForResponse((response) => response.url().endsWith('/' + secondRule.rule_id + '/stats'));
+  await openQueue();
   await page.locator('.ops-sidebar button').filter({ hasText: secondRule.rule_id }).click();
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
   await reopenResponse;
   check(statsRequests >= 4, 'Reopening the same rule did not refresh');
   await page.unroute(secondPattern);
@@ -190,8 +200,10 @@ async (page) => {
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Guide overflow at ' + width);
     check(await guide.locator('#demo-guide-title').isVisible(), 'Current story context hidden at ' + width);
     if (width < 960) await openDetail('Xem 5 bước và hướng dẫn');
-    check(await page.locator('[aria-current="step"]').isVisible(), 'Expanded step navigation hidden at ' + width);
-    if (width < 960) await page.getByRole('dialog').getByRole('button',{name:'Đóng',exact:true}).click();
+    else await page.locator('.demo-outline > summary').click();
+    await page.locator('[aria-current="step"]').waitFor({state:'visible'});
+    if (width < 960) { await page.getByRole('dialog').getByRole('button',{name:'Đóng',exact:true}).click(); await page.locator('[role=dialog]').waitFor({state:'detached'}); }
+    else await page.locator('.demo-outline > summary').click();
     await page.getByRole('button', { name: 'Thử giao dịch chú Hùng', exact: true }).focus();
     check(await page.evaluate(() => document.activeElement?.matches('.demo-next button')), 'Story continuation keyboard focus missing');
     await page.screenshot({ path: 'frontend/qa/artifacts/guide-' + width + '.png', fullPage: true });

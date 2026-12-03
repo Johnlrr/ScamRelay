@@ -1,0 +1,22 @@
+{
+  "result": "PASS",
+  "checks": [
+    "amount limits and insufficient funds",
+    "add/delete anchors and discard",
+    "TTL validation and one-report enforcement gate",
+    "benign purpose, debit, comparison and false-positive feedback",
+    "replay transfer",
+    "unclear purpose and hold without debit",
+    "independent corroboration and enforcement approval",
+    "proxy protection, OTP followup and blocked outgoing transfer"
+  ],
+  "decisions": [
+    "ALLOW_WITH_WARNING",
+    "ALLOW_WITH_WARNING",
+    "HOLD_15M",
+    "HOLD_UNTIL_VERIFIED",
+    "BLOCK"
+  ],
+  "initialBalance": 8000000,
+  "finalBalance": 5600000
+}

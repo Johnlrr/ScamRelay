@@ -1,0 +1,128 @@
+{
+  "result": "PASS",
+  "checks": [
+    "landing login and error",
+    "mobile login focus and resize",
+    "signed-in landing",
+    "login preserves draft",
+    "no automatic sharing",
+    "safe return URL",
+    "late response after expiry",
+    "legacy links",
+    "guarded demo routes"
+  ],
+  "layouts": [
+    {
+      "path": "/",
+      "width": 320
+    },
+    {
+      "path": "/app",
+      "width": 320
+    },
+    {
+      "path": "/help?view=messages",
+      "width": 320
+    },
+    {
+      "path": "/wallet",
+      "width": 320
+    },
+    {
+      "path": "/ops",
+      "width": 320
+    },
+    {
+      "path": "/demo",
+      "width": 320
+    },
+    {
+      "path": "/login",
+      "width": 320
+    },
+    {
+      "path": "/",
+      "width": 390
+    },
+    {
+      "path": "/app",
+      "width": 390
+    },
+    {
+      "path": "/help?view=messages",
+      "width": 390
+    },
+    {
+      "path": "/wallet",
+      "width": 390
+    },
+    {
+      "path": "/ops",
+      "width": 390
+    },
+    {
+      "path": "/demo",
+      "width": 390
+    },
+    {
+      "path": "/login",
+      "width": 390
+    },
+    {
+      "path": "/",
+      "width": 768
+    },
+    {
+      "path": "/app",
+      "width": 768
+    },
+    {
+      "path": "/help?view=messages",
+      "width": 768
+    },
+    {
+      "path": "/wallet",
+      "width": 768
+    },
+    {
+      "path": "/ops",
+      "width": 768
+    },
+    {
+      "path": "/demo",
+      "width": 768
+    },
+    {
+      "path": "/login",
+      "width": 768
+    },
+    {
+      "path": "/",
+      "width": 1365
+    },
+    {
+      "path": "/app",
+      "width": 1365
+    },
+    {
+      "path": "/help?view=messages",
+      "width": 1365
+    },
+    {
+      "path": "/wallet",
+      "width": 1365
+    },
+    {
+      "path": "/ops",
+      "width": 1365
+    },
+    {
+      "path": "/demo",
+      "width": 1365
+    },
+    {
+      "path": "/login",
+      "width": 1365
+    }
+  ]
+}
