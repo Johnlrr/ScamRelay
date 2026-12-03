@@ -24,7 +24,7 @@ export function WalletPage({ prefill, attachment }: { prefill?: WalletPrefill; a
       <h1 tabIndex={-1}>Ví thử nghiệm</h1>
       <p>Thử chuyển tiền và xem cách ScamRelay bảo vệ giao dịch. Số dư và tiền chuyển đều là mô phỏng.</p>
     </div>
-    <div className="task-body">{session ? <WalletExperience prefill={prefill} attachment={attachment} /> : <div className="panel stack"><p>Đăng nhập để sử dụng ví thử nghiệm.</p><Link className="button primary self-start" to="/login?next=%2Fwallet">Đăng nhập</Link></div>}</div>
+    <div className="task-body">{session ? <WalletExperience prefill={prefill} attachment={attachment} /> : <div className="panel stack"><p className="muted" role="status">Đang chuẩn bị không gian demo…</p></div>}</div>
   </section>;
 }
 
@@ -320,8 +320,17 @@ function WalletExperience({ prefill, attachment }: { prefill?: WalletPrefill; at
           {paid && reviewButton('primary')}
           {result.message_vi && <p>{result.message_vi}</p>}
           {'tactic_alert_vi' in result && result.tactic_alert_vi && <p>{result.tactic_alert_vi}</p>}
+          {!paid && 'tactic_alert_vi' in result && result.tactic_alert_vi && <section className="scam-steps" aria-labelledby="scam-steps-title">
+            <h3 id="scam-steps-title">Đã có người bị lừa với thủ đoạn này</h3>
+            <p>Thủ đoạn khớp với báo cáo đã được chuyên viên xác nhận. Làm ngay 3 bước:</p>
+            <ol>
+              <li><strong>Tạm ngưng liên lạc.</strong> Không trả lời, không bấm link, không chuyển thêm tiền theo hướng dẫn của người đó.</li>
+              <li><strong>Giữ bí mật.</strong> Không đọc mã OTP, mật khẩu, không cài ứng dụng họ gửi.</li>
+              <li><strong>Xác minh qua kênh chính thức</strong> bên dưới trước khi làm bất cứ điều gì.</li>
+            </ol>
+          </section>}
           <ContactLinks channels={result.official_channels} />
-          {paid && features.agent_cases && !demo && <Link className="button secondary" aria-disabled={busy} onClick={event=>{if(busy)event.preventDefault();}} to={'/wallet/history?wallet='+encodeURIComponent(walletId)+'&transaction='+encodeURIComponent(result.tx_id)}>Báo cáo giao dịch này</Link>}
+          {paid && features.agent_cases && !demo && <Link className="button secondary" aria-disabled={busy} onClick={event=>{if(busy)event.preventDefault();}} to={'/wallet/history?wallet='+encodeURIComponent(walletId)+'&transaction='+encodeURIComponent(result.tx_id)}>Báo cáo bị lừa</Link>}
           {!paid && <>
             {result.retry_after && <p className="muted">Có thể thử lại sau {dateTime(result.retry_after)}.</p>}
             {reviewButton('secondary')}

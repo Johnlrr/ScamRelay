@@ -16,7 +16,7 @@ import { JudgePage } from './judge';
 import { CasesPage, CasePage } from './cases';
 import { OpsOverview } from './ops-overview';
 import { TransactionHistoryPage } from './report-transaction';
-import { ErrorNotice, LoginForm, Notice, useWorkspace, WorkspaceProvider } from './workspace';
+import { ErrorNotice, Notice, useWorkspace, WorkspaceProvider } from './workspace';
 import './style.css';
 import { DemoWalkthrough } from './demo-walkthrough';
 import './landing.css';
@@ -25,17 +25,6 @@ import './architectural.css';
 import './accordion.css';
 import './agent-upgrade.css';
 
-function LoginPage() {
-  const { session, workBlock } = useWorkspace();
-  const [search] = useSearchParams();
-  const next = search.get('next') ?? '/app';
-  const target = ['/app', '/wallet', '/ops', '/demo'].includes(next) ? next : '/app';
-  return session ? workBlock ? <p role="status">Đang mở trang…</p> : <Navigate to={target} replace /> : <section className="task-page stack">
-    <div className="page-intro"><h1 tabIndex={-1}>Đăng nhập</h1><p>Truy cập ví thử nghiệm và không gian làm việc chống gian lận.</p></div>
-    <LoginForm title="Tài khoản truy cập" />
-    <Link className="button quiet self-start" to="/app">Tiếp tục kiểm tra không cần đăng nhập</Link>
-  </section>;
-}
 
 function DemoRun({ children }: { children: ReactNode }) {
   const { demo, session, workBlock } = useWorkspace();
@@ -52,13 +41,13 @@ function Home({ loginRequest, onSignedIn }: { loginRequest: number; onSignedIn: 
 }
 
 function App() {
-  const { session, signOut, reset, revision, sessionExpired, demo, startDemo, workBlock } = useWorkspace();
+  const { session, reset, revision, demo, startDemo, workBlock } = useWorkspace();
   const [confirm, setConfirm] = useState(false);
   const features = useAgentFeatures();
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState('');
   const [navigationError, setNavigationError] = useState('');
-  const [loginRequest, setLoginRequest] = useState(0);
+  const [loginRequest] = useState(0);
   const [landingSignedIn, setLandingSignedIn] = useState(false);
   const main = useRef<HTMLElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
@@ -69,7 +58,7 @@ function App() {
   const blockRef = useRef(false);
   blockRef.current = Boolean(workBlock) || resetting;
   const blocker = useBlocker(() => blockRef.current);
-  const inDemo = location.pathname === '/demo' || location.pathname.startsWith('/demo/');
+  const inDemo = location.pathname === '/demo' || (location.pathname.startsWith('/demo/') && location.pathname !== '/demo/kich-ban');
   const isLanding = location.pathname === '/';
   const blockReason = resetting ? 'Đang đặt lại workspace. Chờ hoàn tất trước khi chuyển trang.' : workBlock;
   useEffect(() => {
@@ -113,14 +102,7 @@ function App() {
   }, [demo, location.pathname, navigate, resetting]);
 
   // A new hash already focuses the form. Only repeat the request at the same hash.
-  const requestLoginFocus = () => {
-    if (location.hash === '#dang-nhap') setLoginRequest((current) => current + 1);
-  };
-  const account = session
-    ? <button type="button" className="text-button" disabled={Boolean(workBlock) || resetting} onClick={signOut}>Đăng xuất</button>
-    : location.pathname === '/demo'
-      ? <Link to="/demo#dang-nhap" onClick={requestLoginFocus}>Đăng nhập</Link>
-      : <Link to={'/login?next=' + encodeURIComponent(inDemo ? '/demo' : location.pathname)}>Đăng nhập</Link>;
+  const account = null;
   const roleNavigation = features.agent_cases && !inDemo;
   const isAdmin = location.pathname.startsWith('/ops');
   const functionalNavigation = roleNavigation && isAdmin ? <>
@@ -128,7 +110,6 @@ function App() {
   </> : roleNavigation ? <><NavLink to="/judge" className={({ isActive }) => isActive || location.pathname === '/wallet' ? 'active' : undefined}>Ví thử nghiệm</NavLink><NavLink to="/wallet/history">Lịch sử giao dịch</NavLink><NavLink to="/app">Kiểm tra tin nhắn</NavLink></> : <><NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink></>;
   const secondaryNavigation = <>
     {!roleNavigation && <NavLink to="/ops">Quản trị viên</NavLink>}
-    {(!roleNavigation || !isAdmin) && <NavLink to="/demo">Demo</NavLink>}
     {account}
   </>;
   return <div className={isLanding ? 'landing-shell' : 'product-shell'}>
@@ -139,13 +120,14 @@ function App() {
         <Link className="wordmark" to="/"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>ScamRelay</Link>
         {session && <RoleSwitch />}
         {isLanding ? <nav className="landing-nav" aria-label="Giới thiệu và truy cập">
-          <Link to="/demo">Demo</Link>
-          {session ? <Link to="/app">Vào ứng dụng</Link> : <Link to="/#dang-nhap" onClick={requestLoginFocus}>Đăng nhập</Link>}
+          <Link to="/judge">Vào ứng dụng</Link>
         </nav> : !session ? <nav className="guest-nav" aria-label="Tài khoản">{account}</nav> : <>
         <nav aria-label="Chức năng chính" className="primary-nav">
           {functionalNavigation}
         </nav>
-        {roleNavigation && !isAdmin && <button type="button" className="judge-mode-label judge-mode-switch" aria-pressed={location.pathname === '/judge'} disabled={Boolean(workBlock) || resetting} title={location.pathname === '/judge' ? 'Tắt để dùng ví như người dùng thật, không có tình huống và gợi ý' : 'Bật để hiện thư viện tình huống mô phỏng'} onClick={() => navigate(location.pathname === '/judge' ? '/wallet' : '/judge')}>Judge mode: {location.pathname === '/judge' ? 'Bật' : 'Tắt'}</button>}
+        {roleNavigation && !isAdmin && <button type="button" className="judge-mode-toggle" aria-pressed={location.pathname !== '/wallet'} disabled={Boolean(workBlock) || resetting} title={location.pathname !== '/wallet' ? 'Tắt để dùng ví như người dùng thật, không có tình huống và gợi ý' : 'Bật để hiện thư viện tình huống mô phỏng'} onClick={() => navigate(location.pathname !== '/wallet' ? '/wallet' : '/judge')}>
+          Judge mode<span className="judge-mode-toggle__track" aria-hidden="true" />
+        </button>}
         <nav aria-label="Không gian làm việc và tài khoản" className="secondary-nav">{secondaryNavigation}</nav>
         <div className="mobile-menu">
           <button type="button" className="button secondary" aria-label="Mở điều hướng" aria-expanded={mobileMenu} onClick={() => setMobileMenu(true)}><Icon name="menu" /></button>
@@ -158,7 +140,6 @@ function App() {
       </div>
     </header>
     <main id="main" ref={main} className="site-main website-main" tabIndex={-1}>
-      {sessionExpired && <Notice tone="error">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</Notice>}
       {navigationError && <Notice tone="warning">{navigationError}</Notice>}
       {inDemo && demo && <div className="demo-toolbar">
         <span>Demo có hướng dẫn</span>
@@ -182,7 +163,7 @@ function App() {
         <Route path="/" element={<Home loginRequest={loginRequest} onSignedIn={() => setLandingSignedIn(true)} />} />
         <Route path="/app" element={<HelpPage />} />
         <Route path="/help" element={<Navigate to="/app" replace />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<Navigate to="/judge" replace />} />
         <Route path="/ops" element={<OpsPage />} />
         <Route path="/wallet" element={<WalletPage />} />
         <Route path="/judge" element={<AgentAccess><JudgePage /></AgentAccess>} />

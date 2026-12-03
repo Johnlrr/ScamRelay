@@ -28,19 +28,21 @@ export function RoleSwitch() {
   const navigate = useNavigate();
   const { workBlock } = useWorkspace();
   const features = useAgentFeatures();
-  if (!features.agent_cases || pathname.startsWith('/demo') || pathname === '/') return null;
+  if (!features.agent_cases || (pathname.startsWith('/demo') && pathname !== '/demo/kich-ban') || pathname === '/') return null;
   const ops = pathname.startsWith('/ops');
+  const walk = pathname === '/demo/kich-ban';
+  const tabs: [string, string, boolean][] = [['Kịch bản demo', '/demo/kich-ban', walk], ['Người dùng', '/judge', !ops && !walk], ['Quản trị viên', '/ops/overview', ops]];
   return <div className="role-switch" role="tablist" aria-label="Vai sử dụng">
-    {[['Người dùng', '/judge', !ops], ['Quản trị viên', '/ops/overview', ops]] .map(([label, to, selected], index) =>
-      <button key={String(to)} type="button" role="tab" aria-selected={Boolean(selected)} tabIndex={selected ? 0 : -1}
-        disabled={Boolean(workBlock)} onClick={() => navigate(String(to))}
-        onKeyDown={event => { if (['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) { event.preventDefault(); navigate(event.key === 'Home' ? '/judge' : event.key === 'End' ? '/ops/overview' : index === 0 ? '/ops/overview' : '/judge'); } }}>{label}</button>)}
+    {tabs.map(([label, to, selected], index) =>
+      <button key={to} type="button" role="tab" aria-selected={selected} tabIndex={selected ? 0 : -1}
+        disabled={Boolean(workBlock)} onClick={() => navigate(to)}
+        onKeyDown={event => { if (['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) { event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length; navigate(tabs[next][1]); } }}>{label}</button>)}
   </div>;
 }
 export function AgentAccess({ children }: { children: ReactNode }) {
   const { session } = useWorkspace();
   const features = useAgentFeatures();
-  if (!session) return <section className="task-page stack"><h1>Workspace giám khảo</h1><p>Đăng nhập để dùng thư viện tình huống và hồ sơ.</p><Link className="button primary self-start" to="/login">Đăng nhập</Link></section>;
+  if (!session) return <section className="task-page stack"><p className="muted" role="status">Đang chuẩn bị không gian demo…</p></section>;
   if (!features.agent_cases) return <section className="task-page stack"><h1>Hồ sơ chưa được bật</h1><p>Ví và luồng kiểm tra hiện tại vẫn sẵn sàng.</p><Link className="button secondary self-start" to="/wallet">Mở ví thử nghiệm</Link></section>;
   return <>{MOCK_AGENT && <p className="agent-mock-notice" role="status">Bản xem thử · Dữ liệu tác tử mô phỏng</p>}{children}</>;
 }
