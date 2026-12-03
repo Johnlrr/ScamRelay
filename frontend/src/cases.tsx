@@ -86,7 +86,7 @@ export function CasePage() {
     if (!record || locking.current) return;
     locking.current = true; setBusy(true); setDecisionError('');
     try {
-      const result = await api.decideCase(id, { action, ...(action === 'APPROVE' ? { stage, apply_fix: Boolean(record.proposal?.fix_applied && applyFix), ttl_hours: Number(ttl), override_reason: override.trim() || null } : {}), note_vi: note.trim() });
+      const result = await api.decideCase(id, { action, stage, apply_fix: false, ttl_hours: Number(ttl), ...(action === 'APPROVE' ? { stage, apply_fix: Boolean(record.proposal?.fix_applied && applyFix), ttl_hours: Number(ttl), override_reason: override.trim() || null } : {}), note_vi: note.trim() });
       setRecord(result);
       if (action === 'APPROVE' && result.status === 'APPROVED' && session) recordDefenseApproval(session.workspace_id + ':' + revision, id, result.proposal?.rule_id ?? null, result.proposal?.action);
       if (action === 'REVISE' && record.proposal?.rule_id) setTarget('/ops?rule=' + encodeURIComponent(record.proposal.rule_id));
