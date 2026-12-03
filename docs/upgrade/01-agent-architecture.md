@@ -31,8 +31,12 @@ Sau cuộc thi có thể thay bằng `StateGraph` mà không đổi API. Trên s
                    LIKELY_LEGIT hoặc thiếu chứng cứ ─► dừng, status NEEDS_REVIEW
                    KNOWN + luật đang chạy cùng họ  ─► Defense.REUSE (không biên dịch)
                    EVOLUTION / NEW                 ─► Defense.compile (1 lần gọi AI)
-                       ─► regression (code) ─► benign_flagged>0 ? fix 1 vòng (code)
-                 ─► NEEDS_REVIEW  ═══ dừng: chờ chuyên viên ═══►  approve/revise/reject/request_info
+                       ─► regression (code) ─► benign_flagged>0 ? đề xuất 1 phương án sửa, thử trên bản sao (code)
+                 ─► NEEDS_REVIEW  ═══ dừng: chờ chuyên viên ═══►  approve(+áp phương án)/revise/reject/request_info
+
+Tác tử gọi thẳng các route function hiện có của fraudops (compile_rule_route, regression_test, fix_suggestions)
+với AGENT_PRINCIPAL; không refactor, hành vi luật giữ nguyên. Tác tử KHÔNG gọi edit_draft/approve:
+phương án sửa chỉ được áp khi người duyệt bấm (nhật ký ghi đúng người).
 ```
 
 ## 3. State (Pydantic, `agents/state.py`)
