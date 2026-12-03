@@ -20,6 +20,7 @@ type SurfaceProps = {
   title: string;
   description?: string;
   children: ReactNode;
+  footer?: ReactNode;
   busy?: boolean;
   className?: string;
   anchor?: RefObject<HTMLElement | null>;
@@ -28,7 +29,7 @@ type SurfaceProps = {
 };
 
 // Portal stays outside #root so Radix hides the background and traps focus.
-export function Surface({ open, onOpenChange, title, description, children, busy = false, className = '', anchor,
+export function Surface({ open, onOpenChange, title, description, children, footer, busy = false, className = '', anchor,
   onOpenAutoFocus, onCloseAutoFocus }: SurfaceProps) {
   const mobile = useMobileLayout();
   const [position, setPosition] = useState<CSSProperties>({});
@@ -76,14 +77,16 @@ export function Surface({ open, onOpenChange, title, description, children, busy
           </Dialog.Close></div>
         {description ? <Dialog.Description className="surface-description">{description}</Dialog.Description> : <Dialog.Description className="sr-only">{title}</Dialog.Description>}
         <div className="surface-body stack">{children}</div>
+        {footer && <div className="surface-footer">{footer}</div>}
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>;
 }
 
 // Only one instance of the content is mounted; controllers own all draft values.
-export function ResponsiveDetail({ title, trigger = title, children, className = '', busy = false, open, onOpenChange, inline = false, desktopDisclosure = false, triggerClassName = '', dialog = false }: {
+export function ResponsiveDetail({ title, trigger = title, children, footer, className = '', busy = false, open, onOpenChange, inline = false, desktopDisclosure = false, triggerClassName = '', dialog = false }: {
   title: string; trigger?: string; children: ReactNode; className?: string; busy?: boolean;
+  footer?: ReactNode;
   open?: boolean; onOpenChange?: (open: boolean) => void;
   inline?: boolean;
   desktopDisclosure?: boolean;
@@ -94,7 +97,7 @@ export function ResponsiveDetail({ title, trigger = title, children, className =
   const [localOpen, setLocalOpen] = useState(false);
   const change = onOpenChange ?? setLocalOpen;
   return (mobile || dialog) && !inline ? <>
-    <button className={'button secondary detail-trigger ' + triggerClassName} aria-label={trigger} type="button" onClick={() => change(true)}>{trigger}</button>
-    <Surface title={title} open={open ?? localOpen} onOpenChange={change} busy={busy} className={className}>{children}</Surface>
-  </> : desktopDisclosure ? <Accordion className={className} title={<>{trigger}</>}><div className="stack">{children}</div></Accordion> : <div className={className}>{children}</div>;
+    <button className={'button secondary detail-trigger ' + triggerClassName} aria-label={trigger} aria-expanded={open ?? localOpen} aria-haspopup="dialog" type="button" onClick={() => change(true)}>{trigger}</button>
+    <Surface title={title} open={open ?? localOpen} onOpenChange={change} busy={busy} className={className} footer={footer}>{children}</Surface>
+  </> : desktopDisclosure ? <Accordion className={className} title={<>{trigger}</>}><div className="stack">{children}</div>{footer}</Accordion> : <div className={className}>{children}{footer}</div>;
 }

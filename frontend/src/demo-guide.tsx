@@ -48,6 +48,7 @@ export function DemoGuide() {
     <h2 id="demo-guide-title" tabIndex={-1} ref={heading}>{current.scene}</h2>
     <p className="muted">{current.brief}</p></div></div>
     <ResponsiveDetail title="5 bước và hướng dẫn" trigger="Xem 5 bước và hướng dẫn" className="demo-outline" desktopDisclosure open={open} onOpenChange={setOpen}><div className="stack">
+    <p className="demo-mobile-brief muted">{current.brief}</p>
     <nav aria-label="Các bước demo"><ol className="clean-list demo-steps">{demoSteps.map((step, index) => <li key={step.title}>
       <button type="button" aria-current={demo.step === index + 1 ? 'step' : undefined}
         disabled={Boolean(workBlock) || index + 1 > demo.completed + 1} onClick={() => go(index + 1)}>

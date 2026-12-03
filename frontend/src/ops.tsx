@@ -309,6 +309,19 @@ function OpsWorkspace() {
         </button>}
       </section>;
 
+  const draftActions = rule && draft && editable(rule.stage) ? (
+            <div className="actions draft-actions">
+              <button type="button" className="button primary" disabled={pendingPhrase || Boolean(busy) || (!dirty && rule.stage !== 'SHADOW_LOG')} onClick={saveAndTest}>{dirty ? 'Lưu và kiểm thử lại' : 'Kiểm thử lại bản đã lưu'}</button>
+              <button type="button" className="button secondary desktop-only" disabled={!dirty || pendingPhrase || Boolean(busy)} onClick={save}>Lưu bản nháp</button>
+              {rule.stage === 'SHADOW_LOG' && <button type="button" className="button secondary desktop-only" disabled={unsaved || Boolean(busy)} onClick={() => void run('Đang chạy kiểm thử hồi quy…', () => testRule(rule))}>Chạy kiểm thử</button>}
+              {unsaved && <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => {
+                loadRule(rule);
+                if (demo && rule.edited_by_human) setDemo((current) => current ? { ...current, savedVersion: rule.version,
+                  completed: rule.regression?.rule_version === rule.version && rule.regression.benign_flagged === 0 ? 3 : 2 } : null);
+              }}>Bỏ thay đổi</button>}
+            </div>
+  ) : null;
+
   return <div className="ops-layout">
     <ResponsiveDetail title="Hàng đợi và luật phòng vệ" trigger="Mở hàng đợi và luật" inline={!incident} dialog={Boolean(incident)} open={queueOpen} onOpenChange={setQueueOpen} busy={Boolean(busy)}>
     <aside className="panel stack ops-sidebar">
@@ -403,7 +416,7 @@ function OpsWorkspace() {
             </div>}
           </form>}
         </section>
-        <ResponsiveDetail title="Sửa bản nháp" trigger={editable(rule.stage) ? 'Sửa bản nháp' : 'Xem phiên bản đã duyệt'} triggerClassName="editor-trigger" dialog open={editorOpen} onOpenChange={setEditorOpen} busy={Boolean(busy)}>
+        <ResponsiveDetail title="Sửa bản nháp" trigger={editable(rule.stage) ? 'Sửa bản nháp' : 'Xem phiên bản đã duyệt'} triggerClassName="editor-trigger" footer={draftActions} dialog open={editorOpen} onOpenChange={setEditorOpen} busy={Boolean(busy)}>
         <section id="rule-draft" className="panel stack ops-section">
           <div className="draft-meta"><span className="tag">v{rule.version} · {stageLabels[rule.stage]}</span>
             <small className="muted">Nguồn: {rule.source === 'LLM' ? 'LLM' : rule.source === 'CACHED_FALLBACK' ? 'Kết quả đã lưu' : 'Luật dựng sẵn'}</small></div>
@@ -423,16 +436,7 @@ function OpsWorkspace() {
               examples={rule.regression?.flagged_examples ?? []} />
             {dirty && <p className="muted">Bản sửa chưa lưu.</p>}
             {pendingPhrase && <p className="muted">Bấm Thêm hoặc xóa cụm đang nhập để tiếp tục.</p>}
-            <div className="actions">
-              <button type="button" className="button primary" disabled={pendingPhrase || Boolean(busy) || (!dirty && rule.stage !== 'SHADOW_LOG')} onClick={saveAndTest}>{dirty ? 'Lưu và kiểm thử lại' : 'Kiểm thử lại bản đã lưu'}</button>
-              <button type="button" className="button secondary desktop-only" disabled={!dirty || pendingPhrase || Boolean(busy)} onClick={save}>Lưu bản nháp</button>
-              {rule.stage === 'SHADOW_LOG' && <button type="button" className="button secondary desktop-only" disabled={unsaved || Boolean(busy)} onClick={() => void run('Đang chạy kiểm thử hồi quy…', () => testRule(rule))}>Chạy kiểm thử</button>}
-              {unsaved && <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => {
-                loadRule(rule);
-                if (demo && rule.edited_by_human) setDemo((current) => current ? { ...current, savedVersion: rule.version,
-                  completed: rule.regression?.rule_version === rule.version && rule.regression.benign_flagged === 0 ? 3 : 2 } : null);
-              }}>Bỏ thay đổi</button>}
-            </div>
+
           </div>}
           {draft && <ResponsiveDetail title="Biến thể và tín hiệu tham khảo" busy={Boolean(busy)}><Accordion title={<>Biến thể và tín hiệu tham khảo</>}>
             {draft.variants.length > 0 && <ul>{draft.variants.map((item, index) => <li key={index}>
@@ -556,8 +560,10 @@ function PhraseList({ title, phrases, limit, maxLength, flags, disabled, onChang
       const count = flags?.[anchorKey(item)] ?? 0;
       return <li key={index} className={count ? 'phrase-flagged' : undefined}>
         <span>{item}{count > 0 && <a className="flag-link" href="#flagged-examples">{count} khớp nhầm · Xem ví dụ</a>}</span>
-        <button type="button" className="text-button" aria-label={'Xóa ' + item} disabled={disabled}
-          onClick={() => onChange(phrases.filter((_, position) => position !== index))}>Xóa</button>
+        <button type="button" className="text-button phrase-remove" aria-label={'Xóa ' + item} disabled={disabled}
+          onClick={() => onChange(phrases.filter((_, position) => position !== index))}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+        </button>
       </li>;
     })}</ul>}
 
