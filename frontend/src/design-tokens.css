@@ -1,0 +1,19 @@
+/* Product theme only. The approved landing keeps its existing tokens. */
+body:has(.product-shell) {
+  --wine:#2D1420; --rose:#AE245E; --blush:#F1E4E8; --ivory:#F6F5F2;
+  --graphite:#242326; --secondary-text:#686570; --border:#E3E0E2;
+  --canvas:#FCFAF9; --paper:rgb(255 255 255 / 48%); --surface:rgb(255 252 250 / 72%); --surface-blush:rgb(245 228 236 / 65%); --ink:var(--graphite); --muted:#5F4C57; --muted-on-plane:#543B49;
+  --line:rgb(190 147 168 / 38%); --line-strong:#8B7480; --brand:var(--rose); --brand-ink:var(--rose); --brand-pressed:#8B1D4B;
+  --brand-soft:var(--blush); --hero:var(--wine); --hero-raised:#482B39; --hero-muted:#F1E4E8; --relay:#F1E4E8;
+  --success-text:#287457; --success-bg:#EDF5F0; --warning:#996B24; --warning-bg:#FFFCF8;
+  --critical:#AB3945; --critical-surface:#FAF0F1; --neutral:#686570; --neutral-bg:#F1EFED;
+  --disabled-bg:rgb(255 255 255 / 28%); --dot:#D6D1D4; --dot-flag:#996B24;
+  --on-wine:#FBF5F6; --on-wine-muted:#E4CED8; --on-wine-line:rgb(255 255 255 / 18%); --on-wine-warning:#F5D8A4;
+  --surface-shadow:0 1px 0 rgb(255 255 255 / 65%) inset,0 8px 28px rgb(73 35 53 / 4%);
+  --action-sheen:linear-gradient(125deg,rgb(241 228 232 / 10%),transparent 65%);
+  --action-soft:linear-gradient(125deg,rgb(241 228 232 / 80%),rgb(255 255 255 / 38%));
+  --radius-control:5px; --radius-panel:8px;
+  --motion-micro:150ms; --motion-component:220ms; --motion-dialog:280ms; --motion-page:320ms; --motion-result:420ms;
+  --ease:cubic-bezier(.22,.8,.25,1);
+  color:var(--ink); background:var(--canvas);
+}

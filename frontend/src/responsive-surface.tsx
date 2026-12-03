@@ -1,3 +1,4 @@
+import { Accordion } from './accordion';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject, type CSSProperties } from 'react';
 
@@ -60,15 +61,19 @@ export function Surface({ open, onOpenChange, title, description, children, busy
           if (!event.defaultPrevented) {
             event.preventDefault();
             const active = document.activeElement;
-            if (active instanceof HTMLElement && active !== document.body && active.isConnected && !active.closest('[role="dialog"]')) return;
-            const target = returnFocus.current?.isConnected ? returnFocus.current : document.querySelector<HTMLElement>('main h1');
+            if (active instanceof HTMLElement && active !== document.body && active.isConnected && active.checkVisibility() && !active.closest('[role="dialog"]')) return;
+            const origin = returnFocus.current;
+            const target = origin && origin !== document.body && origin.isConnected && origin.checkVisibility()
+              ? origin : Array.from(document.querySelectorAll<HTMLElement>('main h1, main')).find((node) => node.checkVisibility());
             target?.focus({ preventScroll: true });
           }
         }}
         onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}
         onPointerDownOutside={(event) => { if (busy) event.preventDefault(); }}>
         <div className="surface-heading"><Dialog.Title>{title}</Dialog.Title>
-          <Dialog.Close className="text-button" type="button" disabled={busy}>Đóng</Dialog.Close></div>
+          <Dialog.Close className="text-button surface-close" type="button" aria-label="Đóng" disabled={busy}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+          </Dialog.Close></div>
         {description ? <Dialog.Description className="surface-description">{description}</Dialog.Description> : <Dialog.Description className="sr-only">{title}</Dialog.Description>}
         <div className="surface-body stack">{children}</div>
       </Dialog.Content>
@@ -77,18 +82,19 @@ export function Surface({ open, onOpenChange, title, description, children, busy
 }
 
 // Only one instance of the content is mounted; controllers own all draft values.
-export function ResponsiveDetail({ title, trigger = title, children, className = '', busy = false, open, onOpenChange, inline = false, desktopDisclosure = false, triggerClassName = '' }: {
+export function ResponsiveDetail({ title, trigger = title, children, className = '', busy = false, open, onOpenChange, inline = false, desktopDisclosure = false, triggerClassName = '', dialog = false }: {
   title: string; trigger?: string; children: ReactNode; className?: string; busy?: boolean;
   open?: boolean; onOpenChange?: (open: boolean) => void;
   inline?: boolean;
   desktopDisclosure?: boolean;
   triggerClassName?: string;
+  dialog?: boolean;
 }) {
   const mobile = useMobileLayout();
   const [localOpen, setLocalOpen] = useState(false);
   const change = onOpenChange ?? setLocalOpen;
-  return mobile && !inline ? <>
-    <button className={'button secondary detail-trigger ' + triggerClassName} type="button" onClick={() => change(true)}>{trigger}</button>
+  return (mobile || dialog) && !inline ? <>
+    <button className={'button secondary detail-trigger ' + triggerClassName} aria-label={trigger} type="button" onClick={() => change(true)}>{trigger}</button>
     <Surface title={title} open={open ?? localOpen} onOpenChange={change} busy={busy} className={className}>{children}</Surface>
-  </> : desktopDisclosure ? <details className={className}><summary>{trigger}</summary><div className="stack">{children}</div></details> : <div className={className}>{children}</div>;
+  </> : desktopDisclosure ? <Accordion className={className} title={<>{trigger}</>}><div className="stack">{children}</div></Accordion> : <div className={className}>{children}</div>;
 }

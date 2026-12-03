@@ -7,6 +7,9 @@ async (page) => {
     if (await trigger.isVisible().catch(() => false)) await trigger.click();
   };
   const nav = async (name) => {
+    const overlay = page.getByRole('dialog');
+    if (await page.locator('[role=dialog][data-state=open]').count()) await overlay.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await page.locator('[role=dialog]').waitFor({state:'detached'});
     const direct = page.getByRole('link', { name, exact: true });
     if (await direct.isVisible().catch(() => false)) return direct.click();
     await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
@@ -73,8 +76,10 @@ async (page) => {
   await page.goto(base+'/ops');
   await page.locator('.ops-sidebar .list-item').first().click();
   const rule = await requestResult('/compile',() => page.getByRole('button',{name:'Biên dịch luật',exact:true}).click());
+  await openDetail('Sửa bản nháp');
   await page.getByText('Chỉnh câu mẫu', {exact:true}).click();
   const anchors = page.locator('.phrase-list').filter({has:page.getByRole('heading',{name:'Câu mẫu nhận diện',exact:true})});
+  await anchors.getByRole('button',{name:/^Xóa /}).first().waitFor({state:'visible'});
   const count = await anchors.getByRole('button',{name:/^Xóa /}).count();
   check(count > 0,'Compiled anchors missing');
   await anchors.getByRole('button',{name:/^Xóa /}).first().click();
@@ -92,6 +97,8 @@ async (page) => {
   await page.getByText(/Đã lưu phiên bản/).waitFor();
   await page.getByRole('button',{name:'Chạy kiểm thử',exact:true}).click();
   await page.locator('.metric--success').waitFor();
+  await page.getByRole('dialog').getByRole('button',{name:'Đóng',exact:true}).click();
+  await page.locator('[role=dialog]').waitFor({state:'detached'});
   check(await page.getByRole('radio',{name:'Giữ khi khớp thủ đoạn',exact:true}).isDisabled(),'Enforcement unlocked with one report');
   await page.getByRole('radio',{name:'Hỏi mục đích',exact:true}).check();
   await page.getByRole('spinbutton',{name:'Thời hạn hiệu lực (giờ)'}).fill('0');

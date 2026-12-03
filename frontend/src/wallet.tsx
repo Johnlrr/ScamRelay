@@ -1,3 +1,4 @@
+import { Accordion } from './accordion';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, dateTime, decisionLabels, messageOf, money, type Schema } from './api';
@@ -235,19 +236,17 @@ function WalletExperience() {
       <div><dt>Người nhận</dt><dd>{submittedTransfer.to_account_id}</dd></div>
       <div><dt>Nội dung</dt><dd>{submittedTransfer.transfer_note || 'Không có nội dung'}</dd></div>
     </dl>}
-    <details className="wallet-test-tools" open={compare} onToggle={(event) => setCompare(event.currentTarget.open)}>
-      <summary>Công cụ kiểm thử</summary><div className="wallet-tools">
+    <Accordion className="wallet-test-tools" title={<>Công cụ kiểm thử</>}><div className="wallet-tools">
         <label className="check"><input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} /> So sánh Bộ chấm hành vi và ScamRelay</label>
         {lastTransfer && !demo && <button type="button" className="text-button" onClick={replay} disabled={busy || pending}>Chạy lại giao dịch vừa rồi</button>}
       </div>
-    </details>
+    </Accordion>
     {(compare || demo) && evaluation && <div className="comparison" aria-label="So sánh quyết định">
       <div><small>Bộ chấm hành vi</small><strong>{decisionLabels[evaluation.baseline.as_final]}</strong></div>
       <div><small>ScamRelay</small><strong>{decision ? decisionLabels[decision] : expired ? 'Câu hỏi đã hết hạn' : 'Chờ xác nhận mục đích'}</strong></div>
     </div>}
     <TransferComparison />
     {evaluation?.rule_active_for_seconds != null && <Notice>Luật mới có hiệu lực {evaluation.rule_active_for_seconds < 60 ? 'chưa đầy một phút' : Math.floor(evaluation.rule_active_for_seconds / 60) + ' phút'} trước.</Notice>}
-    {!evaluation && <p className="privacy">Kiểm tra giao dịch để xem quyết định của hệ thống.</p>}
   </div>;
 
   return <div className="wallet-layout">

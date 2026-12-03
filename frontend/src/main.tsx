@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider, Link, NavLink, Navigate, Route, Ro
 import { messageOf } from './api';
 import { Surface } from './responsive-surface';
 import { Icon } from './icon';
+import { ArchitecturalBackground } from './architectural-background';
 import { DemoGuide, demoSteps } from './demo-guide';
 import { DemoLanding } from './demo-landing';
 import { HelpPage } from './help';
@@ -13,6 +14,9 @@ import { WalletPage } from './wallet';
 import { ErrorNotice, LoginForm, Notice, useWorkspace, WorkspaceProvider } from './workspace';
 import './style.css';
 import './landing.css';
+import './design-tokens.css';
+import './architectural.css';
+import './accordion.css';
 
 function LoginPage() {
   const { session, workBlock } = useWorkspace();
@@ -100,24 +104,29 @@ function App() {
     if (demo && location.pathname === '/demo' && !resetting) navigate(demoSteps[demo.step - 1].path);
   }, [demo, location.pathname, navigate, resetting]);
 
+  // A new hash already focuses the form. Only repeat the request at the same hash.
+  const requestLoginFocus = () => {
+    if (location.hash === '#dang-nhap') setLoginRequest((current) => current + 1);
+  };
   const account = session
     ? <button type="button" className="text-button" disabled={Boolean(workBlock) || resetting} onClick={signOut}>Đăng xuất</button>
     : location.pathname === '/demo'
-      ? <Link to="/demo#dang-nhap" onClick={() => setLoginRequest(current => current + 1)}>Đăng nhập</Link>
+      ? <Link to="/demo#dang-nhap" onClick={requestLoginFocus}>Đăng nhập</Link>
       : <Link to={'/login?next=' + encodeURIComponent(inDemo ? '/demo' : location.pathname)}>Đăng nhập</Link>;
   const secondaryNavigation = <>
     <NavLink to="/ops">FraudOps</NavLink>
     <NavLink to="/demo">Demo</NavLink>
     {account}
   </>;
-  return <>
+  return <div className={isLanding ? 'landing-shell' : 'product-shell'}>
+    {!isLanding && <ArchitecturalBackground className="page-architecture" />}
     <a className="skip-link" href="#main">Bỏ qua điều hướng</a>
     <header className={isLanding ? 'site-header landing-header' : !session ? 'site-header guest-header' : 'site-header'}>
       <div className="site-header__inner">
         <Link className="wordmark" to="/"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>ScamRelay</Link>
         {isLanding ? <nav className="landing-nav" aria-label="Giới thiệu và truy cập">
           <Link to="/demo">Demo</Link>
-          {session ? <Link to="/app">Vào ứng dụng</Link> : <Link to="/#dang-nhap" onClick={() => setLoginRequest(current => current + 1)}>Đăng nhập</Link>}
+          {session ? <Link to="/app">Vào ứng dụng</Link> : <Link to="/#dang-nhap" onClick={requestLoginFocus}>Đăng nhập</Link>}
         </nav> : !session ? <nav className="guest-nav" aria-label="Tài khoản">{account}</nav> : <>
         <nav aria-label="Chức năng chính" className="primary-nav">
           <NavLink to="/app">Kiểm tra tin nhắn</NavLink>
@@ -125,7 +134,7 @@ function App() {
         </nav>
         <nav aria-label="Không gian làm việc và tài khoản" className="secondary-nav">{secondaryNavigation}</nav>
         <div className="mobile-menu">
-          <button type="button" className="button secondary" aria-label="Mở điều hướng" onClick={() => setMobileMenu(true)}><Icon name="menu" /></button>
+          <button type="button" className="button secondary" aria-label="Mở điều hướng" aria-expanded={mobileMenu} onClick={() => setMobileMenu(true)}><Icon name="menu" /></button>
           <Surface title="Bạn muốn đến đâu?" open={mobileMenu} onOpenChange={setMobileMenu}>
             <nav className="mobile-navigation" aria-label="Điều hướng sản phẩm" onClick={(event) => { if ((event.target as Element).closest('a,button')) setMobileMenu(false); }}>
               <NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink>{secondaryNavigation}
@@ -154,6 +163,7 @@ function App() {
         </div>
       </Surface>}
       {inDemo && <DemoGuide />}
+      <div className={isLanding ? undefined : 'app-route-frame'} key={location.pathname}>
       <Routes key={revision}>
         <Route path="/" element={<Home loginRequest={loginRequest} onSignedIn={() => setLandingSignedIn(true)} />} />
         <Route path="/app" element={<HelpPage />} />
@@ -167,9 +177,10 @@ function App() {
         <Route path="/demo/wallet" element={<DemoRun><WalletPage /></DemoRun>} />
         <Route path="*" element={<section className="panel stack"><h1>Không tìm thấy trang</h1><Link className="support-link" to="/app">Về trang kiểm tra</Link></section>} />
       </Routes>
+      </div>
     </main>
     <footer className="site-footer"><span>ScamRelay · Bản thử nghiệm với dữ liệu tổng hợp, không chuyển tiền thật.</span>{session && <a href="/docs">Tài liệu API</a>}</footer>
-  </>;
+  </div>;
 }
 
 const router = createBrowserRouter([{ path: '*', element: <WorkspaceProvider><App /></WorkspaceProvider> }]);

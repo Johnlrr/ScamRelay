@@ -1,9 +1,9 @@
+import { Accordion } from './accordion';
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { demoReport, demoTransfer } from './demo-data';
 import { demoSteps } from './demo-guide';
 import { money } from './api';
-import { Icon } from './icon';
 import { LoginForm, useWorkspace } from './workspace';
 import { ResponsiveDetail } from './responsive-surface';
 
@@ -33,11 +33,11 @@ export function DemoLanding({ onStart, disabled, loginRequest }: { onStart: () =
       <div className="demo-narrative">
         <div className="page-intro">
           <h1 id="story-title" tabIndex={-1}>Một báo cáo giúp bảo vệ người tiếp theo như thế nào?</h1>
-          <p>Theo báo cáo cô Lan, bước chuyên viên xử lý và giao dịch chú Hùng qua 5 bước có hướng dẫn.</p>
+          <p>Theo báo cáo cô Lan, Mai duyệt luật và giao dịch của chú Hùng qua 5 bước.</p>
         </div>
         <section className="relay-preview" aria-label="Câu chuyện demo">
-          <ol className="story-people clean-list" aria-label="Câu chuyện qua ba nhân vật">{people.map(person => <li key={person.actor}>
-            <span className="relay-node" aria-hidden="true"><Icon name={person.icon} /></span>
+          <ol className="story-people clean-list" aria-label="Câu chuyện qua ba nhân vật">{people.map((person, index) => <li key={person.actor}>
+            <span className="relay-node" aria-hidden="true">0{index + 1}</span>
             <div className="stack"><h2>{person.actor}</h2><p>{person.text}</p></div>
           </li>)}</ol>
         </section>
@@ -45,17 +45,17 @@ export function DemoLanding({ onStart, disabled, loginRequest }: { onStart: () =
       <div className="demo-access stack" id="dang-nhap" ref={login}>
         {session ? <section className="panel stack demo-start-card" aria-labelledby="demo-start-title">
           <h2 id="demo-start-title">Trải nghiệm 5 bước</h2>
-          <p className="muted">Dữ liệu mẫu đã chuẩn bị sẵn. Bạn tự chọn chia sẻ báo cáo và duyệt luật.</p>
+          <p className="muted">Dữ liệu mô phỏng đã sẵn sàng.</p>
           <button className="button primary" type="button" disabled={disabled} onClick={onStart}>Bắt đầu demo</button>
         </section> : <LoginForm title="Đăng nhập để bắt đầu demo" />}
         <p className="privacy">Demo dùng chung workspace với các chức năng khác. Chỉ xác nhận bắt đầu lượt mới mới đặt lại dữ liệu.</p>
       </div>
     </section>
-    <ResponsiveDetail title="Câu chuyện 5 bước" trigger="Câu chuyện 5 bước" className="demo-story"><details className="panel stack"><summary>5 bước và dữ liệu mẫu</summary><div className="stack demo-content">
+    <ResponsiveDetail title="Câu chuyện 5 bước" trigger="Câu chuyện 5 bước" className="demo-story"><Accordion className="demo-data" title={<>5 bước và dữ liệu mẫu</>}><div className="stack demo-content">
       <ol className="judge-steps">{demoSteps.map(step => <li key={step.title}>{step.title}</li>)}</ol>
       <h3>Mẫu báo cáo cô Lan</h3><p>{demoReport}</p>
       <h3>Giao dịch chú Hùng</h3><p>{money(demoTransfer.amount_vnd)} · người nhận {demoTransfer.to_account_id}</p>
       <p>Nội dung: <code>{demoTransfer.transfer_note}</code></p>
-    </div></details></ResponsiveDetail>
+    </div></Accordion></ResponsiveDetail>
   </div>;
 }
