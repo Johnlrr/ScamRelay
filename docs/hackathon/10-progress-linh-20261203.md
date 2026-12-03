@@ -13,6 +13,9 @@
   Escape; popup không bị hộp thoại mobile cắt mất.
 - Đã rà checkbox: so sánh mặc định bật; đồng ý chia sẻ và tự nhận là người thân vẫn do người dùng chọn.
   Không chọn hộ câu trả lời mục đích, hành động duyệt hay nâng mức cưỡng chế.
+- Bổ sung ⓘ đúng ngữ cảnh ở kết quả kiểm thử luật (khớp nhầm/biến thể/số liệu mô phỏng), duyệt luật
+  (hai giai đoạn và thời hạn), bảo vệ ví (biện pháp đang áp dụng và khác biệt với chia sẻ báo cáo).
+  Các phần giải thích dùng cùng component hover/chạm/Escape như so sánh ví, không thay logic nghiệp vụ.
 
 ## Kiểm chứng
 
@@ -22,6 +25,9 @@
   ở desktop và mobile. `frontend/qa/wallet-loading-check.js` chạy lại được, kiểm tra thêm tooltip và mặc định so sánh.
 - Vòng demo 5 bước và các ca biên đã chạy lại. Toàn bộ kết quả hai hướng trước đó ở
   [judge-evidence/r4/verification.md](judge-evidence/r4/verification.md).
+- `design-flow`, `context-info-check`, `approved-plan-check` chạy lại sau khi bổ sung ⓘ đều PASS;
+  cả 3 vị trí kiểm tra ở 1440px và 390px, có kiểm tra popup không bị che/cắt bởi khung cha.
+- CI GitHub với Postgres đã thành công cho merge `ff40b65` (hai hướng bảo vệ và hotfix ví).
 - Lỗi phép đo tương phản gradient landing của `ui-refactor` vẫn là lỗi đã ghi trong kế hoạch; không sửa landing
   hoặc sửa kỳ vọng để che lỗi. Race Postgres chưa chạy local, dành cho CI.
 - Đo dev tổng hợp: người tiếp theo để trống nội dung được hỏi/giữ không trừ tiền **2/2**, lựa chọn đang được hướng

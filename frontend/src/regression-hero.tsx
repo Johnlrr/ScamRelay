@@ -2,11 +2,20 @@ import type { CSSProperties } from 'react';
 import { money, type Schema } from './api';
 import { ResponsiveDetail } from './responsive-surface';
 import { Notice } from './workspace';
+import { InfoHint } from './info-hint';
 
 export function RegressionHero({ regression, previousRegression, approvalHint }: { regression: Schema<'RegressionResult'> | null | undefined; previousRegression?: Schema<'RegressionResult'> | null; approvalHint: string }) {
   const previous = regression && previousRegression && previousRegression.rule_version < regression.rule_version && previousRegression.benign_checked === regression.benign_checked ? previousRegression : null;
   return <section id="rule-test" className="panel stack regression-hero" aria-labelledby="regression-heading">
-    <header className="regression-heading"><h2 id="regression-heading">Kiểm thử luật phòng vệ</h2><p>Kết quả tính toán trên dữ liệu mô phỏng, trước khi chuyên viên quyết định.</p></header>
+    <header className="regression-heading"><div className="heading-with-info"><h2 id="regression-heading">Kiểm thử luật phòng vệ</h2>
+      <InfoHint label="Giải thích kết quả kiểm thử luật">
+        <strong>Giao dịch sạch khớp nhầm</strong>
+        <span>Giao dịch hợp lệ trong tập mô phỏng nhưng bị luật nhận diện nhầm. Số này càng thấp càng tốt.</span>
+        <strong>Biến thể khớp luật</strong>
+        <span>Số ca biến thể mô phỏng khớp điều kiện luật, trên tổng số ca đã thử. Khớp luật chưa đồng nghĩa tiền bị chặn: quyết định còn qua câu hỏi và mức bảo vệ.</span>
+        <span>Đây là kết quả tính toán của kiểm thử, không phải đánh giá của mô hình hay tỉ lệ hiệu quả trên người thật.</span>
+      </InfoHint>
+    </div><p>Kết quả tính toán trên dữ liệu mô phỏng, trước khi chuyên viên quyết định.</p></header>
     <div className="regression-body">
     {regression ? <>
       <div className="regression-results" aria-live="polite">

@@ -9,6 +9,7 @@ import { ErrorNotice, Notice, useWorkBlock, useWorkspace } from './workspace';
 import { incidentTitle } from './incident-title';
 import { DemoNext } from './demo-guide';
 import { Icon } from './icon';
+import { InfoHint } from './info-hint';
 import { RegressionHero } from './regression-hero';
 import { ArchitecturalBackground } from './architectural-background';
 import { ResponsiveDetail, Surface, useMobileLayout } from './responsive-surface';
@@ -393,7 +394,16 @@ function OpsWorkspace() {
             <p className="muted">Giữ giao dịch khi khớp thủ đoạn chưa mở được. {enforceReason}</p>
           </div> : <div className={'approval-lock' + (canApprove ? ' is-ready' : '')}><Icon name={canApprove ? 'unlock' : 'lock'} />{canApprove ? 'Đủ điều kiện duyệt' : 'Điều kiện duyệt'}</div>}
           {(rule.stage === 'SHADOW_LOG' || (rule.stage === 'ASK_ONLY' && !enforceReason)) && <form id="rule-approve" className="stack approve-form" onSubmit={approve}>
-            <h2 id="approval-heading" tabIndex={-1}>{rule.stage === 'ASK_ONLY' ? 'Nâng giai đoạn' : 'Duyệt luật'}</h2>
+            <div className="heading-with-info"><h2 id="approval-heading" tabIndex={-1}>{rule.stage === 'ASK_ONLY' ? 'Nâng giai đoạn' : 'Duyệt luật'}</h2>
+              <InfoHint label="Giải thích giai đoạn và thời hạn áp dụng">
+                <strong>Hỏi mục đích</strong>
+                <span>Đặt câu hỏi khi giao dịch khớp luật. Nếu người gửi tự nhận mục đích khớp thủ đoạn, giao dịch dừng mềm.</span>
+                <strong>Giữ khi khớp thủ đoạn</strong>
+                <span>Cùng câu hỏi, nhưng khi tự nhận khớp thì giữ tiền chờ xác minh qua kênh chính thức. Chỉ mở khi đủ điều kiện từ các báo cáo độc lập.</span>
+                <strong>Thời hạn</strong>
+                <span>Luật chỉ áp dụng sau khi duyệt và trong thời hạn đã chọn. Hết hạn hoặc thu hồi thì không phát câu hỏi mới từ luật này. Mọi câu trả lời vẫn qua các mức kiểm tra an toàn.</span>
+              </InfoHint>
+            </div>
             <Accordion className="approval-options" open={Boolean(regression && flags === 0)} title={<>Giai đoạn và thời hạn</>}><div className="stack">
             <fieldset className="stack approval-stages" disabled={Boolean(busy)}>
               <legend>Giai đoạn áp dụng</legend>

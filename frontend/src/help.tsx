@@ -5,6 +5,7 @@ import { contactHref, emptyReport, ErrorNotice, Notice, useWorkBlock, useWorkspa
 import { incidentTitle, unclassifiedIncidentTitle } from './incident-title';
 import { DemoNext } from './demo-guide';
 import { ResponsiveDetail } from './responsive-surface';
+import { InfoHint } from './info-hint';
 
 const demoWallets = [
   { id: 'W-LAN', label: 'Ví cô Lan' },
@@ -152,7 +153,16 @@ export function HelpPage() {
               {href && <a className="button secondary" href={href} rel="noreferrer">{action.contact_type === 'tel' ? 'Gọi kênh chính thức' : 'Mở kênh chính thức'}</a>}
             </li>;
           })}</ol></div>
-          {result.protective_hold && <div className="applied-measure stack"><h3>Bảo vệ ví</h3><Notice tone="warning">
+          {result.protective_hold && <div className="applied-measure stack"><div className="heading-with-info"><h3>Bảo vệ ví</h3>
+            <InfoHint label="Giải thích biện pháp bảo vệ ví">
+              <strong>{result.protective_hold.mode === 'COMPROMISE' ? 'Khóa giao dịch đi' : 'Tạm giữ bảo vệ'}</strong>
+              <span>{result.protective_hold.mode === 'COMPROMISE'
+                ? 'Giao dịch đi từ ví bị khóa do có dấu hiệu lộ thông tin hoặc quyền truy cập.'
+                : 'Giao dịch tới người nhận mới được giữ để xác minh qua kênh chính thức. Người nhận quen và đơn vị thu đã xác minh vẫn theo các kiểm tra an toàn khác.'}</span>
+              <span>Biện pháp này bảo vệ ví được chỉ định. Chia sẻ báo cáo và duyệt luật là bước riêng để bảo vệ người tiếp theo.</span>
+              <span>Sandbox chỉ mô phỏng, không khóa hay giữ tiền trong tài khoản ngân hàng thật.</span>
+            </InfoHint>
+          </div><Notice tone="warning">
             Tại lần kiểm tra: đã {result.protective_hold.mode === 'COMPROMISE' ? 'khóa giao dịch đi' : 'áp dụng tạm giữ bảo vệ'} cho {result.protective_hold.wallet_label}.
           </Notice><p className="muted">Ví được kiểm tra lại khi chuyển tiền.</p></div>}
           <button type="button" className="button secondary" onClick={() => exportReport(result)}>Tải bản tóm tắt</button>
