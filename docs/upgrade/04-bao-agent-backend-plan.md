@@ -15,7 +15,7 @@ LLM và embedding **luôn mock** trong pytest. Mục tiêu: `pytest -q` xanh ở
 | B6 | MVP | API `POST /v1/cases`, `GET /v1/cases`, `GET /v1/cases/{id}`, `POST /v1/cases/{id}/decision` | `routers/cases.py` | 25' |
 | B7 | MVP | Test | **mới** `tests/test_agent_cases.py` | 20' |
 | B8 | **MVP** | `POST /v1/risk/assess` (dry-run layer1, retrieval, 1 lần LLM khi có ngữ cảnh) | **mới** `agents/risk.py`, `routers/cases.py` | 25' |
-| B8b | P1 | Tool giả lập `external_check(tactic_family) -> list[str]` (00 §7): một bước `kind:"TOOL", simulated:true` sau `retrieve_related`; **không** đưa vào phân loại | **mới** `agents/external_check.py`, `backend/data/external_check_mock.json` | 10' |
+| B8b | P1 | Tool giả lập `external_check(tactic_family) -> list[str]` (00 §7): một bước `kind:"TOOL", simulated:true` sau `retrieve_related`; chỉ được **nâng** UNCERTAIN → SUSPECTED_FRAUD, ghi nguồn "(mô phỏng)" trong giải thích; test: không bao giờ tạo ra LIKELY_LEGIT | **mới** `agents/external_check.py`, `backend/data/external_check_mock.json` | 10' |
 | B9 | P2 | `GET /v1/fraudops/overview` | `routers/cases.py` | 10' |
 | B10 | P2 | 2–3 hồ sơ seed `is_seed=True`, không có AgentRun, chạy trong `/v1/demo/reset` | `routers/support.py` hoặc hàm seed hiện có | 10' |
 
