@@ -58,13 +58,13 @@ export function LandingPage({ loginRequest, onSignedIn }: { loginRequest: number
     </Accordion>}
     </div>
     <figure className="relay-scene">
-      <figcaption>Minh họa luồng demo</figcaption>
+      <figcaption>Từ một báo cáo đến sự bảo vệ cộng đồng</figcaption>
       <div className="relay-stage">
         <svg className="relay-lines" viewBox="0 0 590 520" preserveAspectRatio="none" aria-hidden="true"><path d="M100 100C520 100 110 300 420 270S520 440 200 430" pathLength="1" /></svg>
         <ol className="relay-cards clean-list">
-          <li className="relay-card relay-message"><span className="mini-label"><Icon name="message" />Tuấn giúp cô Lan</span><h2>Một báo cáo, ba việc cần làm.</h2><p>Nhận hướng dẫn và chủ động chia sẻ hồ sơ.</p></li>
-          <li className="relay-card relay-rule"><span className="mini-label"><Icon name="review" />Mai kiểm thử và duyệt</span><h2>Luật phòng vệ từ hồ sơ.</h2><p className="mini-test"><Icon name="check" />Kiểm thử giao dịch sạch</p></li>
-          <li className="relay-card relay-outcome"><span className="outcome-emblem"><Icon name="shield" /></span><div><span className="mini-label">Chú Hùng thử lại</span><strong>0 đ rời ví</strong><p>Minh họa khi giao dịch được dừng.</p></div></li>
+          <li className="relay-card relay-message"><span className="mini-label">Một thủ đoạn mới xuất hiện</span><h2>Người dùng báo cáo lừa đảo.</h2><p>Chia sẻ bằng chứng về tình huống gặp phải.</p></li>
+          <li className="relay-card relay-rule"><span className="mini-label">Hệ thống thích ứng</span><h2>AI học từ vụ việc mới.</h2><p>Điều tra, xây dựng luật phòng vệ, kiểm thử và trình chuyên viên phê duyệt.</p></li>
+          <li className="relay-card relay-outcome"><div><span className="mini-label">Một người khác gặp cùng thủ đoạn</span><h2>Cảnh báo trước khi quá muộn.</h2><p>Nhờ kinh nghiệm từ những báo cáo trước.</p></div></li>
         </ol>
       </div>
     </figure>

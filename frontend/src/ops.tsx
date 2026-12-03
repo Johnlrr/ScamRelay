@@ -1,7 +1,7 @@
 import { Accordion } from './accordion';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { abbreviations } from '../../backend/data/abbreviations.json';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { dateTime, messageOf, modeLabels, money, provenanceLabels, type Schema } from './api';
 import { PurposeChoices } from './purpose-question';
 import { RuleStatsCard } from './rule-stats';
@@ -43,6 +43,7 @@ export function OpsPage() {
 }
 
 function OpsWorkspace() {
+  const [search] = useSearchParams();
   const { call, demo, setDemo } = useWorkspace();
   const mobile = useMobileLayout();
   const [incidents, setIncidents] = useState<Schema<'IncidentSummary'>[] | null>(null);
@@ -83,6 +84,11 @@ function OpsWorkspace() {
   useEffect(() => {
     void refresh().catch((cause) => setError(messageOf(cause)));
     if (demo?.incidentId) void inspectIncident(demo.incidentId);
+    else if (search.get('rule')) void run('Đang mở luật…', async () => {
+      const value = await call<Rule>(rulePath(search.get('rule')!));
+      const detail = await call<Schema<'IncidentDetail'>>(root + '/incidents/' + encodeURIComponent(value.source_incident_id));
+      setIncident(detail); loadRule(value); setClock(null);
+    });
     // New workspace revisions remount this view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

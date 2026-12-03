@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
-export function InfoHint({ label, children }: { label: string; children: ReactNode }) {
+export function InfoHint({ label, children, triggerLabel }: { label: string; children: ReactNode; triggerLabel?: string }) {
   const id = useId();
   const root = useRef<HTMLSpanElement>(null);
   const popup = useRef<HTMLSpanElement>(null);
@@ -43,13 +43,13 @@ export function InfoHint({ label, children }: { label: string; children: ReactNo
   return <span className="info-hint" ref={root}
     onPointerEnter={(event) => { if (event.pointerType === 'mouse') { hovering.current = true; setOpen(true); } }}
     onPointerLeave={() => { hovering.current = false; if (!pinned.current && !root.current?.contains(document.activeElement)) setOpen(false); }}>
-    <button type="button" className="info-trigger" aria-label={label} aria-expanded={open} aria-controls={id}
+    <button type="button" className={'info-trigger' + (triggerLabel ? ' info-trigger--label' : '')} aria-label={label} aria-expanded={open} aria-controls={id}
       aria-describedby={open ? id : undefined} onFocus={() => setOpen(true)}
       onBlur={() => { if (!pinned.current && !hovering.current) setOpen(false); }}
       onClick={() => { pinned.current = !pinned.current; setOpen(pinned.current); }}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      {triggerLabel ?? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
         <circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7v1" strokeLinecap="round" />
-      </svg>
+      </svg>}
     </button>
     {open && <span id={id} ref={popup} role="tooltip" popover="manual" className="info-popup" style={position}>{children}</span>}
   </span>;

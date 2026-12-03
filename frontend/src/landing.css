@@ -48,6 +48,9 @@
 .mini-label .icon { width:1.125rem; height:1.125rem; }
 .relay-card h2 { font-size:1rem; margin-block:.5rem; }
 .relay-card p { color:var(--muted); font-size:.8125rem; }
+.relay-card .mini-label { font-weight:500; line-height:1.5; }
+.relay-card h2 { font-weight:600; line-height:1.4; }
+.relay-card p { line-height:1.6; }
 .relay-card .mini-test { display:flex; align-items:center; gap:.5rem; padding:.5rem; border-radius:.375rem; color:var(--success-text); background:var(--success-bg); }
 .outcome-emblem { display:grid; place-items:center; flex-shrink:0; width:3rem; height:3rem; border:1px solid #D5AA69; border-radius:.75rem; color:var(--warning); }
 .outcome-emblem .icon { width:2rem; height:2rem; }
@@ -88,3 +91,10 @@
   .demo-access .login-form,.demo-start-card { padding:1rem; }
 }
 @media (prefers-reduced-motion:no-preference) { .relay-lines path { stroke-dasharray:1; animation:relay-draw 640ms var(--ease) both; } @keyframes relay-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } } }
+@media (prefers-reduced-motion:no-preference) {
+  .relay-cards .relay-card { animation:relay-arrive 420ms var(--ease) both; }
+  .relay-cards .relay-card:nth-child(1) { animation-delay:120ms; }
+  .relay-cards .relay-card:nth-child(2) { animation-delay:350ms; }
+  .relay-cards .relay-card:nth-child(3) { animation-delay:580ms; }
+  @keyframes relay-arrive { from { opacity:0; translate:0 10px; } to { opacity:1; translate:0 0; } }
+}

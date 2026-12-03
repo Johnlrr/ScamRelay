@@ -11,12 +11,18 @@ import { HelpPage } from './help';
 import { LandingPage } from './landing';
 import { OpsPage } from './ops';
 import { WalletPage } from './wallet';
+import { AgentAccess, AgentFeatures, RoleSwitch, useAgentFeatures } from './role-switch';
+import { JudgePage } from './judge';
+import { CasesPage, CasePage } from './cases';
+import { OpsOverview } from './ops-overview';
+import { TransactionHistoryPage } from './report-transaction';
 import { ErrorNotice, LoginForm, Notice, useWorkspace, WorkspaceProvider } from './workspace';
 import './style.css';
 import './landing.css';
 import './design-tokens.css';
 import './architectural.css';
 import './accordion.css';
+import './agent-upgrade.css';
 
 function LoginPage() {
   const { session, workBlock } = useWorkspace();
@@ -47,6 +53,7 @@ function Home({ loginRequest, onSignedIn }: { loginRequest: number; onSignedIn: 
 function App() {
   const { session, signOut, reset, revision, sessionExpired, demo, startDemo, workBlock } = useWorkspace();
   const [confirm, setConfirm] = useState(false);
+  const features = useAgentFeatures();
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState('');
   const [navigationError, setNavigationError] = useState('');
@@ -113,9 +120,14 @@ function App() {
     : location.pathname === '/demo'
       ? <Link to="/demo#dang-nhap" onClick={requestLoginFocus}>Đăng nhập</Link>
       : <Link to={'/login?next=' + encodeURIComponent(inDemo ? '/demo' : location.pathname)}>Đăng nhập</Link>;
+  const roleNavigation = features.agent_cases && !inDemo;
+  const isAdmin = location.pathname.startsWith('/ops');
+  const functionalNavigation = roleNavigation && isAdmin ? <>
+    <NavLink to="/ops/overview">Tổng quan</NavLink><NavLink to="/ops/cases">Hồ sơ</NavLink><NavLink to="/ops" end>Luật phòng vệ</NavLink>
+  </> : roleNavigation ? <><NavLink to="/judge">Judge mode</NavLink><NavLink to="/wallet" end>Ví thử nghiệm</NavLink><NavLink to="/wallet/history">Lịch sử giao dịch</NavLink><NavLink to="/app">Kiểm tra tin nhắn</NavLink></> : <><NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink></>;
   const secondaryNavigation = <>
-    <NavLink to="/ops">FraudOps</NavLink>
-    <NavLink to="/demo">Demo</NavLink>
+    {!roleNavigation && <NavLink to="/ops">FraudOps</NavLink>}
+    {(!roleNavigation || !isAdmin) && <NavLink to="/demo">Demo</NavLink>}
     {account}
   </>;
   return <div className={isLanding ? 'landing-shell' : 'product-shell'}>
@@ -124,20 +136,20 @@ function App() {
     <header className={isLanding ? 'site-header landing-header' : !session ? 'site-header guest-header' : 'site-header'}>
       <div className="site-header__inner">
         <Link className="wordmark" to="/"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>ScamRelay</Link>
+        {session && <RoleSwitch />}
         {isLanding ? <nav className="landing-nav" aria-label="Giới thiệu và truy cập">
           <Link to="/demo">Demo</Link>
           {session ? <Link to="/app">Vào ứng dụng</Link> : <Link to="/#dang-nhap" onClick={requestLoginFocus}>Đăng nhập</Link>}
         </nav> : !session ? <nav className="guest-nav" aria-label="Tài khoản">{account}</nav> : <>
         <nav aria-label="Chức năng chính" className="primary-nav">
-          <NavLink to="/app">Kiểm tra tin nhắn</NavLink>
-          <NavLink to="/wallet">Ví thử nghiệm</NavLink>
+          {functionalNavigation}
         </nav>
         <nav aria-label="Không gian làm việc và tài khoản" className="secondary-nav">{secondaryNavigation}</nav>
         <div className="mobile-menu">
           <button type="button" className="button secondary" aria-label="Mở điều hướng" aria-expanded={mobileMenu} onClick={() => setMobileMenu(true)}><Icon name="menu" /></button>
           <Surface title="Bạn muốn đến đâu?" open={mobileMenu} onOpenChange={setMobileMenu}>
             <nav className="mobile-navigation" aria-label="Điều hướng sản phẩm" onClick={(event) => { if ((event.target as Element).closest('a,button')) setMobileMenu(false); }}>
-              <NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink>{secondaryNavigation}
+              {functionalNavigation}{secondaryNavigation}
             </nav>
           </Surface>
         </div></>}
@@ -171,6 +183,11 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/ops" element={<OpsPage />} />
         <Route path="/wallet" element={<WalletPage />} />
+        <Route path="/judge" element={<AgentAccess><JudgePage /></AgentAccess>} />
+        <Route path="/wallet/history" element={<AgentAccess><TransactionHistoryPage /></AgentAccess>} />
+        <Route path="/ops/cases" element={<AgentAccess><CasesPage /></AgentAccess>} />
+        <Route path="/ops/overview" element={<AgentAccess><OpsOverview /></AgentAccess>} />
+        <Route path="/ops/cases/:id" element={<AgentAccess><CasePage /></AgentAccess>} />
         <Route path="/demo" element={<DemoLanding onStart={() => { setConfirm(true); setError(''); }} disabled={resetting || Boolean(workBlock)} loginRequest={loginRequest} />} />
         <Route path="/demo/help" element={<DemoRun><HelpPage /></DemoRun>} />
         <Route path="/demo/ops" element={<DemoRun><OpsPage /></DemoRun>} />
@@ -183,5 +200,5 @@ function App() {
   </div>;
 }
 
-const router = createBrowserRouter([{ path: '*', element: <WorkspaceProvider><App /></WorkspaceProvider> }]);
+const router = createBrowserRouter([{ path: '*', element: <WorkspaceProvider><AgentFeatures><App /></AgentFeatures></WorkspaceProvider> }]);
 createRoot(document.getElementById('root')!).render(<RouterProvider router={router} />);

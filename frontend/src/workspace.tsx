@@ -206,7 +206,7 @@ export function LoginForm({ title = 'Đăng nhập sandbox', onSuccess }: { titl
 
   return <form className="panel stack login-form" onSubmit={submit}>
     <h2>{title}</h2>
-    <p className="muted">Dùng tài khoản giám khảo được cấp.</p>
+    <p className="muted login-demo-hint">Demo: <span>admin</span> hoặc <span>user</span> · Mật khẩu: <span>123456</span></p>
     <label>Tên đăng nhập<input name="username" autoComplete="username" required /></label>
     <label>Mật khẩu<input name="password" type="password" autoComplete="current-password" required /></label>
     <ErrorNotice error={error} />

@@ -5,6 +5,8 @@ import { ApiError, dateTime, decisionLabels, messageOf, money, type Schema } fro
 import { PurposeChoices } from './purpose-question';
 import { Icon } from './icon';
 import { InfoHint } from './info-hint';
+import { useAgentFeatures } from './role-switch';
+import { recordTransferResult } from './transfer-learning';
 import { DemoNext } from './demo-guide';
 import { TransferComparison } from './transfer-comparison';
 import { ResponsiveDetail, Surface } from './responsive-surface';
@@ -12,21 +14,23 @@ import { ContactLinks, ErrorNotice, Notice, useWorkBlock, useWorkspace } from '.
 
 type Transfer = Schema<'TransferRequest'>;
 type Result = Schema<'EvaluateResponse'> | Schema<'SubmitChallengeResponse'>;
+export type WalletPrefill = Transfer & { nonce: number; submit?: boolean };
 
-export function WalletPage() {
+export function WalletPage({ prefill }: { prefill?: WalletPrefill } = {}) {
   const { session } = useWorkspace();
   return <section className="task-page wallet-page stack">
     <div className="page-intro">
       <h1 tabIndex={-1}>Ví thử nghiệm</h1>
       <p>Thử chuyển tiền và xem cách ScamRelay bảo vệ giao dịch. Số dư và tiền chuyển đều là mô phỏng.</p>
     </div>
-    <div className="task-body">{session ? <WalletExperience /> : <div className="panel stack"><p>Đăng nhập để sử dụng ví thử nghiệm.</p><Link className="button primary self-start" to="/login?next=%2Fwallet">Đăng nhập</Link></div>}</div>
+    <div className="task-body">{session ? <WalletExperience prefill={prefill} /> : <div className="panel stack"><p>Đăng nhập để sử dụng ví thử nghiệm.</p><Link className="button primary self-start" to="/login?next=%2Fwallet">Đăng nhập</Link></div>}</div>
   </section>;
 }
 
 // One controller and one rendered experience for the desktop frame and mobile.
-function WalletExperience() {
-  const { call, revision, lastTransfer, rememberTransfer, demo, setDemo } = useWorkspace();
+function WalletExperience({ prefill }: { prefill?: WalletPrefill }) {
+  const features = useAgentFeatures();
+  const { call, revision, session, lastTransfer, rememberTransfer, demo, setDemo } = useWorkspace();
   const guidedTransfer = demo ? demo.transfer : lastTransfer;
   const [wallets, setWallets] = useState<Schema<'WalletsResponse'> | null>(null);
   const [walletId, setWalletId] = useState(guidedTransfer?.wallet_id ?? 'W-HUNG');
@@ -51,6 +55,7 @@ function WalletExperience() {
   const [receiptError, setReceiptError] = useState('');
   const [submittedTransfer, setSubmittedTransfer] = useState<Transfer | null>(null);
   const frame = useRef<HTMLDivElement>(null);
+  const consumedPrefill = useRef<number | null>(null);
   const transferRef = useRef<Transfer | null>(null);
   const formButton = useRef<HTMLButtonElement>(null);
   const resumeButton = useRef<HTMLButtonElement>(null);
@@ -65,6 +70,15 @@ function WalletExperience() {
   const guidedReady = !demo || (demo.step === 2 && demo.completed < 2) || (demo.step === 5 && demo.completed < 5);
   const formLocked = busy || pending || Boolean(demo);
   useWorkBlock(busy, false, pending);
+  useEffect(() => {
+    if (!prefill || consumedPrefill.current === prefill.nonce || demo || busy || pending || (prefill.submit && !wallets)) return;
+    consumedPrefill.current = prefill.nonce;
+    setWalletId(prefill.wallet_id); setRecipient(prefill.to_account_id); setAmount(String(prefill.amount_vnd)); setNote(prefill.transfer_note);
+    setResult(null); setEvaluation(null); setError(''); setBalanceStale(false); setReported('');
+    window.requestAnimationFrame(() => frame.current?.querySelector<HTMLInputElement>('input[name="amount"]')?.focus({ preventScroll: true }));
+    // Chỉ Judge gắn submit sau thao tác rõ ràng “Vẫn chuyển”; mỗi nonce dùng một lần.
+    if (prefill.submit) void evaluate({ wallet_id: prefill.wallet_id, to_account_id: prefill.to_account_id, amount_vnd: prefill.amount_vnd, transfer_note: prefill.transfer_note });
+  }, [prefill?.nonce, Boolean(wallets)]);
 
   useEffect(() => {
     let active = true;
@@ -109,6 +123,7 @@ function WalletExperience() {
         const current = rows.find((item) => item.id === txId && item.wallet_id === id);
         if (!current) throw new Error('Chi tiết biên lai chưa cập nhật.');
         setTransaction(current);
+        if (!demo && session) recordTransferResult(session.workspace_id + ':' + revision, current);
       } catch (cause) { if (epoch === refreshEpoch.current) setReceiptError(messageOf(cause)); }
     }
   }
@@ -304,6 +319,7 @@ function WalletExperience() {
           {result.message_vi && <p>{result.message_vi}</p>}
           {'tactic_alert_vi' in result && result.tactic_alert_vi && <p>{result.tactic_alert_vi}</p>}
           <ContactLinks channels={result.official_channels} />
+          {paid && features.agent_cases && !demo && <Link className="button secondary" aria-disabled={busy} onClick={event=>{if(busy)event.preventDefault();}} to={'/wallet/history?wallet='+encodeURIComponent(walletId)+'&transaction='+encodeURIComponent(result.tx_id)}>Báo cáo giao dịch này</Link>}
           {!paid && <>
             {result.retry_after && <p className="muted">Có thể thử lại sau {dateTime(result.retry_after)}.</p>}
             {reviewButton('secondary')}
