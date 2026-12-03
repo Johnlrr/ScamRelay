@@ -4,7 +4,7 @@
 - `flags_by_anchor`: với mỗi mẫu sạch bị khớp, đếm MỌI anchor tự nó vượt ngưỡng (không chỉ anchor cao nhất),
   để chuyên viên thấy hết anchor gây nhầm trong một lượt (bao chốt 28/11). `top_anchor` của từng ví dụ giữ nguyên.
 - Biến thể trong luật chỉ để tham khảo khi vận hành, KHÔNG đưa vào số liệu báo cáo.
-- Embedding tập sạch đã seed sẵn vào cache lúc khởi động (`seed_benign_cache`), nên mỗi lượt chỉ tốn cosine.
+- Embedding tập sạch đã seed sẵn lúc khởi động (`seed_benign_cache`) và giữ trong RAM, nên mỗi lượt chỉ tốn cosine.
 """
 
 from __future__ import annotations
@@ -45,11 +45,29 @@ def _tx(note: str, amount: int, is_verified_biller: bool, *, recipient_is_new: b
     )
 
 
+async def _benign_vectors(matcher: SemanticMatcher, notes: list[str]) -> np.ndarray | None:
+    """Ma trận embedding của tập sạch, giữ trong RAM theo matcher (hotfix 502, 03/12).
+
+    Trước đây mỗi lượt hồi quy gọi `embed_texts` cho cả 1.265 mẫu: chuẩn hóa + băm từng mẫu và đọc ~3,9 MB từ
+    cache Postgres một cách đồng bộ ngay trên event loop; fix-suggestions làm việc đó 3 lần liền → Render mất
+    health check và trả 502. Embedding là hàm tất định của (model, dim, nội dung) nên giữ lại là an toàn.
+    Chỉ lưu khi embed thành công; lỗi thì lần sau thử lại như cũ.
+    """
+    store: dict[tuple[str, ...], np.ndarray] = matcher.__dict__.setdefault("_benign_vecs", {})
+    key = tuple(notes)
+    if key not in store:
+        vecs = await matcher.embed_texts(notes)
+        if vecs is None:
+            return None
+        store[key] = vecs
+    return store[key]
+
+
 async def seed_benign_cache(matcher: SemanticMatcher | None = None, corpus: tuple[dict, ...] | None = None) -> bool:
-    """Embed toàn bộ tập sạch vào cache (theo lô). Gọi lúc khởi động; trả False nếu API lỗi."""
+    """Embed toàn bộ tập sạch vào cache (theo lô) và giữ ma trận trong RAM. Gọi lúc khởi động; False nếu API lỗi."""
     matcher = matcher or get_matcher()
     corpus = corpus if corpus is not None else load_benign_corpus()
-    return await matcher.embed_texts([s["transfer_note"] for s in corpus]) is not None
+    return await _benign_vectors(matcher, [s["transfer_note"] for s in corpus]) is not None
 
 
 async def run_regression(rule: RelayRule, anchors: AnchorSet, *, matcher: SemanticMatcher | None = None,
@@ -62,7 +80,12 @@ async def run_regression(rule: RelayRule, anchors: AnchorSet, *, matcher: Semant
 
     notes = [s["transfer_note"] for s in corpus]
     variant_notes = [v.transfer_note for v in rule.variants]
-    vecs = await matcher.embed_texts(notes + variant_notes) if anchors.vectors is not None else None
+    vecs: np.ndarray | None = None
+    if anchors.vectors is not None:
+        benign = await _benign_vectors(matcher, notes)
+        variant = await matcher.embed_texts(variant_notes) if benign is not None else None
+        if benign is not None and variant is not None:
+            vecs = np.concatenate([benign, variant]) if len(variant) else benign
     if vecs is None:
         degraded = True
 
