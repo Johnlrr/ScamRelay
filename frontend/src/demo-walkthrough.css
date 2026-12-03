@@ -1,0 +1,24 @@
+.walkthrough { max-width: 72rem; margin: 0 auto; gap: 2.5rem; }
+.walkthrough-kicker { color: #AE245E; font-weight: 600; }
+.walkthrough-stage h2 { display: flex; align-items: center; gap: .75rem; font-size: 1.5rem; }
+.walkthrough-badge { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: #AE245E; color: #fff; font-size: 1rem; flex: none; }
+.walkthrough-stage ol { gap: 2rem; }
+.walkthrough-step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.5rem; align-items: start; padding: 1.25rem; border: 1px solid rgba(45, 20, 32, .12); border-radius: 1rem; background: rgba(255, 255, 255, .72); }
+.walkthrough-who { color: #AE245E; font-size: .9rem; font-weight: 600; }
+.walkthrough-step h3 { font-size: 1.2rem; line-height: 1.35; }
+.walkthrough-notice { padding: .75rem 1rem; border-left: 3px solid #AE245E; background: rgba(174, 36, 94, .06); border-radius: .5rem; }
+.walkthrough-shot { margin: 0; border-radius: .75rem; overflow: hidden; border: 1px solid rgba(45, 20, 32, .14); box-shadow: 0 6px 24px rgba(45, 20, 32, .10); background: #fff; }
+.walkthrough-shot img { display: block; width: 100%; height: auto; }
+.walkthrough-shot.is-tall { max-height: 34rem; overflow-y: auto; }
+.walkthrough-shot.is-tall:focus-visible { outline: 3px solid #AE245E; outline-offset: 2px; }
+.walkthrough-cta { padding: 1.5rem; border-radius: 1rem; background: #2D1420; color: #fff; }
+.walkthrough-cta p { color: rgba(255, 255, 255, .86); }
+.walkthrough-chats { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.walkthrough-chats figure { margin: 0; }
+.walkthrough-chats img { display: block; width: 100%; max-height: 22rem; object-fit: cover; object-position: top; border-radius: .75rem; }
+.walkthrough-chats figure p { margin-top: .4rem; font-size: .9rem; }
+.walkthrough-small { font-size: .85rem; }
+.walkthrough-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.walkthrough-actions .button { min-height: 44px; }
+.walkthrough-cta .walkthrough-actions .button:not(.primary) { background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .4); }
+@media (max-width: 760px) { .walkthrough-step { grid-template-columns: minmax(0, 1fr); padding: 1rem; } }
