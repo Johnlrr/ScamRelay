@@ -8,7 +8,7 @@ const stages = [
 ];
 
 const journey = [
-  { to: '/demo', title: 'Xem kịch bản demo', detail: 'Đi qua đủ các bước: người dùng bị lừa, quản trị viên duyệt luật, người sau được bảo vệ.' },
+  { to: '/demo/kich-ban', title: 'Xem kịch bản demo', detail: 'Đi qua đủ các bước: người dùng bị lừa, quản trị viên duyệt luật, người sau được bảo vệ.' },
   { to: '/judge', title: 'Thử như người dùng', detail: 'Chọn tình huống có sẵn, chèn vào ví và chuyển tiền.' },
   { to: '/ops/cases', title: 'Xem phía quản trị viên', detail: 'Hồ sơ, nhận định của AI, kiểm thử luật và phê duyệt.' },
 ];
