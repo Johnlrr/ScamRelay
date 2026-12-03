@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { demoReport, demoTransfer } from './demo-data';
 import { demoSteps } from './demo-guide';
 import { money } from './api';
-import { LoginForm, useWorkspace } from './workspace';
+import { useWorkspace } from './workspace';
 import { ResponsiveDetail } from './responsive-surface';
 
 const people = [
@@ -47,7 +47,7 @@ export function DemoLanding({ onStart, disabled, loginRequest }: { onStart: () =
           <h2 id="demo-start-title">Trải nghiệm 5 bước</h2>
           <p className="muted">Dữ liệu mô phỏng đã sẵn sàng.</p>
           <button className="button primary" type="button" disabled={disabled} onClick={onStart}>Bắt đầu demo</button>
-        </section> : <LoginForm title="Đăng nhập để bắt đầu demo" />}
+        </section> : <section className="panel stack"><p className="muted" role="status">Đang chuẩn bị không gian demo…</p></section>}
         <p className="privacy">Demo dùng chung workspace với các chức năng khác. Dữ liệu chỉ được đặt lại khi bạn xác nhận bắt đầu lượt mới.</p>
       </div>
     </section>

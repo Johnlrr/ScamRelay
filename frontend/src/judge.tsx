@@ -73,7 +73,7 @@ export function JudgePage() {
   </div>;
   return <section className="task-page judge-page stack">
     <div className="page-intro"><h1 tabIndex={-1}>Judge mode</h1><p>Chọn tình huống để thử nhanh. Kéo thả dữ liệu mô phỏng vào ví hoặc bấm chèn.</p></div>
-    <p className="judge-mode-note" role="note"><strong>Bạn đang ở Judge mode.</strong> Thư viện tình huống, ảnh chat mô phỏng và gợi ý bên phải chỉ hiện để giám khảo thử nhanh. Bấm <em>Judge mode: Bật</em> ở thanh trên để tắt: ví sẽ hiện như với người dùng thật, không có tình huống hay gợi ý.</p>
+    <p className="judge-mode-note" role="note"><strong>Bạn đang ở Judge mode.</strong> Thư viện tình huống, ảnh chat mô phỏng và gợi ý bên phải chỉ hiện để giám khảo thử nhanh. Bấm nút gạt <em>Judge mode</em> ở thanh trên để tắt: ví sẽ hiện như với người dùng thật, không có tình huống hay gợi ý.</p>
     {mobile && <button className="button secondary scenario-trigger" type="button" onClick={() => setLibraryOpen(true)}>Tình huống</button>}
     <div className="judge-layout" data-dragging={dragging}><div className="judge-wallet"
       onDragOver={event => { if (!workBlock && event.dataTransfer.types.includes('application/x-scamrelay-scenario')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } }}

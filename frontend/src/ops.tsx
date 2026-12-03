@@ -38,7 +38,7 @@ export function OpsPage() {
       <h1 tabIndex={-1}>Quản trị viên</h1>
       <p>Kiểm thử, sửa và duyệt luật trước khi áp dụng trên ví.</p>
     </div>
-    {session ? <OpsWorkspace /> : <div className="panel stack"><p>Đăng nhập để xem báo cáo và quản lý luật phòng vệ.</p><Link className="button primary self-start" to="/login?next=%2Fops">Đăng nhập</Link></div>}
+    {session ? <OpsWorkspace /> : <div className="panel stack"><p className="muted" role="status">Đang chuẩn bị không gian demo…</p></div>}
   </div>;
 }
 

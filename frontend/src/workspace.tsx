@@ -69,7 +69,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [workBlock, setWorkBlock] = useState('');
   const [lastTransfer, setLastTransfer] = useState<Schema<'TransferRequest'> | null>(null);
   const epoch = useRef(0);
-  const inDemo = pathname === '/demo' || pathname.startsWith('/demo/');
+  const inDemo = pathname === '/demo' || (pathname.startsWith('/demo/') && pathname !== '/demo/kich-ban');
   useLayoutEffect(() => {
     if (demo && !inDemo) {
       epoch.current++;
@@ -93,6 +93,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     check();
     const timer = window.setInterval(check, 1000);
     return () => window.clearInterval(timer);
+  }, [session]);
+
+  // Bản demo không yêu cầu đăng nhập: tự vào bằng tài khoản demo công khai.
+  const autoLogin = useRef(0);
+  useEffect(() => {
+    if (session || Date.now() - autoLogin.current < 15000) return;
+    autoLogin.current = Date.now();
+    void request<Session>('/v1/auth/login', { method: 'POST', body: { username: 'admin', password: '123456' } })
+      .then((next) => { epoch.current++; setSession(next); setSessionExpired(false); setRevision((current) => current + 1); })
+      .catch(() => { autoLogin.current = 0; });
   }, [session]);
 
   const value: Workspace = {
