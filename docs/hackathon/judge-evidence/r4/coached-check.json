@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "checks": [
+    "raw current-note reflection",
+    "five neutral options; no outcomes or preselection",
+    "desktop/mobile confirm visible",
+    "benign answer preserves RULE_MATCH",
+    "next sender blank note challenged",
+    "coached answer stops without debit; official channels"
+  ],
+  "decisions": [
+    "ALLOW_WITH_WARNING",
+    "STOP_AND_EXPLAIN"
+  ]
+}
