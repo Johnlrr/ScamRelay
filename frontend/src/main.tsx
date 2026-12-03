@@ -125,7 +125,7 @@ function App() {
   const isAdmin = location.pathname.startsWith('/ops');
   const functionalNavigation = roleNavigation && isAdmin ? <>
     <NavLink to="/ops/overview">Tổng quan</NavLink><NavLink to="/ops/cases">Hồ sơ</NavLink><NavLink to="/ops" end>Luật phòng vệ</NavLink>
-  </> : roleNavigation ? <><NavLink to="/wallet" end className={location.pathname === '/judge' ? 'active' : undefined}>Ví thử nghiệm</NavLink><NavLink to="/wallet/history">Lịch sử giao dịch</NavLink><NavLink to="/app">Kiểm tra tin nhắn</NavLink></> : <><NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink></>;
+  </> : roleNavigation ? <><NavLink to="/judge">Ví thử nghiệm</NavLink><NavLink to="/wallet/history">Lịch sử giao dịch</NavLink><NavLink to="/app">Kiểm tra tin nhắn</NavLink></> : <><NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink></>;
   const secondaryNavigation = <>
     {!roleNavigation && <NavLink to="/ops">Quản trị viên</NavLink>}
     {(!roleNavigation || !isAdmin) && <NavLink to="/demo">Demo</NavLink>}
@@ -145,9 +145,7 @@ function App() {
         <nav aria-label="Chức năng chính" className="primary-nav">
           {functionalNavigation}
         </nav>
-        {roleNavigation && !isAdmin && <button type="button" className="judge-mode-toggle" aria-pressed={location.pathname === '/judge'} disabled={Boolean(workBlock) || resetting} onClick={() => navigate(location.pathname === '/judge' ? '/wallet' : '/judge')}>
-          Judge mode<span className="judge-mode-toggle__track" aria-hidden="true" />
-        </button>}
+        {roleNavigation && <span className="judge-mode-label">Judge mode</span>}
         <nav aria-label="Không gian làm việc và tài khoản" className="secondary-nav">{secondaryNavigation}</nav>
         <div className="mobile-menu">
           <button type="button" className="button secondary" aria-label="Mở điều hướng" aria-expanded={mobileMenu} onClick={() => setMobileMenu(true)}><Icon name="menu" /></button>

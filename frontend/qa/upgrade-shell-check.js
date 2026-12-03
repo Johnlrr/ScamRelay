@@ -32,7 +32,7 @@ async page => {
     check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Judge overflow @ '+width);
     await page.screenshot({path:`frontend/qa/artifacts/upgrade/judge-${width}.png`,fullPage:true});
     check(JSON.stringify(await page.locator('header .primary-nav a').allTextContents())===JSON.stringify(['Ví thử nghiệm','Lịch sử giao dịch','Kiểm tra tin nhắn']),'User sees only three user functions');
-    check(await page.getByRole('button',{name:'Judge mode',exact:true}).isVisible(),'Judge mode is a separate visible mode control');
+    check(await page.locator('header .judge-mode-label').isVisible(),'Judge mode is a separate visible mode control');
     await page.getByRole('tab',{name:'Quản trị viên',exact:true}).click();
     await page.getByRole('heading',{name:'Tổng quan phòng vệ',exact:true}).waitFor();
     check(JSON.stringify(await page.locator('header .primary-nav a').allTextContents())===JSON.stringify(['Tổng quan','Hồ sơ','Luật phòng vệ']),'Admin sees only admin functions');

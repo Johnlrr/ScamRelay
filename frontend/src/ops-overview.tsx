@@ -4,6 +4,7 @@ import { dateTime, messageOf, type Schema } from './api';
 import { caseStatusLabels, classificationLabels, type CaseDetail, type CaseSummary } from './case-types';
 import { useAgentApi } from './role-switch';
 import { ErrorNotice, useWorkspace } from './workspace';
+import { Accordion } from './accordion';
 
 export function OpsOverview() {
   const api = useAgentApi();
@@ -24,18 +25,25 @@ export function OpsOverview() {
     })().catch(cause => { if (active) setError(messageOf(cause)); });
     return () => { active = false; };
   }, [revision, retry]);
+  const pending = rows?.filter(row => row.status === 'NEEDS_REVIEW') ?? [];
   return <section className="task-page overview-page stack">
-    <div className="page-intro"><h1 tabIndex={-1}>Tổng quan phòng vệ</h1><p>Tiếp nhận báo cáo, theo dõi điều tra và đưa luật đã kiểm chứng vào bảo vệ.</p></div>
+    <div className="overview-heading"><div className="page-intro"><h1 tabIndex={-1}>Tổng quan phòng vệ</h1><p>Hồ sơ cần xem xét và các luật đang bảo vệ giao dịch.</p></div><Link className="button secondary self-start" to="/ops">Quản lý luật</Link></div>
     <ErrorNotice error={error} />
-    <div className="heading-with-info"><p className="muted">Số hồ sơ được đếm trong tối đa 100 hồ sơ gần nhất của workspace.</p><button className="button secondary compact" type="button" onClick={() => setRetry(value => value + 1)}>Làm mới</button></div>
     <dl className="overview-metrics">
-      <div><dt>Chờ chuyên viên</dt><dd>{rows ? rows.filter(row => row.status === 'NEEDS_REVIEW').length : '—'}</dd></div>
+      <div><dt>Chờ chuyên viên</dt><dd>{rows ? pending.length : '—'}</dd></div>
       <div><dt>Đang điều tra</dt><dd>{rows ? rows.filter(row => row.status === 'INVESTIGATING').length : '—'}</dd></div>
       <div><dt>Luật đang áp dụng</dt><dd>{activeRules ?? '—'}</dd></div>
     </dl>
-    {!rows && !error && <p role="status">Đang tổng hợp từ dữ liệu workspace…</p>}
-    <div className="overview-body"><section className="case-section stack"><h2>Phân loại hồ sơ</h2><dl className="overview-classifications">{Object.entries(classificationLabels).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{rows ? rows.filter(row => row.classification === key).length : '—'}</dd></div>)}</dl><Link className="button primary self-start" to="/ops/cases">Mở hồ sơ điều tra</Link></section>
-    <section className="case-section stack"><h2>Trạng thái xử lý</h2><dl className="overview-classifications">{Object.entries(caseStatusLabels).map(([key,label]) => <div key={key}><dt>{label}</dt><dd>{rows ? rows.filter(row => row.status === key).length : '—'}</dd></div>)}</dl><Link className="button secondary self-start" to="/ops">Quản lý luật phòng vệ</Link></section></div>
-    <section className="case-section stack"><h2>Lượt chạy tác tử gần nhất</h2>{runs.length ? <ul className="overview-runs clean-list">{runs.map(row => <li key={row.case_id}><Link className="case-title-link" to={'/ops/cases/' + encodeURIComponent(row.case_id)}>{row.title_vi}</Link><p className="muted">{row.run?.status === 'RUNNING' ? 'Đang chạy' : row.run?.status === 'DONE' ? 'Đã hoàn tất' : 'Cần xem xét'} · {row.run?.llm_calls} lần gọi mô hình · {row.run && dateTime(row.run.started_at)}</p></li>)}</ul> : <p className="muted">Chưa có lượt chạy thực tế trong các hồ sơ gần nhất; hồ sơ mẫu không được tính thành lượt chạy thật.</p>}</section>
+    <div className="overview-scope"><p>Từ tối đa 100 hồ sơ gần nhất.</p><button className="button quiet compact" type="button" onClick={() => setRetry(value => value + 1)}>Làm mới</button></div>
+    {!rows && !error && <p role="status">Đang tải hồ sơ…</p>}
+    <div className="overview-body">
+      <section className="overview-queue stack"><div className="overview-section-heading"><h2>Cần xem xét</h2><Link className="button primary" to="/ops/cases">Xem hồ sơ</Link></div>
+        {pending.length ? <ul className="overview-pending clean-list">{pending.slice(0,4).map(row => <li key={row.case_id}><Link className="case-title-link" to={'/ops/cases/' + encodeURIComponent(row.case_id)}>{row.title_vi}</Link><p>{row.classification ? classificationLabels[row.classification] : 'Chưa có phân loại'}{row.is_seed && <span className="simulation-chip">Mô phỏng</span>}</p></li>)}</ul> : rows && <p>Không có hồ sơ chờ chuyên viên.</p>}
+      </section>
+      <section className="overview-breakdown stack"><h2>Phân loại hồ sơ</h2><dl className="overview-classifications">{Object.entries(classificationLabels).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{rows ? rows.filter(row => row.classification === key).length : '—'}</dd></div>)}</dl>
+        <Accordion title="Chi tiết trạng thái"><dl className="overview-classifications">{Object.entries(caseStatusLabels).map(([key,label]) => <div key={key}><dt>{label}</dt><dd>{rows ? rows.filter(row => row.status === key).length : '—'}</dd></div>)}</dl></Accordion>
+      </section>
+    </div>
+    <Accordion title="Lượt chạy tác tử gần nhất" className="overview-recent">{runs.length ? <ul className="overview-runs clean-list">{runs.map(row => <li key={row.case_id}><Link className="case-title-link" to={'/ops/cases/' + encodeURIComponent(row.case_id)}>{row.title_vi}</Link><p>{row.run?.status === 'RUNNING' ? 'Đang chạy' : row.run?.status === 'DONE' ? 'Đã hoàn tất' : 'Cần xem xét'} · {row.run?.llm_calls} lần gọi mô hình · {row.run && dateTime(row.run.started_at)}</p></li>)}</ul> : <p>Chưa có lượt chạy thực tế. Hồ sơ mô phỏng không được tính.</p>}</Accordion>
   </section>;
 }
