@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from collections import Counter
@@ -68,25 +69,32 @@ async def run_regression(rule: RelayRule, anchors: AnchorSet, *, matcher: Semant
     def note_vec(i: int) -> np.ndarray | None:
         return None if vecs is None else vecs[i]
 
-    flagged: list[FlaggedExample] = []
-    by_anchor: Counter[str] = Counter()
-    for i, s in enumerate(corpus):
-        d = layer1_explain(rule, _tx(s["transfer_note"], int(s["amount_vnd"]), bool(s.get("is_verified_biller", False))),
-                           anchors, note_vec=note_vec(i))
-        degraded |= d.degraded
-        if d.matched:
-            flagged.append(FlaggedExample(transfer_note=s["transfer_note"], amount_vnd=int(s["amount_vnd"]),
-                                          score=round(float(d.score), 4), top_anchor=d.top_anchor))
-            for a in dict.fromkeys(d.culprits):
-                by_anchor[a] += 1
+    def scan() -> tuple[list[FlaggedExample], Counter[str], list[str], bool]:
+        # Vòng lặp CPU thuần (≈ 6 s trên Render cho 1.265 mẫu; fix-suggestions chạy 3 lượt) → chạy ở luồng phụ
+        # để event loop vẫn trả lời request khác và health check của Render (sập 502 khi bị chặn ~20 s, 03/12).
+        flagged: list[FlaggedExample] = []
+        by_anchor: Counter[str] = Counter()
+        bad = False
+        for i, s in enumerate(corpus):
+            d = layer1_explain(rule, _tx(s["transfer_note"], int(s["amount_vnd"]), bool(s.get("is_verified_biller", False))),
+                               anchors, note_vec=note_vec(i))
+            bad |= d.degraded
+            if d.matched:
+                flagged.append(FlaggedExample(transfer_note=s["transfer_note"], amount_vnd=int(s["amount_vnd"]),
+                                              score=round(float(d.score), 4), top_anchor=d.top_anchor))
+                for a in dict.fromkeys(d.culprits):
+                    by_anchor[a] += 1
+        missed: list[str] = []
+        for j, v in enumerate(rule.variants):
+            d = layer1_explain(rule, _tx(v.transfer_note, v.amount_vnd, False, recipient_is_new=True), anchors,
+                               note_vec=note_vec(len(notes) + j))
+            bad |= d.degraded
+            if not d.matched:
+                missed.append(v.transfer_note)
+        return flagged, by_anchor, missed, bad
 
-    missed: list[str] = []
-    for j, v in enumerate(rule.variants):
-        d = layer1_explain(rule, _tx(v.transfer_note, v.amount_vnd, False, recipient_is_new=True), anchors,
-                           note_vec=note_vec(len(notes) + j))
-        degraded |= d.degraded
-        if not d.matched:
-            missed.append(v.transfer_note)
+    flagged, by_anchor, missed, scan_degraded = await asyncio.to_thread(scan)
+    degraded |= scan_degraded
 
     flagged.sort(key=lambda f: f.score, reverse=True)
     return RegressionResult(

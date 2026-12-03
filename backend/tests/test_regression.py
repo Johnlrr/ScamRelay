@@ -109,3 +109,32 @@ def test_benign_corpus_meets_spec():
         assert set(x) >= {"transfer_note", "amount_vnd", "is_verified_biller"}
         assert not re.search(r"\d{6,}", x["transfer_note"])            # không có số TK/SĐT
         assert 0 < x["amount_vnd"] <= 50_000_000
+
+
+def test_regression_does_not_block_event_loop():
+    """Hotfix 03/12: vòng lặp chạy ở luồng phụ; event loop vẫn phục vụ request khác (health check Render)."""
+    rule = rule_from()
+    m = SemanticMatcher(FakeEmbedder(), dim=64)
+    big = CORPUS * 400   # 2.000 mẫu: đủ lâu để đo
+
+    async def scenario():
+        anchors = await m.prepare_anchors(semantic_phrases(rule))
+        await m.embed_texts([s["transfer_note"] for s in big] + [v.transfer_note for v in rule.variants])
+        ticks = 0
+        done = asyncio.Event()
+
+        async def ticker():
+            nonlocal ticks
+            while not done.is_set():
+                ticks += 1
+                await asyncio.sleep(0)
+
+        t = asyncio.create_task(ticker())
+        r = await run_regression(rule, anchors, matcher=m, corpus=big)
+        done.set()
+        await t
+        return r, ticks
+
+    r, ticks = run(scenario())
+    assert r.benign_checked == len(big) and r.benign_flagged == 400   # kết quả không đổi so với chạy đồng bộ
+    assert ticks > 10   # chạy đồng bộ trên event loop thì ticker không được chạy lần nào trước khi xong
