@@ -53,7 +53,7 @@ Màn kết quả gồm:
   3. Thông tin còn thiếu.
   4. Vụ và luật liên quan (link sang luật).
   5. Đề xuất phòng vệ kèm `RegressionHero` (truyền `regression` và `previousRegression = regression_before`).
-  6. Dòng thời gian tác tử (`agent-trace.tsx`: mỗi bước có agent, node, kind, summary, ms; RUNNING thì có spinner và `aria-live="polite"`).
+  6. Dòng thời gian tác tử (bước `simulated:true` có chip "Mô phỏng" kèm tooltip "Bước giả lập, không ảnh hưởng kết luận"; `agent-trace.tsx`: mỗi bước có agent, node, kind, summary, ms; RUNNING thì có spinner và `aria-live="polite"`).
   7. Thanh quyết định: Duyệt (chọn stage ASK_ONLY / ENFORCE_HOLD; ô `override_reason` khi `benign_flagged>0`), Sửa (sang `/ops?rule=`), Từ chối, Yêu cầu thêm.
      - Khi `proposal.fix_applied` có giá trị: checkbox **"Áp phương án sửa đề xuất trước khi duyệt"**, mặc định bật, gửi `apply_fix`. Hiện "trước → sau" bằng `RegressionHero`. Ghi rõ "Tác tử chỉ đề xuất; phương án được áp khi bạn duyệt".
      - Lỗi 409 từ approve (`APPROVE_LOCKED`, `CORROBORATION_REQUIRED`, `INVALID_STAGE_TRANSITION`): hiện nguyên `message_vi` ngay cạnh nút, không đóng màn.

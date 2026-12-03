@@ -67,3 +67,23 @@ Ba tác tử, một bộ điều phối có kiểm soát:
 3. Trang Tổng quan.
 4. Kéo-thả (giữ nút "Chèn").
 5. Hồ sơ seed mẫu; "Yêu cầu điều tra thêm".
+
+## 7. Giả lập trước cho phần lớn/phức tạp (chốt 03/12, 21:00)
+
+Phần nào quá lớn để làm thật tối nay thì **giả lập có nhãn**, rồi thay bằng bản thật sau cuộc thi. Hai luật cứng:
+
+1. **Có nhãn ở mọi nơi.**
+   - Bước trace có `simulated: true`; UI hiện chip "Mô phỏng" cạnh bước đó.
+   - Slide và video gọi đúng tên: "kiểm tra nguồn ngoài (mô phỏng)".
+2. **Không ảnh hưởng quyết định.**
+   - Kết quả giả lập chỉ để hiển thị, không đưa vào phân loại, mức mới, đề xuất luật hay StagePolicy.
+   - Không chứa hotline, link hay số tài khoản (kênh liên hệ vẫn chỉ lấy từ `action_registry.json`).
+
+| Phần | Tối nay | Thay bằng thật khi |
+|---|---|---|
+| MCP web search ("kiểm tra nguồn ngoài") | Tool giả lập `external_check`: đọc `backend/data/external_check_mock.json` (dữ liệu tổng hợp, 3–5 mục chung chung như "thủ đoạn X đang được cảnh báo rộng rãi"), chỉ nhận `tactic_family` (**không bao giờ gửi PII hay ghi chú giao dịch**) | Có MCP server tìm kiếm + allowlist |
+| Bộ điều phối LangGraph | Python thuần, các node như LangGraph (không gọi là LangGraph) | Sau cuộc thi |
+| Đánh giá tình huống lạ (Risk, P1) | Nếu 22:00 chưa xong: giả lập ở frontend với `mockRisk`, chip "Mô phỏng", **chỉ trong Judge Mode** | Khi B8 xong |
+| Trang Tổng quan (P2) | Đếm thật từ `GET /v1/cases` ở frontend, không cần endpoint | Khi B9 xong |
+
+Phần **không được giả lập**: Investigation, Defense, kiểm thử hồi quy, duyệt, bảo vệ người sau. Đây là lõi của câu chuyện và phải chạy thật.

@@ -58,6 +58,7 @@ class AgentStep(BaseModel):
     kind: StepKind; status: Literal["OK", "SKIPPED", "FAILED"]
     summary_vi: str                                    # 1 câu, không PII
     ms: int; at: datetime
+    simulated: bool = False                            # true = bước giả lập (00 §7): UI hiện chip "Mô phỏng"
 
 class RelatedItem(BaseModel):
     kind: Literal["INCIDENT", "RULE"]; id: str; title_vi: str
