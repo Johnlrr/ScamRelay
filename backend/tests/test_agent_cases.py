@@ -392,3 +392,18 @@ def test_overview_counts(client, llm):
     o = client.get("/v1/fraudops/overview", headers=h).json()
     assert o["cases_by_classification"] == {"SUSPECTED_FRAUD": 1} and o["runs_last_24h"] == 1
     assert o["llm_calls_last_24h"] == 1 and o["active_rules"] == 0
+
+
+def test_demo_reset_seeds_labelled_cases_without_runs(client, llm):
+    h = login(client)
+    open_case(client, h, llm)
+    assert client.post("/v1/demo/reset", headers=h).status_code == 200
+    cases = client.get("/v1/cases", headers=h).json()
+    assert cases and all(c["is_seed"] and c["source"] == "SEED" for c in cases)
+    assert {c["classification"] for c in cases} == {"LIKELY_LEGIT", "UNCERTAIN"}
+    detail = client.get(f"/v1/cases/{cases[0]['case_id']}", headers=h).json()
+    assert detail["run"] is None and detail["explanation_vi"].startswith("Dữ liệu mô phỏng")
+    with session() as s:
+        assert s.exec(select(AgentRun)).all() == []
+    r = client.post(f"/v1/cases/{cases[0]['case_id']}/decision", headers=h, json={"action": "REJECT"})
+    assert r.status_code == 200 and r.json()["status"] == "REJECTED"

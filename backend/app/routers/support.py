@@ -66,6 +66,10 @@ def demo_reset(p: Principal = Depends(session_principal), s: Session = Depends(g
     ws = s.get(Workspace, p.workspace_id)
     reset_workspace(s, ws)
     clear_anchor_cache()
+    if config.agent_cases_enabled() and not ws.owner.startswith("public:"):
+        from app.agents.seed_cases import seed_demo_cases
+
+        seed_demo_cases(s, ws.id)        # hồ sơ mẫu có nhãn mô phỏng, không có lượt chạy tác tử (B10)
     return ResetResponse(workspace_id=ws.id, reset_at=utcnow())
 
 
