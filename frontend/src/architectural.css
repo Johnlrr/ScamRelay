@@ -358,12 +358,12 @@ body:has(.product-shell) .purpose-options .icon { display:none; }
 /* One scroll container keeps long questions reachable with enlarged text. */
 @media (max-width:600px), (max-height:580px) {
   body:has(.product-shell) .challenge-dialog { display:block; overflow-y:auto; overscroll-behavior:contain; }
-  body:has(.product-shell) .challenge-dialog .surface-heading { flex-wrap:wrap; gap:8px; }
-  body:has(.product-shell) .challenge-dialog .surface-heading h2 { flex-basis:100%; order:1; }
-  body:has(.product-shell) .challenge-dialog .surface-heading .text-button { margin-left:auto; }
+  body:has(.product-shell) .challenge-dialog .surface-heading { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:start; gap:8px; padding:12px 16px; }
+  body:has(.product-shell) .challenge-dialog .surface-heading h2 { margin:0; }
+  body:has(.product-shell) .challenge-dialog .surface-heading .text-button { margin:0; }
   body:has(.product-shell) .challenge-dialog .surface-body { display:block; padding:0; overflow:visible; }
   body:has(.product-shell) .challenge-form { display:block; }
-  body:has(.product-shell) .challenge-scroll { overflow:visible; }
+  body:has(.product-shell) .challenge-scroll { overflow:visible; padding-block:12px; gap:10px; }
   body:has(.product-shell) .challenge-footer { position:sticky; bottom:0; }
 }
 
@@ -436,6 +436,7 @@ body:has(.product-shell) .purpose-options .icon { display:none; }
 .product-shell .list-item:hover:not(:disabled) { background:rgb(255 255 255 / 62%); }
 .product-shell .activation-card { background:linear-gradient(130deg,rgb(249 255 250 / 85%),rgb(226 242 232 / 78%)); box-shadow:var(--surface-shadow); }
 body:has(.product-shell) .challenge-footer { background:rgb(255 249 249 / 96%); }
+body:has(.product-shell) .context-notice { padding:12px 14px; border-left:2px solid var(--rose); border-radius:4px; background:linear-gradient(125deg,var(--paper),var(--surface-blush)); color:var(--wine); font-size:.875rem; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
 body:has(.product-shell) :is(input[type=checkbox],input[type=radio]) { appearance:none; flex-shrink:0; width:18px; height:18px; padding:0; border:1.4px solid var(--line-strong); background:rgb(255 255 255 / 50%); box-shadow:0 1px 1px rgb(71 39 54 / 5%); transition:background-color 150ms var(--ease),border-color 150ms var(--ease); }
 body:has(.product-shell) input[type=checkbox] { border-radius:3px; }
 body:has(.product-shell) input[type=checkbox]:checked { border-color:var(--rose); background-color:var(--rose); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m3 8 3 3 7-7' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size:100%; }

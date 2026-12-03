@@ -122,7 +122,8 @@ async (page) => {
   const answer = async index => {
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();
-    await dialog.getByRole('radio').nth(index).check();
+    const choices = dialog.getByRole('radio');
+    await (index === 'other' ? choices.last() : choices.nth(index)).check();
     const result = await requestResult('/submit-challenge',() => dialog.getByRole('button',{name:'Xác nhận mục đích',exact:true}).click());
     await page.waitForFunction(() => !document.querySelector('button.button.primary:disabled'));
     decisions.push(result.decision);
@@ -146,7 +147,7 @@ async (page) => {
   checks.push('replay transfer');
   const heldBalance = await balance('W-THU');
   await transfer('W-THU');
-  check((await answer(3)).decision === 'HOLD_15M','Other purpose did not hold 15 minutes');
+  check((await answer('other')).decision === 'HOLD_15M','Other purpose did not hold 15 minutes');
   check(await balance('W-THU') === heldBalance,'Held transfer debited wallet');
   checks.push('unclear purpose and hold without debit');
 
