@@ -105,7 +105,8 @@ function App() {
   const account = null;
   const roleNavigation = features.agent_cases && !inDemo;
   const isAdmin = location.pathname.startsWith('/ops');
-  const functionalNavigation = roleNavigation && isAdmin ? <>
+  const onWalkthrough = location.pathname === '/demo/kich-ban';
+  const functionalNavigation = onWalkthrough ? null : roleNavigation && isAdmin ? <>
     <NavLink to="/ops/overview">Tổng quan</NavLink><NavLink to="/ops/review">Chờ duyệt</NavLink><NavLink to="/ops/cases" end>Hồ sơ</NavLink><NavLink to="/ops" end>Luật phòng vệ</NavLink>
   </> : roleNavigation ? <><NavLink to="/judge" className={({ isActive }) => isActive || location.pathname === '/wallet' ? 'active' : undefined}>Ví thử nghiệm</NavLink><NavLink to="/wallet/history">Lịch sử giao dịch</NavLink><NavLink to="/app">Kiểm tra tin nhắn</NavLink></> : <><NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink></>;
   const secondaryNavigation = <>
