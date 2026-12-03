@@ -1,12 +1,43 @@
 # ScamRelay — Khoanh vùng. Tiếp sức. Chặn đúng.
 
-Một báo cáo từ người bị lừa hôm nay trở thành câu hỏi chặn đứng thủ đoạn đó cho người tiếp theo, chỉ sau vài phút. Dự án tham gia MoMo Tech Contest 2026, chủ đề *Imagine the Future Workspace*. Mô tả sản phẩm: `SCAMRELAY_ABOUT.md`; chuẩn kỹ thuật: `SPEC.md`.
+> Một báo cáo từ người bị lừa hôm nay trở thành lời cảnh báo cho người tiếp theo gặp cùng thủ đoạn.
 
-Ba luồng trong sandbox **VietWallet** (thương hiệu trung tính, dữ liệu tổng hợp, không có tiền thật):
+**Bản chạy thử:** https://scamrelay-1.onrender.com · **Kịch bản demo (chỉ xem, có ảnh từng bước):** https://scamrelay-1.onrender.com/demo/kich-ban
 
-1. **Khoanh vùng** (`/help`): nạn nhân hoặc người thân dán đoạn chat. Hệ thống đưa ra 3 việc cần làm và tạm giữ bảo vệ ví ở đúng mức: bị thao túng hay đã lộ OTP.
-2. **Tiếp sức** (`/ops`): chuyên viên FraudOps cho AI biên dịch thủ đoạn thành bản nháp luật, kiểm thử hồi quy trên tập giao dịch sạch, thêm cụm loại trừ hoặc sửa câu mẫu gây khớp nhầm, rồi duyệt.
-3. **Chặn đúng** (`/wallet`): người tiếp theo chuyển tiền với nội dung khớp thủ đoạn thì được hỏi mục đích. Câu trả lời đi qua StagePolicy, và kết quả không bao giờ yếu hơn lớp chống gian lận của đối tác.
+Dự án tham gia MoMo Tech Contest 2026, chủ đề *Imagine the Future Workspace*. Mô tả sản phẩm đầy đủ: `SCAMRELAY_ABOUT.md`; chuẩn kỹ thuật: `SPEC.md`.
+
+## Vấn đề
+
+Lừa đảo chuyển khoản thay thủ đoạn liên tục. Luật chống gian lận thường chỉ bắt được thủ đoạn đã biết, nên người bị lừa đầu tiên gần như không được bảo vệ, và báo cáo của họ đi chậm tới đội chống gian lận. ScamRelay rút ngắn quãng đó: **báo cáo → tác tử AI điều tra và đề xuất luật đã kiểm thử → chuyên viên duyệt → người sau được hỏi lại trước khi chuyển tiền.**
+
+## Sản phẩm làm gì
+
+Toàn bộ chạy trong ví sandbox **VietWallet** (thương hiệu trung tính, dữ liệu tổng hợp, không có tiền thật). Mở web là vào thẳng, không cần đăng nhập; thanh trên có 3 lối vào:
+
+| Lối vào | Người dùng thấy gì |
+|---|---|
+| **Kịch bản demo** | Trang chỉ xem: 13 ảnh chụp từ một lượt chạy thật, đi từ cô Lan bị lừa → báo cáo → quản trị viên duyệt → chú Hùng được bảo vệ. Nên xem trước. |
+| **Người dùng** | **Judge mode** (bật sẵn): thư viện tình huống mô phỏng kèm ảnh chat, bấm "Chèn vào ví" để thử ngay. Ví có ô đính kèm ảnh đoạn chat để kiểm tra trước khi chuyển. **Lịch sử giao dịch** có nút đỏ "Báo cáo bị lừa" (kể lại sự việc, đính kèm ảnh chat). **Kiểm tra tin nhắn**: dán đoạn chat hoặc chọn ảnh chat mẫu để nhận hướng dẫn. Gạt tắt Judge mode thì ví hiện như với người dùng thật. |
+| **Quản trị viên** | **Tổng quan** (số hồ sơ, luật đang chạy, khối xu hướng mô phỏng), **Chờ duyệt** (hàng chờ người duyệt), **Hồ sơ** (bằng chứng, ảnh chat, nhận định AI, dòng thời gian tác tử, kết quả kiểm thử luật), **Luật phòng vệ**. |
+
+### Hệ tác tử có kiểm soát
+
+Mỗi báo cáo được đồng ý chia sẻ sẽ mở một hồ sơ. Bộ điều phối Python thuần chạy tuần tự các tác tử, có ngân sách (tối đa 2 lần gọi LLM, 60 giây) và lưu từng bước để hiển thị:
+
+1. **Điều tra:** dùng lại phân tích của báo cáo, tìm vụ và luật liên quan (embedding, dự phòng trigram), phân loại *Nghi lừa đảo / Có vẻ hợp lệ / Chưa rõ* và mức mới *Đã biết / Biến thể / Mới* bằng quy tắc xác định.
+2. **Phòng vệ:** biên dịch thủ đoạn thành bản nháp luật (1 lần gọi Gemini), chạy kiểm thử hồi quy trên 1.265 giao dịch sạch và các biến thể; nếu còn khớp nhầm thì đề xuất phương án sửa đã thử trên bản sao.
+3. **Người duyệt (HITL):** hồ sơ dừng ở "Chờ duyệt". Chỉ chuyên viên mới kích hoạt luật (*Hỏi mục đích* hoặc *Giữ khi khớp thủ đoạn*, cần ≥ 2 báo cáo độc lập). Tác tử không bao giờ tự kích hoạt luật hay đổi ngưỡng.
+
+Khi luật đã chạy, người tiếp theo chuyển tiền với cùng thủ đoạn sẽ được hỏi mục đích. Chọn đúng mục đích khớp thủ đoạn thì giao dịch dừng, 0 ₫ rời ví, kèm cảnh báo "Đã có người bị lừa với thủ đoạn này" và 3 bước an toàn. Quyết định cuối luôn đi qua StagePolicy và không yếu hơn lớp chống gian lận của đối tác.
+
+### Nói rõ phần mô phỏng
+
+- Ảnh chat trong thư viện là **ảnh mô phỏng** dựng từ đoạn chat tổng hợp; hệ thống phân tích phần chữ đi kèm. Ở mục Kiểm tra tin nhắn, ảnh người dùng tự tải lên được gửi cho Gemini đọc (xem *Quyền riêng tư* ở cuối).
+- Bước `external_check` trong dòng thời gian tác tử là công cụ **giả lập** (gắn nhãn "Mô phỏng"), chỉ được nâng *Chưa rõ* lên *Nghi lừa đảo*.
+- Giao dịch mẫu trong lịch sử và khối "Xu hướng 7 ngày" ở Tổng quan là **số liệu mẫu**, gắn nhãn "Mô phỏng", không phải số đo.
+- Khi Gemini quá tải, hệ thống dùng chế độ dự phòng và ghi rõ trên giao diện; hồ sơ không bị kẹt.
+
+Một lượt chạy thật ở máy local ngày 03/12 (ảnh trong trang Kịch bản demo): luật mới sinh từ báo cáo của cô Lan khớp nhầm 0/1.265 giao dịch sạch, bắt 5/6 biến thể. Các số đo khác xem mục *AI & dữ liệu* và `bench/results/`.
 
 ## Cách chạy
 
@@ -46,7 +77,7 @@ set -a; . ./.env; set +a
 STATIC_DIR=../frontend/dist .venv/bin/uvicorn app.main:app --port 8000
 ```
 
-Mở `http://localhost:8000/`: trang chủ có lối vào ba luồng `/help`, `/ops`, `/wallet`. Đăng nhập bằng một tài khoản trong `JUDGE_ACCOUNTS`.
+Mở `http://localhost:8000/`. Frontend tự đăng nhập bằng tài khoản demo `admin`/`123456`, nên `JUDGE_ACCOUNTS` cần có cặp này (ví dụ `JUDGE_ACCOUNTS=admin:123456`).
 
 **Cách 2: dev, tự tải lại khi sửa code.** Chạy backend ở cổng 8000 như phần Backend, rồi:
 
@@ -228,7 +259,7 @@ Một lượt thử với LLM thật (`bench/results/injection_probe_20261128.md
 - **Ngưỡng hiệu chỉnh trên tập dev nhỏ** (12 ca), và cosine thay đổi theo từng lần biên dịch. Kiểm thử hồi quy cùng chuyên viên là lớp bảo vệ bắt buộc, không phải tùy chọn.
 - **Số liệu đo trên sandbox và dữ liệu tổng hợp:** chứng minh cơ chế, không đại diện cho tỷ lệ ngoài thực tế.
 - **Gói miễn phí của Gemini:** quota embedding chạm 429 sau khoảng 100–150 câu mỗi phút (đo đêm 27/11). Hết quota thì hệ thống chạy ở chế độ dự phòng và gắn `degraded`.
-- **Quyền riêng tư:** bản deploy dùng gói miễn phí của Gemini, nên Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Trang `/help` báo rõ điều này trước khi gửi và nhắc che thông tin cá nhân; server vẫn tự che SĐT, OTP, số tài khoản, CCCD trong văn bản trước khi gọi Gemini. Ảnh chụp màn hình được gửi cho Gemini đọc (chữ trên ảnh không che được trước khi gửi); server che lại SĐT, số tài khoản, OTP, CCCD trong kết quả trả về, ảnh không được lưu hay chuyển sang FraudOps. Chỉ dùng ảnh tổng hợp. Chỉ dùng dữ liệu tổng hợp khi thử.
+- **Quyền riêng tư:** bản deploy dùng gói miễn phí của Gemini, nên Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Trang Kiểm tra tin nhắn (`/help`) báo rõ điều này trước khi gửi và nhắc che thông tin cá nhân; server vẫn tự che SĐT, OTP, số tài khoản, CCCD trong văn bản trước khi gọi Gemini. Ảnh chụp màn hình được gửi cho Gemini đọc (chữ trên ảnh không che được trước khi gửi); server che lại SĐT, số tài khoản, OTP, CCCD trong kết quả trả về, ảnh không được lưu hay chuyển sang phía quản trị viên. Chỉ dùng ảnh tổng hợp. Chỉ dùng dữ liệu tổng hợp khi thử.
 
 ### Tái lập
 
