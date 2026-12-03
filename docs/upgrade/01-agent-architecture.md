@@ -61,6 +61,7 @@ class CaseState(BaseModel):
   - `SUSPECTED_FRAUD` khi `containment.compute_mode(analysis)` ∈ {MANIPULATION, COMPROMISE}.
   - `LIKELY_LEGIT` khi mode = UNCLEAR, `manipulation_cues` rỗng, không có vụ liên quan ≥ 0.75, và `otp_or_password_disclosed`, `remote_app_installed` ≠ YES.
   - Còn lại là `UNCERTAIN`. **Không bao giờ coi "không khớp" là an toàn.**
+  - `external_check` (mô phỏng, 00 §7) chỉ được nâng UNCERTAIN → SUSPECTED_FRAUD, và phải ghi nguồn trong giải thích.
 - **Mức mới:**
   - `KNOWN`: có luật đang chạy (`stage` ∈ {ASK_ONLY, ENFORCE_HOLD}) cùng `tactic_family` và độ tương đồng ≥ 0.90 (cùng ngưỡng SEMANTIC_MATCH, không đổi ngưỡng).
   - `EVOLUTION`: cùng family, hoặc độ tương đồng từ 0.75 đến dưới 0.90.

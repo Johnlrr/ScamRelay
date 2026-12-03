@@ -76,8 +76,11 @@ Phần nào quá lớn để làm thật tối nay thì **giả lập có nhãn*
 1. **Có nhãn ở mọi nơi.**
    - Bước trace có `simulated: true`; UI hiện chip "Mô phỏng" cạnh bước đó.
    - Slide và video gọi đúng tên: "kiểm tra nguồn ngoài (mô phỏng)".
-2. **Không ảnh hưởng quyết định.**
-   - Kết quả giả lập chỉ để hiển thị, không đưa vào phân loại, mức mới, đề xuất luật hay StagePolicy.
+2. **Được dùng trong phân loại, có giới hạn** (linh chốt 03/12: dữ liệu giả lập có căn cứ).
+   - `external_check` có kết quả khớp `tactic_family` thì **chỉ được nâng** phân loại (UNCERTAIN → SUSPECTED_FRAUD). Không bao giờ hạ xuống LIKELY_LEGIT.
+   - Không đụng StagePolicy, hành động giao dịch, mức mới hay luật.
+   - `explanation_vi` phải ghi nguồn: "…theo kiểm tra nguồn ngoài (mô phỏng)".
+   - File giả lập **không được chứa** thủ đoạn của các tình huống NOVEL trong `judge-scenarios.ts`, để không lộ đáp án cho tác tử.
    - Không chứa hotline, link hay số tài khoản (kênh liên hệ vẫn chỉ lấy từ `action_registry.json`).
 
 | Phần | Tối nay | Thay bằng thật khi |
