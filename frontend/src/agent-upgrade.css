@@ -1,0 +1,8 @@
+.product-shell .role-switch { display:flex; flex-shrink:0; margin-left:20px; border:1px solid var(--line); border-radius:5px; background:rgb(255 255 255 / 35%); }
+.role-switch button { min-height:44px; border:0; padding:8px 12px; border-radius:4px; background:transparent; color:var(--muted); font-size:.75rem; }
+.role-switch button[aria-selected=true] { color:var(--wine); background:var(--action-soft); }
+.agent-mock-notice { padding:8px 12px; margin-bottom:20px; border-left:2px solid var(--rose); color:var(--muted); font-size:.8125rem; background:var(--surface-blush); }
+.product-shell:has(.role-switch) .primary-nav { margin-left:24px; }
+.product-shell:has(.role-switch) .site-header__inner { gap:12px; }
+@media(max-width:1200px) { .product-shell:has(.role-switch) .site-header .primary-nav,.product-shell:has(.role-switch) .site-header .secondary-nav { display:none; } .product-shell:has(.role-switch) .mobile-menu { display:block; margin-left:auto; } }
+@media(max-width:600px) { .product-shell .role-switch { margin-left:0; } .role-switch button { padding-inline:8px; font-size:.6875rem; } .product-shell:has(.role-switch) .wordmark { font-size:1rem; gap:6px; } .product-shell:has(.role-switch) .wordmark .brand-mark { width:27px; height:30px; } .product-shell:has(.role-switch) .site-header__inner { gap:8px; } }
