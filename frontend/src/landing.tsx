@@ -1,8 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Icon } from './icon';
-import { Accordion } from './accordion';
-import { LoginForm, useWorkspace } from './workspace';
 
 const stages = [
   { icon: 'message' as const, label: 'Báo cáo' },
@@ -10,33 +7,13 @@ const stages = [
   { icon: 'wallet' as const, label: 'Bảo vệ giao dịch' },
 ];
 
-export function LandingPage({ loginRequest, onSignedIn }: { loginRequest: number; onSignedIn: () => void }) {
-  const { session } = useWorkspace();
-  const { hash } = useLocation();
-  const [expanded, setExpanded] = useState(false);
-  const handledLoginRequest = useRef(loginRequest);
-  const login = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const requested = loginRequest !== handledLoginRequest.current || hash === '#dang-nhap';
-    handledLoginRequest.current = loginRequest;
-    if (!requested) return;
-    setExpanded(true);
-    let active = true;
-    const frame = window.requestAnimationFrame(() => {
-      const container = login.current;
-      if (!container) return;
-      const focusForm = () => {
-        if (!active || !container.open) return;
-        container.scrollIntoView({ block: 'nearest' });
-        container.querySelector<HTMLInputElement>('input[name="username"]')?.focus();
-      };
-      const transitions = container.getAnimations({ subtree: true });
-      if (transitions.length) void Promise.allSettled(transitions.map(transition => transition.finished)).then(focusForm);
-      else focusForm();
-    });
-    return () => { active = false; window.cancelAnimationFrame(frame); };
-  }, [loginRequest, hash]);
+const journey = [
+  { to: '/demo', title: 'Xem kịch bản demo', detail: 'Đi qua đủ các bước: người dùng bị lừa, quản trị viên duyệt luật, người sau được bảo vệ.' },
+  { to: '/judge', title: 'Thử như người dùng', detail: 'Chọn tình huống có sẵn, chèn vào ví và chuyển tiền.' },
+  { to: '/ops/cases', title: 'Xem phía quản trị viên', detail: 'Hồ sơ, nhận định của AI, kiểm thử luật và phê duyệt.' },
+];
 
+export function LandingPage(_props: { loginRequest: number; onSignedIn: () => void }) {
   return <section className="landing-hero" aria-labelledby="landing-title">
     <div className="landing-intro">
       <h1 id="landing-title" tabIndex={-1}>Báo cáo. Để không ai trở thành nạn nhân tiếp theo.</h1>
@@ -48,14 +25,13 @@ export function LandingPage({ loginRequest, onSignedIn }: { loginRequest: number
       <ol className="landing-relay clean-list" aria-label="Từ báo cáo đến bảo vệ giao dịch">{stages.map(stage => <li key={stage.label}>
         <Icon name={stage.icon} /><span>{stage.label}</span>
       </li>)}</ol>
-    {session ? <section className="panel stack landing-account" aria-labelledby="account-title">
-      <h2 id="account-title">Bạn đã đăng nhập</h2>
-      <p className="muted">Workspace đã sẵn sàng.</p>
-      <Link className="button primary" to="/app">Vào ứng dụng</Link>
-    </section> : <Accordion title="Đăng nhập workspace" id="dang-nhap" className="landing-login" ref={login} open={expanded}
-      onInputCapture={() => setExpanded(true)} onToggle={event => setExpanded(event.currentTarget.open)}>
-      <LoginForm title="Đăng nhập ScamRelay" onSuccess={onSignedIn} />
-    </Accordion>}
+    <nav className="landing-journey" aria-labelledby="journey-title">
+      <h2 id="journey-title">Xem demo theo 3 bước</h2>
+      <ol className="clean-list">{journey.map((step, index) => <li key={step.to}>
+        <Link to={step.to}><span className="journey-index" aria-hidden="true">{index + 1}</span>
+          <span className="journey-text"><strong>{step.title}</strong><small>{step.detail}</small></span></Link>
+      </li>)}</ol>
+    </nav>
     </div>
     <figure className="relay-scene">
       <figcaption>Từ một báo cáo đến sự bảo vệ cộng đồng</figcaption>

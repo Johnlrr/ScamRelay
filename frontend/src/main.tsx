@@ -126,7 +126,7 @@ function App() {
     <NavLink to="/ops/overview">Tổng quan</NavLink><NavLink to="/ops/cases">Hồ sơ</NavLink><NavLink to="/ops" end>Luật phòng vệ</NavLink>
   </> : roleNavigation ? <><NavLink to="/judge">Judge mode</NavLink><NavLink to="/wallet" end>Ví thử nghiệm</NavLink><NavLink to="/wallet/history">Lịch sử giao dịch</NavLink><NavLink to="/app">Kiểm tra tin nhắn</NavLink></> : <><NavLink to="/app">Kiểm tra tin nhắn</NavLink><NavLink to="/wallet">Ví thử nghiệm</NavLink></>;
   const secondaryNavigation = <>
-    {!roleNavigation && <NavLink to="/ops">FraudOps</NavLink>}
+    {!roleNavigation && <NavLink to="/ops">Quản trị viên</NavLink>}
     {(!roleNavigation || !isAdmin) && <NavLink to="/demo">Demo</NavLink>}
     {account}
   </>;
