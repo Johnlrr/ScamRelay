@@ -5,6 +5,8 @@ import { ApiError, dateTime, decisionLabels, messageOf, money, type Schema } fro
 import { PurposeChoices } from './purpose-question';
 import { Icon } from './icon';
 import { InfoHint } from './info-hint';
+import { TransactionHistory } from './report-transaction';
+import { useAgentFeatures } from './role-switch';
 import { DemoNext } from './demo-guide';
 import { TransferComparison } from './transfer-comparison';
 import { ResponsiveDetail, Surface } from './responsive-surface';
@@ -12,20 +14,22 @@ import { ContactLinks, ErrorNotice, Notice, useWorkBlock, useWorkspace } from '.
 
 type Transfer = Schema<'TransferRequest'>;
 type Result = Schema<'EvaluateResponse'> | Schema<'SubmitChallengeResponse'>;
+export type WalletPrefill = Transfer & { nonce: number };
 
-export function WalletPage() {
+export function WalletPage({ prefill }: { prefill?: WalletPrefill } = {}) {
   const { session } = useWorkspace();
   return <section className="task-page wallet-page stack">
     <div className="page-intro">
       <h1 tabIndex={-1}>Ví thử nghiệm</h1>
       <p>Thử chuyển tiền và xem cách ScamRelay bảo vệ giao dịch. Số dư và tiền chuyển đều là mô phỏng.</p>
     </div>
-    <div className="task-body">{session ? <WalletExperience /> : <div className="panel stack"><p>Đăng nhập để sử dụng ví thử nghiệm.</p><Link className="button primary self-start" to="/login?next=%2Fwallet">Đăng nhập</Link></div>}</div>
+    <div className="task-body">{session ? <WalletExperience prefill={prefill} /> : <div className="panel stack"><p>Đăng nhập để sử dụng ví thử nghiệm.</p><Link className="button primary self-start" to="/login?next=%2Fwallet">Đăng nhập</Link></div>}</div>
   </section>;
 }
 
 // One controller and one rendered experience for the desktop frame and mobile.
-function WalletExperience() {
+function WalletExperience({ prefill }: { prefill?: WalletPrefill }) {
+  const features = useAgentFeatures();
   const { call, revision, lastTransfer, rememberTransfer, demo, setDemo } = useWorkspace();
   const guidedTransfer = demo ? demo.transfer : lastTransfer;
   const [wallets, setWallets] = useState<Schema<'WalletsResponse'> | null>(null);
@@ -65,6 +69,12 @@ function WalletExperience() {
   const guidedReady = !demo || (demo.step === 2 && demo.completed < 2) || (demo.step === 5 && demo.completed < 5);
   const formLocked = busy || pending || Boolean(demo);
   useWorkBlock(busy, false, pending);
+  useEffect(() => {
+    if (!prefill || demo || busy || pending) return;
+    setWalletId(prefill.wallet_id); setRecipient(prefill.to_account_id); setAmount(String(prefill.amount_vnd)); setNote(prefill.transfer_note);
+    setResult(null); setEvaluation(null); setError(''); setBalanceStale(false); setReported('');
+    window.requestAnimationFrame(() => frame.current?.querySelector<HTMLInputElement>('input[name="amount"]')?.focus({ preventScroll: true }));
+  }, [prefill?.nonce]);
 
   useEffect(() => {
     let active = true;
@@ -317,6 +327,7 @@ function WalletExperience() {
       <footer>Dữ liệu tổng hợp · Chỉ mô phỏng</footer>
     </div>
     <ResponsiveDetail title="Cùng một giao dịch" trigger="Xem so sánh" busy={busy}>{comparison}</ResponsiveDetail>
+    {!demo && features.agent_cases && <TransactionHistory walletId={walletId} changeKey={result?.tx_id ?? ''} />}
     {challenge && <Surface open={open} onOpenChange={setOpen} busy={busy} title={challenge.question_vi} className="challenge-dialog" anchor={frame}
       onOpenAutoFocus={(event) => { if (firstOption.current) { event.preventDefault(); firstOption.current.focus(); } }}
       onCloseAutoFocus={(event) => {
