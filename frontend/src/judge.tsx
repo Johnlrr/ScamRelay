@@ -68,7 +68,9 @@ export function JudgePage() {
 function RiskReview({ scenario, onCancel, onContinue }: { scenario: JudgeScenario; onCancel: () => void; onContinue: () => void }) {
   const api = useAgentApi();
   const [context, setContext] = useState(scenario.chat_text ?? '');
-  const [image, setImage] = useState<string | null>(() => scenario.chat_text ? chatArtifact(scenario.chat_text) : null);
+  // Ảnh của tình huống mẫu chỉ để xem; backend phân tích phần chữ đi kèm. Ảnh do người dùng tự tải lên mới được gửi.
+  const sample = scenario.chat_text ? chatArtifact(scenario.chat_text) : null;
+  const [image, setImage] = useState<string | null>(null);
   const [result, setResult] = useState<RiskResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
@@ -88,7 +90,8 @@ function RiskReview({ scenario, onCancel, onContinue }: { scenario: JudgeScenari
     <p>{money(scenario.amount_vnd)} · {scenario.transfer_note}</p>
     {!result ? <form className="stack" onSubmit={event => { event.preventDefault(); void assess(); }}>
       <label>Ngữ cảnh cần kiểm tra<textarea rows={4} maxLength={5000} value={context} disabled={busy} onChange={event => setContext(event.target.value)} /></label>
-      {image && <figure className="risk-image-preview"><img src={'data:image/jpeg;base64,' + image} alt="Ảnh chat tổng hợp được chọn để đánh giá" /><figcaption>Ảnh bằng chứng đang được gửi cùng ngữ cảnh.</figcaption></figure>}
+      {image ? <figure className="risk-image-preview"><img src={'data:image/jpeg;base64,' + image} alt="Ảnh chat bạn vừa tải lên" /><figcaption>Ảnh bạn tải lên được gửi cùng ngữ cảnh.</figcaption></figure>
+        : sample && <figure className="risk-image-preview"><img src={'data:image/jpeg;base64,' + sample} alt="Ảnh chat mô phỏng của tình huống" /><figcaption>Ảnh mô phỏng. Hệ thống phân tích nội dung chữ đi kèm ảnh.</figcaption></figure>}
       <label>Ảnh chat (tùy chọn)<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || reading} onChange={async event => {
         const file = event.target.files?.[0]; setImage(null); setError(''); if (!file) return;
         setReading(true); try { setImage(await readEvidenceImage(file)); } catch (cause) { setError(messageOf(cause)); } finally { setReading(false); }

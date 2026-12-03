@@ -158,7 +158,7 @@ function WalletExperience({ prefill }: { prefill?: WalletPrefill }) {
         if (demo?.step === 2 && data.status === 'FINAL' && data.decision) {
           setDemo((current) => current ? { ...current, completed: Math.max(2, current.completed), transfer: body, beforeDecision: data.decision } : null);
         }
-        if (demo?.step === 5) setError('Giao dịch chưa bật câu hỏi của luật demo. Kiểm tra luật trong FraudOps rồi thử lại.');
+        if (demo?.step === 5) setError('Giao dịch chưa bật câu hỏi của luật demo. Kiểm tra luật ở trang Quản trị viên rồi thử lại.');
         await refreshWallets(body.wallet_id, data.tx_id);
         window.requestAnimationFrame(() => statusRef.current?.focus());
       }

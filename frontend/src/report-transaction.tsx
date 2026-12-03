@@ -109,7 +109,7 @@ function ReportTransaction({ transaction, onClose }: { transaction: Schema<'Tran
         setReading(true); try { setImage(await readEvidenceImage(file)); } catch (cause) { setError(messageOf(cause)); } finally { setReading(false); }
       }} /></label>
       <p className="privacy">Che thông tin cá nhân trước khi gửi. Nội dung được xử lý bởi Google Gemini.</p>
-      <label className="check"><input type="checkbox" checked={consent} disabled={busy} onChange={event => setConsent(event.target.checked)} /> Đồng ý chuyển hồ sơ cho FraudOps</label>
+      <label className="check"><input type="checkbox" checked={consent} disabled={busy} onChange={event => setConsent(event.target.checked)} /> Đồng ý chuyển hồ sơ cho quản trị viên</label>
       <p className="muted">Bỏ chọn vẫn nhận được hướng dẫn hỗ trợ.</p>
       <ErrorNotice error={error} />
       <button className="button primary" disabled={busy || reading || !description.trim()}>{reading ? 'Đang đọc ảnh…' : busy ? 'Đang gửi báo cáo…' : 'Gửi báo cáo'}</button>
@@ -122,7 +122,7 @@ function ReportTransaction({ transaction, onClose }: { transaction: Schema<'Tran
       })}</ol>
       <p>Giữ bằng chứng: chụp màn hình, không xóa tin nhắn.</p>
       {caseId ? <div className="stack"><p>Mã hồ sơ: <code>{caseId}</code>{MOCK_AGENT && <span className="simulation-chip">Mô phỏng</span>}</p><Link className="button primary" to={'/ops/cases/' + encodeURIComponent(caseId)}>Theo dõi hồ sơ</Link></div>
-        : <p className="muted">{consent ? 'Hướng dẫn đã sẵn sàng. Hồ sơ chưa được chuyển thành công.' : 'Bạn chưa đồng ý chia sẻ; không tạo hồ sơ FraudOps.'}</p>}
+        : <p className="muted">{consent ? 'Hướng dẫn đã sẵn sàng. Hồ sơ chưa được chuyển thành công.' : 'Bạn chưa đồng ý chia sẻ; không tạo hồ sơ cho quản trị viên.'}</p>}
       <ErrorNotice error={error} />
       {error && consent && result.consent_handoff && !caseId && <button className="button secondary" type="button" disabled={busy} onClick={() => void submit()}>Thử gửi hồ sơ lại</button>}
     </div>}
